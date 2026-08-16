@@ -98,9 +98,9 @@ function RoomList() {
         submitText: "Join",
       });
       if (password === null) return;
-      navigate(`/JoinRoom/${roomId}`, { state: { password } });
+      navigate(`/JoinRoom/${roomId}`, { state: { password, roomName: room?.data?.name } });
     } else {
-      navigate(`/JoinRoom/${roomId}`);
+      navigate(`/JoinRoom/${roomId}`, { state: { roomName: room?.data?.name } });
     }
   }, [navigate, rooms, promptUser]);
 
@@ -115,11 +115,36 @@ function RoomList() {
         submitText: "Join",
       });
       if (password === null) return;
-      navigate(`/JoinRoom/${roomSelected}`, { state: { password } });
+      navigate(`/JoinRoom/${roomSelected}`, { state: { password, roomName: room?.data?.name } });
     } else {
-      navigate(`/JoinRoom/${roomSelected}`);
+      navigate(`/JoinRoom/${roomSelected}`, { state: { roomName: room?.data?.name } });
     }
   }, [navigate, roomSelected, rooms, promptUser]);
+
+  const handleAutoJoinClick = useCallback(async () => {
+    const room = rooms.find(r => r.id === roomSelected);
+    if (!room) return;
+
+    let password = null;
+    if (room.data.password) {
+      password = await promptUser({
+        title: "Password required",
+        message: "This room requires a password:",
+        placeholder: "Enter password…",
+        inputType: "password",
+        submitText: "Auto Join",
+      });
+      if (password === null) return;
+    }
+
+    navigate(`/JoinRoom/${roomSelected}`, {
+      state: {
+        password: password || null,
+        autoJoin: true,
+        roomName: room.data.name,
+      },
+    });
+  }, [navigate, promptUser, roomSelected, rooms]);
 
   const handleJoinHidden = useCallback(async () => {
     const input = await promptUser({
@@ -301,6 +326,14 @@ function RoomList() {
                 >
                   <i className="icon-login"></i>
                   <div>Join Room</div>
+                </button>
+                <button
+                  data-hook="auto-join"
+                  onClick={handleAutoJoinClick}
+                  disabled={!roomSelected}
+                >
+                  <i className="icon-login"></i>
+                  <div>Auto Join</div>
                 </button>
                 <button
                   data-hook="join-hidden"
