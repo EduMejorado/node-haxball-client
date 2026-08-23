@@ -33,6 +33,7 @@ export default {
       showFPS: true,
       showInputLag: true,
       targetFPS: 80,
+      backgroundFPS: 15,
       displayMode: 'windowed',
       resolution: 'native',
       zoomCoeff: 1.0,

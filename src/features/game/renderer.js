@@ -130,6 +130,18 @@ export default function(API, params){
   });
 
   this.defineVariable({
+    name: "backgroundFPS",
+    description: "FPS limit while the application is in the background",
+    type: VariableType.Integer,
+    value: 15,
+    range: {
+      min: 1,
+      max: 240,
+      step: 1
+    }
+  });
+
+  this.defineVariable({
     name: "drawBackground",
     description: "Draw Background?", 
     type: VariableType.Boolean,
@@ -1634,6 +1646,11 @@ export default function(API, params){
     messageChannel.port2.postMessage(null);
   }
 
+  function _getFrameLimit() {
+    const isInBackground = typeof document !== "undefined" && (document.hidden || !document.hasFocus());
+    return isInBackground ? thisRenderer.backgroundFPS : thisRenderer.targetFPS;
+  }
+
   messageChannel.port1.onmessage = async function() {
     messagePending = false;
     if (!isLoopRunning) return;
@@ -1644,9 +1661,10 @@ export default function(API, params){
 
     var now = performance.now();
     const bypassFrameLimit = forceImmediateRender;
+    const frameLimit = _getFrameLimit();
 
-    // If targetFPS > 0, we prioritize that. 
-    if (thisRenderer.targetFPS > 0 && !bypassFrameLimit) {
+    // If frameLimit > 0, we prioritize that.
+    if (frameLimit > 0 && !bypassFrameLimit) {
       if (now < targetFrameTime) {
         // Not time yet? Use a hybrid approach to save CPU
         var remaining = targetFrameTime - now;
@@ -1662,7 +1680,7 @@ export default function(API, params){
         return;
       }
       // TIME TO RENDER
-      targetFrameTime = Math.max(now, targetFrameTime + 1000 / thisRenderer.targetFPS);
+      targetFrameTime = Math.max(now, targetFrameTime + 1000 / frameLimit);
     }
 
     renderFromCustomLoop = true;
@@ -1671,8 +1689,8 @@ export default function(API, params){
     renderFromCustomLoop = false;
     if (renderResult === RenderResult.rendered) {
       forceImmediateRender = false;
-      if (thisRenderer.targetFPS > 0 && bypassFrameLimit)
-        targetFrameTime = now + 1000 / thisRenderer.targetFPS;
+      if (frameLimit > 0 && bypassFrameLimit)
+        targetFrameTime = now + 1000 / frameLimit;
     }
     if (renderResult === RenderResult.blocked)
       return;
