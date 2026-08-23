@@ -15,29 +15,34 @@ if (isDev) {
   document.head.appendChild(e);
 }
 
+function createAPIForWindow(targetWindow) {
+  const API = initAPI({
+    RTCPeerConnection: targetWindow.RTCPeerConnection,
+    RTCIceCandidate: targetWindow.RTCIceCandidate,
+    RTCSessionDescription: targetWindow.RTCSessionDescription,
+    fetch: targetWindow.fetch.bind(targetWindow),
+    WebSocket: WebSocket,
+    crypto: targetWindow.crypto,
+    setTimeout: targetWindow.setTimeout.bind(targetWindow),
+    clearTimeout: targetWindow.clearTimeout.bind(targetWindow),
+    setInterval: targetWindow.setInterval.bind(targetWindow),
+    clearInterval: targetWindow.clearInterval.bind(targetWindow),
+    requestAnimationFrame: targetWindow.requestAnimationFrame.bind(targetWindow),
+    cancelAnimationFrame: targetWindow.cancelAnimationFrame.bind(targetWindow),
+    performance: targetWindow.performance,
+    console: targetWindow.console,
+  });
+  targetWindow.API = API;
+  API.Impl.Core.Team.blue.name = "Blue";
+  API.Impl.Core.Team.red.name = "Red";
+  API.Impl.Core.Team.spec.name = "Spectators";
+  return API;
+}
+
 function openMainWindow() {
   nw.Window.open(openPath, {}, function(win) {
     const w = win.window;
-    const API = initAPI({
-      RTCPeerConnection: w.RTCPeerConnection,
-      RTCIceCandidate: w.RTCIceCandidate,
-      RTCSessionDescription: w.RTCSessionDescription,
-      fetch: w.fetch.bind(w),
-      WebSocket: WebSocket,
-      crypto: w.crypto,
-      setTimeout: w.setTimeout.bind(w),
-      clearTimeout: w.clearTimeout.bind(w),
-      setInterval: w.setInterval.bind(w),
-      clearInterval: w.clearInterval.bind(w),
-      requestAnimationFrame: w.requestAnimationFrame.bind(w),
-      cancelAnimationFrame: w.cancelAnimationFrame.bind(w),
-      performance: w.performance,
-      console: w.console,
-    });
-    w.API = API;
-    API.Impl.Core.Team.blue.name = "Blue";
-    API.Impl.Core.Team.red.name = "Red";
-    API.Impl.Core.Team.spec.name = "Spectators";
+    w.createAPIForWindow = createAPIForWindow;
   });
 }
 

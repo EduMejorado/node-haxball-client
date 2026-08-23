@@ -3610,6 +3610,118 @@ a:hover {
     border: none
 }
 
+.instance-tabs {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+    color: var(--text-primary)
+}
+
+.instance-tabs__bar {
+    z-index: 2;
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--separator-color);
+    background: var(--bg-secondary)
+}
+
+.instance-tabs__list {
+    min-width: 0;
+    display: flex;
+    align-self: stretch;
+    align-items: flex-end;
+    gap: 4px
+}
+
+.instance-tabs__tab {
+    display: flex;
+    height: 31px;
+    align-items: center;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--bg-primary)
+}
+
+.instance-tabs__tab.active {
+    border-color: var(--border-accent);
+    background: var(--bg-selected)
+}
+
+.instance-tabs__tab button,
+.instance-tabs__add {
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary)
+}
+
+.instance-tabs__tab>button:first-child {
+    min-width: 110px;
+    padding: 0 10px;
+    text-align: left
+}
+
+.instance-tabs__close {
+    width: 28px;
+    padding: 0;
+    color: var(--text-secondary) !important;
+    font-size: 18px
+}
+
+.instance-tabs__close:hover:not(:disabled) {
+    color: var(--text-primary) !important;
+    background: var(--btn-danger)
+}
+
+.instance-tabs__add {
+    width: 31px;
+    margin-bottom: 1px;
+    border-radius: 4px;
+    font-size: 20px
+}
+
+.instance-tabs__add:hover:not(:disabled) {
+    background: var(--bg-hover)
+}
+
+.instance-tabs__tab button:disabled,
+.instance-tabs__add:disabled {
+    cursor: not-allowed;
+    opacity: .35
+}
+
+.instance-tabs__count {
+    color: var(--text-secondary);
+    font-size: 11px
+}
+
+.instance-tabs__content {
+    position: relative;
+    min-height: 0;
+    flex: 1
+}
+
+.instance-tabs__content iframe {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--bg-body)
+}
+
+.instance-tabs__content iframe.active {
+    display: block
+}
+
 /* Auto-hide UI during gameplay */
 .auto-hide-ui {
     transition: opacity 0.3s ease-in-out;
@@ -3626,7 +3738,6 @@ a:hover {
 .hide-cursor * {
     cursor: none !important;
 }
-
 .room-list-account {
     color: var(--text-secondary);
     font-size: 12px;
