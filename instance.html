@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Node haxball client instance</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      const root = document.getElementById('root');
+      try {
+        if (window.parent === window || typeof window.parent.createAPIForWindow !== 'function') {
+          throw new Error('This page must be opened from the game tabs window.');
+        }
+        window.parent.createAPIForWindow(window);
+        await import('./src/instance-main.jsx');
+      } catch (error) {
+        root.textContent = error?.message || 'Could not start game instance.';
+        root.style.cssText = 'padding:20px;color:#fff;background:#1a2125;font-family:sans-serif';
+      }
+    </script>
+  </body>
+</html>
