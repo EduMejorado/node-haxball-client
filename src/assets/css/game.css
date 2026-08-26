@@ -3634,14 +3634,19 @@ a:hover {
 .instance-tabs__list {
     min-width: 0;
     display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: 1;
     align-self: stretch;
     align-items: flex-end;
-    gap: 4px
+    gap: 4px;
+    scrollbar-width: thin
 }
 
 .instance-tabs__tab {
     display: flex;
     height: 31px;
+    flex: 0 0 auto;
     align-items: center;
     border: 1px solid transparent;
     border-bottom: 0;
@@ -3681,8 +3686,8 @@ a:hover {
 }
 
 .instance-tabs__add {
+    flex: 0 0 31px;
     width: 31px;
-    margin-bottom: 1px;
     border-radius: 4px;
     font-size: 20px
 }
@@ -3698,6 +3703,8 @@ a:hover {
 }
 
 .instance-tabs__count {
+    min-width: 18px;
+    text-align: center;
     color: var(--text-secondary);
     font-size: 11px
 }

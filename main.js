@@ -4,7 +4,9 @@ const initAPI = require("node-haxball");
 const Updater = require("./updater/updater.js").default || require("./updater/updater.js");
 
 const isDev = nw.App.argv.includes("development");
-const openPath = isDev ? "http://localhost:5173" : "dist/index.html";
+const devPortArg = nw.App.argv.find((arg) => arg.startsWith("--dev-port="));
+const devPort = Number(devPortArg?.slice("--dev-port=".length)) || 5173;
+const openPath = isDev ? `http://localhost:${devPort}` : "dist/index.html";
 
 const UPDATE_INSTALL_FLAG = "--update-install=";
 const updateInstallArg = nw.App.argv.find((a) => a.startsWith(UPDATE_INSTALL_FLAG));
