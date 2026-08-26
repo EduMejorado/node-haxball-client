@@ -5,6 +5,7 @@ import { findpath } from "nw";
 
 const projectRoot = path.resolve(process.cwd());
 const mode = process.argv[2];
+const devPort = Number(process.argv[3]) || 5173;
 
 if (mode !== "development" && mode !== "production") {
   console.error("Usage: node scripts/run-nw.js <development|production>");
@@ -17,6 +18,7 @@ const nwArgs = [];
 
 if (mode === "development") {
   nwArgs.push(`--user-data-dir=${path.join(projectRoot, ".nw-local-data")}`);
+  nwArgs.push(`--dev-port=${devPort}`);
 }
 
 nwArgs.push(projectRoot, mode);
