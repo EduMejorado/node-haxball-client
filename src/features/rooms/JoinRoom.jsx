@@ -32,7 +32,7 @@ export default function JoinRoom() {
   const retryTimerRef = useRef(null);
   const attemptJoinRef = useRef(null);
   const autoJoinRef = useRef(Boolean(location.state?.autoJoin));
-  const { roomRef, loading, connInfo, joinRoom } = useRoomJoin();
+  const { roomRef, initialChatRowsRef, loading, connInfo, joinRoom } = useRoomJoin();
   const text = roomJoinText[player.language] ?? roomJoinText.english;
   const roomName = location.state?.roomName || `${text.room} ${id}`;
 
@@ -239,7 +239,7 @@ export default function JoinRoom() {
 
   if ((loading && !joined && !disconnectedMessage) || waitingForSlot) return (<>{popupModal}<ConnectingState title={`${text.connectingTo} ${roomName}`} cancel={cancel} cancelLabel={text.cancel} onCancel={() => { stopAutoJoin(); setWaitingForSlot(false); cancel?.(); navigate('/RoomList'); window.API.Callback.remove("Wheel"); }} connInfo={connInfo} messages={waitingForSlot ? waitingMessages : undefined} /></>);
   if (disconnectedMessage) return (<>{popupModal}<ErrorConnection message={disconnectedMessage} /></>);
-  if (joined) return <>{popupModal}<Game roomRef={roomRef} /></>;
+  if (joined) return <>{popupModal}<Game roomRef={roomRef} initialChatRowsRef={initialChatRowsRef} /></>;
 
   // Still loading but no connInfo yet, or password popup is showing
   return popupModal;
