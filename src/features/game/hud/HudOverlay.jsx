@@ -102,9 +102,12 @@ function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
 
 function HudElementList({ hud, onToggle }) {
   const activeCount = Object.values(hud.widgets).filter((widget) => widget.visible).length;
-  return <details className="hud-editor-elements">
+  return <details className="hud-editor-elements" open>
     <summary>Elements <span>{activeCount}/{Object.keys(HUD_WIDGET_DEFINITIONS).length} active</span></summary>
-    <div className="hud-editor-elements__list">{Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => <label key={id} className="hud-editor-element"><input type="checkbox" checked={hud.widgets[id]?.visible ?? false} onChange={(event) => onToggle(id, event.target.checked)} /><span><strong>{definition.label}</strong><small>{definition.description}</small></span></label>)}</div>
+    <div className="hud-editor-elements__list">{Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => {
+      const active = hud.widgets[id]?.visible ?? false;
+      return <button key={id} type="button" className={`hud-editor-element${active ? " active" : ""}`} data-hud-toggle={id} aria-pressed={active} onClick={() => onToggle(id, !active)}><span className="hud-editor-element__copy"><strong>{definition.label}</strong><small>{definition.description}</small></span><span className="hud-editor-element__state" aria-hidden="true">{active ? "ON" : "OFF"}</span></button>;
+    })}</div>
   </details>;
 }
 
