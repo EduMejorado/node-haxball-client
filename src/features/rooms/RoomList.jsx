@@ -7,6 +7,7 @@ import Popup from "../../components/Popup.jsx";
 import InputDialog from "../../components/InputDialog.jsx";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
+import HudOverlay from "../game/hud/HudOverlay.jsx";
 
 const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
   const flagClass = "flagico " + "f-" + room.data.flag;
@@ -43,6 +44,8 @@ function RoomList() {
   const [roomSelected, setRoomSelected] = useState(null);
   const [popupComponent, setPopupComponent] = useState(null);
   const [popupProps, setPopupProps] = useState({});
+  const [hudEditing, setHudEditing] = useState(false);
+  const hudPreviewRoomRef = useRef(null);
   const navigate = useNavigate();
   //const join = useCallback((roomId) => navigate(`/JoinRoom/${roomId}`), [navigate]);
   const closePopup = useCallback(()=>{
@@ -176,15 +179,20 @@ function RoomList() {
   }, [navigate, promptUser]);
 
   const showCreateRoom = useCallback(() => navigate("/CreateRoom"), [navigate]);
-  const handleSettings = useCallback(() => {
+  const openHudEditor = useCallback(() => {
+    setPopupComponent(null);
     setPopupProps({});
-    setPopupComponent(()=>SettingsPopup);
+    setHudEditing(true);
   }, []);
+  const handleSettings = useCallback(() => {
+    setPopupProps({ onOpenHudEditor: openHudEditor });
+    setPopupComponent(()=>SettingsPopup);
+  }, [openHudEditor]);
   const handleAccountSettings = useCallback((accountId) => {
     switchAccount(accountId);
-    setPopupProps({});
+    setPopupProps({ onOpenHudEditor: openHudEditor });
     setPopupComponent(() => SettingsPopup);
-  }, [switchAccount]);
+  }, [openHudEditor, switchAccount]);
   const handleAccounts = useCallback(() => {
     setPopupProps({ onConfigure: handleAccountSettings });
     setPopupComponent(() => AccountsPopup);
@@ -228,6 +236,38 @@ function RoomList() {
       }
     };
   }, []);
+
+  hudPreviewRoomRef.current = {
+    currentPlayer: {
+      id: 1,
+      name: player.name || "Player preview",
+      avatar: player.avatar,
+      avatarNumber: player.avatar || 1,
+      ping: null,
+      team: { id: 1 },
+      disc: { pos: { x: -12, y: 0 } },
+    },
+    players: [],
+    renderer: { fps: () => null, inputLag: () => null, renderTime: () => null },
+    stadium: { name: "Map preview" },
+    state: {
+      teamColors: [
+        null,
+        { angle: 0, text: 0xFFFFFF, inner: [0xE56E56, 0xFFFFFF] },
+        { angle: 64, text: 0xFFFFFF, inner: [0x5689E5, 0x1D3F78, 0xFFFFFF] },
+      ],
+    },
+    gameState: {
+      redScore: 2,
+      blueScore: 1,
+      timeElapsed: 95,
+      stadium: { name: "Map preview" },
+      players: [],
+      physicsState: { discs: [{ pos: { x: 0, y: 0 }, radius: 10 }] },
+    },
+  };
+  hudPreviewRoomRef.current.players = [hudPreviewRoomRef.current.currentPlayer];
+  hudPreviewRoomRef.current.gameState.players = hudPreviewRoomRef.current.players;
   
   useEffect(() => {
     psRef.current?.update();
@@ -251,6 +291,24 @@ function RoomList() {
 
   return (
     <div className="container flexRow">
+      {hudEditing && <div className="hud-standalone-editor">
+        <div className="hud-standalone-editor__field" aria-hidden="true" />
+        <div className="hud-standalone-editor__note">Preview data · changes are saved to the active profile</div>
+        <HudOverlay
+          hud={player.hud}
+          onHudChange={(hud) => setPlayerField("hud", hud)}
+          editMode
+          onCloseEditor={() => setHudEditing(false)}
+          roomRef={hudPreviewRoomRef}
+          roomName="Room name preview"
+          latency={null}
+          handicap={0}
+          extrapolation={player.extrapolation}
+          keys={player.keys}
+          geo={player.geo}
+          matchStats={{ shots: { red: 4, blue: 2 }, streak: { teamId: 1, count: 2 }, goals: [], ballSpeed: 720 }}
+        />
+      </div>}
       <div className="flexCol flexGrow">
         <div className="roomlist-view">
           <Popup
@@ -385,6 +443,9 @@ function RoomList() {
                 <button onClick={handleSettings} data-hook="settings">
                   <i className="icon-cog"></i>
                   <div>Settings</div>
+                </button>
+                <button onClick={openHudEditor} data-hook="hud-editor">
+                  <div>HUD Editor</div>
                 </button>
                 <button onClick={handleAccounts} data-hook="accounts">
                   <i className="icon-user"></i>
