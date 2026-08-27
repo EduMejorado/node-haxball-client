@@ -8,9 +8,18 @@ function standardDeviation(values) {
   return Math.sqrt(values.reduce((sum, value) => sum + ((value - average) ** 2), 0) / values.length);
 }
 
-function readTeamColor(colors, fallback) {
-  const value = colors?.color ?? colors?.colors?.[0] ?? colors?.[0];
-  return Number.isFinite(value) ? `#${value.toString(16).padStart(6, "0").slice(-6)}` : fallback;
+function colorToHex(value, fallback) {
+  return Number.isFinite(value) ? `#${value.toString(16).padStart(6, "0").slice(-6).toUpperCase()}` : fallback;
+}
+
+function readTeamPalette(teamColors, fallback) {
+  const rawColors = teamColors?.inner ?? teamColors?.colors ?? (Array.isArray(teamColors) ? teamColors : []);
+  const colors = rawColors.filter(Number.isFinite).map((value) => colorToHex(value, fallback));
+  return {
+    colors: colors.length ? colors : [fallback],
+    text: colorToHex(teamColors?.text, "#FFFFFF"),
+    angle: Number.isFinite(teamColors?.angle) ? teamColors.angle : 0,
+  };
 }
 
 export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled) {
@@ -18,7 +27,11 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
     fps: null, inputLag: null, renderTime: null, jitter: null,
     transportPing: null, packetLoss: null, choke: null,
     match: { red: 0, blue: 0, time: 0 }, possession: { red: 0, blue: 0 },
-    player: null, hostPing: null, map: "--", teamColors: { red: "#e45b5b", blue: "#5689e8" },
+    player: null, hostPing: null, map: "--",
+    teamColors: {
+      red: { colors: ["#E56E56"], text: "#FFFFFF", angle: 0 },
+      blue: { colors: ["#5689E5"], text: "#FFFFFF", angle: 0 },
+    },
     system: EMPTY_SYSTEM,
   });
   const samplesRef = useRef([]);
@@ -67,7 +80,7 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
         player: current ? { name: current.name, avatar: current.avatar, avatarNumber: current.avatarNumber, ping: current.ping } : null,
         hostPing: Number.isFinite(host?.ping) ? host.ping : null,
         map: gameState?.stadium?.name || room?.stadium?.name || previous.map,
-        teamColors: { red: readTeamColor(colors?.[1], "#e45b5b"), blue: readTeamColor(colors?.[2], "#5689e8") },
+        teamColors: { red: readTeamPalette(colors?.[1], "#E56E56"), blue: readTeamPalette(colors?.[2], "#5689E5") },
       }));
     }, 500);
     return () => clearInterval(interval);
