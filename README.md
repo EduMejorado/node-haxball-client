@@ -8,7 +8,7 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Fullscreen with Resolution Override** — Change your monitor's display resolution while in fullscreen mode
 - **Unlocked FPS** — Bypass browser frame rate limits
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
-- **Customizable HUD** — Drag, resize, recolor, and toggle in-game widgets such as keystrokes, latency, extrapolation, handicap, clock, weather, FPS, input lag, match status, and room name
+- **Customizable HUD** — Arrange, resize, group, snap, layer, recolor, and independently fade 21 in-game widgets for player/room data, netcode, match statistics, hardware, keystrokes, clock, and weather. Optional platform or WebRTC metrics show `N/A` when the host cannot expose them.
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Multi-language Support** — Localization system with language loaders
 - **High-Performance Rendering (WebGPU)** — 

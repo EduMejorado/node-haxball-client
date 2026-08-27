@@ -1,298 +1,187 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { cloneDefaultHud, HUD_WIDGET_DEFINITIONS, updateHudWidget } from "./hudConfig.js";
+import { cloneDefaultHud, HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
+import useHudTelemetry from "./useHudTelemetry.js";
 
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
+const SNAP_POINTS = [0, 25, 50, 75, 96];
 
-const weatherIcons = {
-  0: "☀",
-  1: "🌤",
-  2: "⛅",
-  3: "☁",
-  45: "🌫",
-  48: "🌫",
-  51: "🌦",
-  53: "🌦",
-  55: "🌧",
-  61: "🌧",
-  63: "🌧",
-  65: "🌧",
-  71: "🌨",
-  73: "🌨",
-  75: "❄",
-  80: "🌦",
-  81: "🌧",
-  82: "⛈",
-  95: "⛈",
-  96: "⛈",
-  99: "⛈",
-};
+const weatherIcons = { 0: "☀", 1: "🌤", 2: "⛅", 3: "☁", 45: "🌫", 48: "🌫", 51: "🌦", 53: "🌦", 55: "🌧", 61: "🌧", 63: "🌧", 65: "🌧", 71: "🌨", 73: "🌨", 75: "❄", 80: "🌦", 81: "🌧", 82: "⛈", 95: "⛈", 96: "⛈", 99: "⛈" };
+
+function colorWithOpacity(hex, opacity) {
+  const value = String(hex || "#111619").replace("#", "");
+  const full = value.length === 3 ? value.split("").map((item) => item + item).join("") : value.padEnd(6, "0");
+  const number = Number.parseInt(full, 16);
+  return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${opacity})`;
+}
 
 function formatKey(code, fallback) {
   if (!code) return fallback;
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
-  if (code === "ArrowUp") return "↑";
-  if (code === "ArrowDown") return "↓";
-  if (code === "ArrowLeft") return "←";
-  if (code === "ArrowRight") return "→";
-  if (code === "Space") return "SPACE";
-  if (code.startsWith("Mouse")) return `M${Number(code.slice(5)) + 1}`;
-  return code.replace("Left", "").replace("Right", "").toUpperCase();
+  return ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Space: "SPACE" })[code] || (code.startsWith("Mouse") ? `M${Number(code.slice(5)) + 1}` : code.replace("Left", "").replace("Right", "").toUpperCase());
 }
 
 function usePressedInputs(keys, enabled) {
   const [pressed, setPressed] = useState(() => new Set());
-
   useEffect(() => {
     if (!enabled) return undefined;
-    const down = (event) => setPressed((current) => {
-      if (current.has(event.code)) return current;
-      const next = new Set(current);
-      next.add(event.code);
-      return next;
-    });
-    const up = (event) => setPressed((current) => {
-      const next = new Set(current);
-      next.delete(event.code);
-      return next;
-    });
-    const mouseDown = (event) => down({ code: `Mouse${event.button}` });
-    const mouseUp = (event) => up({ code: `Mouse${event.button}` });
+    const change = (code, active) => setPressed((current) => { const next = new Set(current); active ? next.add(code) : next.delete(code); return next; });
+    const down = (event) => change(event.code, true);
+    const up = (event) => change(event.code, false);
+    const mouseDown = (event) => change(`Mouse${event.button}`, true);
+    const mouseUp = (event) => change(`Mouse${event.button}`, false);
     const reset = () => setPressed(new Set());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("mousedown", mouseDown);
-    window.addEventListener("mouseup", mouseUp);
-    window.addEventListener("blur", reset);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("mousedown", mouseDown);
-      window.removeEventListener("mouseup", mouseUp);
-      window.removeEventListener("blur", reset);
-    };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    window.addEventListener("mousedown", mouseDown); window.addEventListener("mouseup", mouseUp); window.addEventListener("blur", reset);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("mousedown", mouseDown); window.removeEventListener("mouseup", mouseUp); window.removeEventListener("blur", reset); };
   }, [enabled]);
-
-  return useMemo(() => {
-    const active = {};
-    Object.entries(keys || {}).forEach(([action, codes]) => {
-      active[action] = codes.some((code) => pressed.has(code));
-    });
-    return active;
-  }, [keys, pressed]);
+  return useMemo(() => Object.fromEntries(Object.entries(keys || {}).map(([action, codes]) => [action, codes.some((code) => pressed.has(code))])), [keys, pressed]);
 }
 
 function useWeather(geo, enabled) {
   const [weather, setWeather] = useState(null);
-
   useEffect(() => {
     if (!enabled) return undefined;
-    const latitude = Number(geo?.lat);
-    const longitude = Number(geo?.lon);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      setWeather({ error: "No location" });
-      return undefined;
-    }
-
+    const latitude = Number(geo?.lat); const longitude = Number(geo?.lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) { setWeather({ error: "No location" }); return undefined; }
     let cancelled = false;
     const load = async () => {
       try {
-        const params = new URLSearchParams({
-          latitude: String(latitude),
-          longitude: String(longitude),
-          current: "temperature_2m,weather_code",
-          timezone: "auto",
-        });
+        const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), current: "temperature_2m,weather_code", timezone: "auto" });
         const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-        if (!response.ok) throw new Error("Weather unavailable");
-        const data = await response.json();
-        if (!cancelled) setWeather(data.current || { error: "Weather unavailable" });
-      } catch {
-        if (!cancelled) setWeather({ error: "Weather unavailable" });
-      }
+        const result = await response.json();
+        if (!cancelled) setWeather(result.current || { error: "Unavailable" });
+      } catch { if (!cancelled) setWeather({ error: "Unavailable" }); }
     };
-    load();
-    const interval = setInterval(load, WEATHER_REFRESH_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
+    load(); const interval = setInterval(load, WEATHER_REFRESH_MS);
+    return () => { cancelled = true; clearInterval(interval); };
   }, [enabled, geo?.lat, geo?.lon]);
-
   return weather;
 }
 
 function KeystrokesWidget({ keys, active }) {
-  const key = (action, fallback, className = "") => (
-    <span className={`hud-key ${active[action] ? "active" : ""} ${className}`}>
-      {formatKey(keys?.[action]?.[0], fallback)}
-    </span>
-  );
-  return (
-    <div className="hud-keystrokes">
-      <div>{key("up", "W")}</div>
-      <div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div>
-      <div>{key("kick", "SPACE", "hud-key--wide")}</div>
-    </div>
-  );
+  const key = (action, fallback, wide = false) => <span className={`hud-key ${active[action] ? "active" : ""}${wide ? " hud-key--wide" : ""}`}>{formatKey(keys?.[action]?.[0], fallback)}</span>;
+  return <div className="hud-keystrokes"><div>{key("up", "W")}</div><div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div><div>{key("kick", "SPACE", true)}</div></div>;
 }
 
 function formatMatchTime(seconds) {
-  const safeSeconds = Math.max(0, Math.floor(seconds || 0));
-  return `${Math.floor(safeSeconds / 60)}:${String(safeSeconds % 60).padStart(2, "0")}`;
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-function HudInspector({ hud, selectedId, onChange, onClose }) {
-  const widget = hud.widgets[selectedId];
-  const definition = HUD_WIDGET_DEFINITIONS[selectedId];
-  const change = (patch) => onChange(updateHudWidget(hud, selectedId, patch));
+function Metric({ label, value, suffix = "" }) { return <span><small>{label}</small><strong>{value == null ? "N/D" : `${value}${suffix}`}</strong></span>; }
 
-  return (
-    <aside className="hud-editor-panel" onPointerDown={(event) => event.stopPropagation()}>
-      <div className="hud-editor-panel__title">
-        <strong>{definition.label}</strong>
-        <button onClick={onClose}>Done</button>
-      </div>
-      <label><span>Visible</span><input type="checkbox" checked={widget.visible} onChange={(event) => change({ visible: event.target.checked })} /></label>
-      <label><span>Size</span><input type="range" min="0.5" max="2" step="0.05" value={widget.scale} onChange={(event) => change({ scale: Number(event.target.value) })} /><output>{Math.round(widget.scale * 100)}%</output></label>
-      <label><span>Opacity</span><input type="range" min="0.1" max="1" step="0.05" value={widget.opacity} onChange={(event) => change({ opacity: Number(event.target.value) })} /><output>{Math.round(widget.opacity * 100)}%</output></label>
-      <label><span>Text</span><input type="color" value={widget.textColor} onChange={(event) => change({ textColor: event.target.value })} /></label>
-      <label><span>Background</span><input type="color" value={widget.backgroundColor} onChange={(event) => change({ backgroundColor: event.target.value })} /></label>
-      <button className="hud-editor-panel__reset" onClick={() => onChange(cloneDefaultHud())}>Reset all HUD</button>
-      <p>Drag any widget to reposition it. Hidden widgets remain translucent while editing.</p>
-    </aside>
-  );
+function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
+  const update = (event) => onChange(Math.min(max, Math.max(min, Number(event.target.value))));
+  return <label className="hud-editor-control"><span>{label}</span><input type="range" min={min} max={max} step={step} value={value} onChange={update} /><span className="hud-number"><input type="number" min={min} max={max} step={step} value={value} onChange={update} />{suffix}</span></label>;
 }
 
-export default function HudOverlay({
-  hud,
-  onHudChange,
-  editMode,
-  onCloseEditor,
-  roomRef,
-  roomName,
-  latency,
-  handicap,
-  extrapolation,
-  keys,
-  geo,
-}) {
-  const overlayRef = useRef(null);
-  const dragRef = useRef(null);
-  const [selectedId, setSelectedId] = useState("keystrokes");
-  const [previewPosition, setPreviewPosition] = useState(null);
-  const [clock, setClock] = useState(() => new Date());
-  const [fps, setFps] = useState(null);
-  const [inputLag, setInputLag] = useState(null);
-  const [match, setMatch] = useState({ red: 0, blue: 0, time: 0 });
-  const pressedInputs = usePressedInputs(keys, hud.widgets.keystrokes.visible || editMode);
-  const weather = useWeather(geo, hud.widgets.weather.visible);
+function HudInspector({ hud, selectedIds, onChange, onClose }) {
+  const [minimized, setMinimized] = useState(false);
+  const primaryId = selectedIds[0];
+  const widget = hud.widgets[primaryId];
+  if (minimized) return <button className="hud-editor-panel--minimized" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMinimized(false)}>HUD editor ▣</button>;
+  const change = (patch) => onChange(updateHudWidgets(hud, selectedIds, patch));
+  const group = () => change({ groupId: `group-${Date.now()}` });
+  const ungroup = () => change({ groupId: null });
+  return <aside className="hud-editor-panel" onPointerDown={(event) => event.stopPropagation()}>
+    <div className="hud-editor-panel__title"><strong>{selectedIds.length > 1 ? `${selectedIds.length} elements` : HUD_WIDGET_DEFINITIONS[primaryId]?.label}</strong><span><button onClick={() => setMinimized(true)}>—</button><button onClick={onClose}>Done</button></span></div>
+    <label><span>Visible</span><input type="checkbox" checked={widget.visible} onChange={(e) => change({ visible: e.target.checked })} /></label>
+    <RangeNumber label="X" value={Math.round(widget.x * 10) / 10} min={0} max={96} step={0.1} suffix="%" onChange={(x) => change({ x })} />
+    <RangeNumber label="Y" value={Math.round(widget.y * 10) / 10} min={0} max={92} step={0.1} suffix="%" onChange={(y) => change({ y })} />
+    <RangeNumber label="Size" value={Math.round((widget.scale || 1) * 100)} min={40} max={300} step={1} suffix="%" onChange={(value) => change({ scale: value / 100 })} />
+    <RangeNumber label="Content" value={Math.round((widget.contentOpacity ?? 1) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ contentOpacity: value / 100 })} />
+    <RangeNumber label="Background" value={Math.round((widget.backgroundOpacity ?? widget.opacity ?? .82) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ backgroundOpacity: value / 100 })} />
+    <RangeNumber label="Layer" value={widget.zIndex ?? 10} min={1} max={100} step={1} onChange={(zIndex) => change({ zIndex })} />
+    <label><span>Text color</span><input type="color" value={widget.textColor} onChange={(e) => change({ textColor: e.target.value })} /></label>
+    <label><span>Background color</span><input type="color" value={widget.backgroundColor} onChange={(e) => change({ backgroundColor: e.target.value })} /></label>
+    <div className="hud-editor-panel__actions"><button disabled={selectedIds.length < 2} onClick={group}>Group</button><button onClick={ungroup}>Ungroup</button></div>
+    <button className="hud-editor-panel__reset" onClick={() => onChange(cloneDefaultHud())}>Reset all HUD</button>
+    <p>Shift/Ctrl + click selects several elements. Drag the corner to resize.</p>
+  </aside>;
+}
 
-  useEffect(() => {
-    const interval = setInterval(() => setClock(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
+function SystemWidget({ values, enabled }) {
+  const labels = { cpu: "CPU", gpu: "GPU", memory: "RAM", processMemory: "APP", vram: "VRAM", temperature: "TEMP", battery: "BAT" };
+  const suffix = { cpu: "%", gpu: "%", memory: "%", processMemory: " MB", vram: " MB", temperature: "°C", battery: "%" };
+  return <div className="hud-system"><strong>SYSTEM</strong>{Object.keys(labels).filter((id) => enabled?.[id]).map((id) => <Metric key={id} label={labels[id]} value={values[id] == null ? null : Math.round(values[id])} suffix={suffix[id]} />)}</div>;
+}
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const room = roomRef.current;
-      const currentFps = room?.renderer?.fps?.();
-      setFps(Number.isFinite(currentFps) ? Math.round(currentFps) : null);
-      const currentInputLag = room?.renderer?.inputLag?.();
-      setInputLag(Number.isFinite(currentInputLag) ? currentInputLag : null);
-      const gameState = room?.gameState;
-      if (gameState) {
-        setMatch({ red: gameState.redScore, blue: gameState.blueScore, time: gameState.timeElapsed });
-      }
-    }, 500);
-    return () => clearInterval(interval);
-  }, [roomRef]);
+export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats }) {
+  const overlayRef = useRef(null); const actionRef = useRef(null);
+  const [selectedIds, setSelectedIds] = useState(["keystrokes"]); const [preview, setPreview] = useState({}); const [guides, setGuides] = useState({ x: null, y: null }); const [clock, setClock] = useState(() => new Date());
+  const telemetry = useHudTelemetry(roomRef, latency, hud.enabled || editMode, hud.widgets.system?.visible || editMode);
+  const pressed = usePressedInputs(keys, hud.widgets.keystrokes?.visible || editMode);
+  const weather = useWeather(geo, hud.widgets.weather?.visible);
+  useEffect(() => { const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
+  useEffect(() => { if (!editMode) { setPreview({}); setGuides({ x: null, y: null }); } }, [editMode]);
 
-  useEffect(() => {
-    if (!editMode) setPreviewPosition(null);
-  }, [editMode]);
-
-  const startDrag = (event, widgetId) => {
-    if (!editMode || !overlayRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setSelectedId(widgetId);
-    const widget = hud.widgets[widgetId];
-    dragRef.current = { widgetId, startX: event.clientX, startY: event.clientY, x: widget.x, y: widget.y };
-
-    const move = (moveEvent) => {
-      const drag = dragRef.current;
-      const bounds = overlayRef.current?.getBoundingClientRect();
-      if (!drag || !bounds) return;
-      const x = Math.min(96, Math.max(0, drag.x + ((moveEvent.clientX - drag.startX) / bounds.width) * 100));
-      const y = Math.min(92, Math.max(0, drag.y + ((moveEvent.clientY - drag.startY) / bounds.height) * 100));
-      setPreviewPosition({ widgetId, x, y });
-    };
-    const end = () => {
-      const drag = dragRef.current;
-      setPreviewPosition((preview) => {
-        if (drag && preview?.widgetId === drag.widgetId) {
-          onHudChange(updateHudWidget(hud, drag.widgetId, { x: preview.x, y: preview.y }));
-        }
-        return null;
-      });
-      dragRef.current = null;
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end, { once: true });
+  const select = (event, id) => {
+    const groupId = hud.widgets[id]?.groupId;
+    const ids = groupId ? Object.keys(hud.widgets).filter((key) => hud.widgets[key].groupId === groupId) : [id];
+    setSelectedIds((current) => event.shiftKey || event.ctrlKey || event.metaKey ? [...new Set([...current, ...ids])] : ids);
   };
 
+  const startAction = (event, id, mode = "move") => {
+    if (!editMode || !overlayRef.current) return;
+    event.preventDefault(); event.stopPropagation(); select(event, id);
+    const groupId = hud.widgets[id]?.groupId;
+    const ids = groupId ? Object.keys(hud.widgets).filter((key) => hud.widgets[key].groupId === groupId) : (selectedIds.includes(id) ? selectedIds : [id]);
+    const initial = Object.fromEntries(ids.map((key) => [key, { ...hud.widgets[key] }]));
+    actionRef.current = { mode, id, ids, initial, startX: event.clientX, startY: event.clientY };
+    const move = (moveEvent) => {
+      const action = actionRef.current; const bounds = overlayRef.current?.getBoundingClientRect(); if (!action || !bounds) return;
+      if (action.mode === "resize") {
+        const delta = (moveEvent.clientX - action.startX) / 140;
+        const scale = Math.min(3, Math.max(.4, action.initial[action.id].scale + delta));
+        action.latest = Object.fromEntries(action.ids.map((key) => [key, { ...action.initial[key], scale }]));
+        setPreview(action.latest); return;
+      }
+      let dx = (moveEvent.clientX - action.startX) / bounds.width * 100; let dy = (moveEvent.clientY - action.startY) / bounds.height * 100;
+      let x = Math.min(96, Math.max(0, action.initial[action.id].x + dx)); let y = Math.min(92, Math.max(0, action.initial[action.id].y + dy));
+      let guideX = null; let guideY = null;
+      if (hud.snapping !== false) {
+        const others = Object.entries(hud.widgets).filter(([key]) => !action.ids.includes(key));
+        const xs = [...SNAP_POINTS, ...others.map(([, item]) => item.x)]; const ys = [...SNAP_POINTS, ...others.map(([, item]) => item.y)];
+        const nearX = xs.find((point) => Math.abs(point - x) < .8); const nearY = ys.find((point) => Math.abs(point - y) < .8);
+        if (nearX != null) { dx += nearX - x; x = nearX; guideX = nearX; } if (nearY != null) { dy += nearY - y; y = nearY; guideY = nearY; }
+      }
+      setGuides({ x: guideX, y: guideY });
+      action.latest = Object.fromEntries(action.ids.map((key) => [key, { ...action.initial[key], x: Math.min(96, Math.max(0, action.initial[key].x + dx)), y: Math.min(92, Math.max(0, action.initial[key].y + dy)) }]));
+      setPreview(action.latest);
+    };
+    const end = () => { const action = actionRef.current; if (action?.latest) onHudChange(updateHudWidgets(hud, action.ids, (_, key) => action.latest[key])); actionRef.current = null; setPreview({}); setGuides({ x: null, y: null }); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", end, { once: true });
+  };
+
+  const ms = (value, digits = 0) => Number.isFinite(value) ? value.toFixed(digits) : "N/D";
+  const stats = matchStats || { shots: { red: 0, blue: 0 }, streak: { teamId: 0, count: 0 }, goals: [], ballSpeed: 0 };
   const content = {
-    keystrokes: <KeystrokesWidget keys={keys} active={pressedInputs} />,
-    latency: <><span className="hud-widget__label">PING</span><strong>{latency == null ? "--" : latency} ms</strong></>,
-    extrapolation: <><span className="hud-widget__label">EXTRAP</span><strong>{extrapolation ?? 0} ms</strong></>,
-    handicap: <><span className="hud-widget__label">HANDICAP</span><strong>{handicap ?? 0} ms</strong></>,
+    keystrokes: <KeystrokesWidget keys={keys} active={pressed} />,
+    nick: <><span className="hud-widget__label">NICK</span><strong>{telemetry.player?.name || "--"}</strong></>,
+    avatar: <><span className="hud-avatar">{telemetry.player?.avatar || telemetry.player?.avatarNumber || "?"}</span><strong>Avatar</strong></>,
+    room: <><span className="hud-widget__label">ROOM</span><strong>{roomName || "--"}</strong></>,
+    map: <><span className="hud-widget__label">MAP</span><strong>{telemetry.map}</strong></>,
+    teamColors: <><span className="hud-shirt" style={{ background: telemetry.teamColors.red }}>R</span><span className="hud-shirt" style={{ background: telemetry.teamColors.blue }}>B</span></>,
+    latency: <><Metric label="TRANSPORT" value={ms(telemetry.transportPing)} suffix=" ms" /><Metric label="PLAYER" value={latency ?? telemetry.player?.ping} suffix=" ms" /><Metric label="HOST" value={telemetry.hostPing} suffix=" ms" /></>,
+    network: <><Metric label="LOSS" value={ms(telemetry.packetLoss, 1)} suffix="%" /><Metric label="CHOKE" value={ms(telemetry.choke, 1)} suffix="%" /><Metric label="JITTER" value={ms(telemetry.jitter, 1)} suffix=" ms" /></>,
+    extrapolation: <Metric label="EXTRAP" value={extrapolation ?? 0} suffix=" ms" />, handicap: <Metric label="HANDICAP" value={handicap ?? 0} suffix=" ms" />,
+    fps: <Metric label="FPS" value={telemetry.fps} />, inputLag: <Metric label="INPUT" value={ms(telemetry.inputLag, 1)} suffix=" ms" />, render: <Metric label="RENDER" value={ms(telemetry.renderTime, 2)} suffix=" ms" />,
+    system: <SystemWidget values={telemetry.system} enabled={hud.systemMetrics} />,
+    match: <><strong className="hud-match-red">{telemetry.match.red}</strong><span>—</span><strong className="hud-match-blue">{telemetry.match.blue}</strong><span>{formatMatchTime(telemetry.match.time)}</span></>,
+    possession: <><Metric label="RED POS" value={Math.round(telemetry.possession.red)} suffix="%" /><Metric label="BLUE POS" value={Math.round(telemetry.possession.blue)} suffix="%" /></>,
+    shots: <><Metric label="RED SHOTS" value={stats.shots.red} /><Metric label="BLUE SHOTS" value={stats.shots.blue} /></>,
+    streak: <><span className="hud-widget__label">STREAK</span><strong className={stats.streak.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{stats.streak.count ? `${stats.streak.teamId === 1 ? "RED" : "BLUE"} ×${stats.streak.count}` : "--"}</strong></>,
+    goalFeed: <div className="hud-goal-feed"><strong>GOALS</strong>{stats.goals.length ? stats.goals.slice(-4).reverse().map((goal) => <span key={goal.id} className={goal.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{goal.name}{goal.ownGoal ? " (OG)" : ""}</span>) : <span>--</span>}</div>,
+    ballSpeed: <Metric label="BALL SPEED" value={Math.round(stats.ballSpeed || 0)} suffix=" px/s" />,
     clock: <><span className="hud-widget__icon">◷</span><strong>{clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong></>,
-    weather: weather?.temperature_2m != null
-      ? <><span className="hud-widget__icon">{weatherIcons[weather.weather_code] || "🌡"}</span><strong>{Math.round(weather.temperature_2m)}°C</strong></>
-      : <><span className="hud-widget__icon">🌡</span><strong>{weather?.error || "Loading"}</strong></>,
-    fps: <><span className="hud-widget__label">FPS</span><strong>{fps ?? "--"}</strong></>,
-    inputLag: <><span className="hud-widget__label">INPUT</span><strong>{inputLag == null ? "--" : inputLag.toFixed(1)} ms</strong></>,
-    match: <><strong className="hud-match-red">{match.red}</strong><span>—</span><strong className="hud-match-blue">{match.blue}</strong><span>{formatMatchTime(match.time)}</span></>,
-    room: <><span className="hud-widget__label">ROOM</span><strong className="hud-widget__truncate">{roomName || "--"}</strong></>,
+    weather: weather?.temperature_2m != null ? <><span>{weatherIcons[weather.weather_code] || "🌡"}</span><strong>{Math.round(weather.temperature_2m)}°C</strong></> : <><span>🌡</span><strong>{weather?.error || "Loading"}</strong></>,
   };
 
   if (!hud.enabled && !editMode) return null;
-
-  return (
-    <div ref={overlayRef} className={`hud-overlay${editMode ? " hud-overlay--editing" : ""}`}>
-      {Object.entries(HUD_WIDGET_DEFINITIONS).map(([widgetId, definition]) => {
-        const widget = hud.widgets[widgetId];
-        if (!widget || (!widget.visible && !editMode)) return null;
-        const preview = previewPosition?.widgetId === widgetId ? previewPosition : widget;
-        return (
-          <div
-            key={widgetId}
-            className={`hud-widget hud-widget--${widgetId}${widget.visible ? "" : " hud-widget--hidden"}${selectedId === widgetId && editMode ? " selected" : ""}`}
-            data-hud-widget={widgetId}
-            title={editMode ? definition.label : (widgetId === "weather" ? "Weather data by Open-Meteo" : undefined)}
-            onPointerDown={(event) => startDrag(event, widgetId)}
-            style={{
-              left: `${preview.x}%`,
-              top: `${preview.y}%`,
-              color: widget.textColor,
-              backgroundColor: widget.backgroundColor,
-              opacity: widget.visible ? widget.opacity : 0.35,
-              transform: `scale(${widget.scale})`,
-            }}
-          >
-            {content[widgetId]}
-          </div>
-        );
-      })}
-      {editMode && (
-        <>
-          <div className="hud-editor-banner">HUD editor · drag widgets</div>
-          <HudInspector hud={hud} selectedId={selectedId} onChange={onHudChange} onClose={onCloseEditor} />
-        </>
-      )}
-    </div>
-  );
+  return <div ref={overlayRef} className={`hud-overlay${editMode ? " hud-overlay--editing" : ""}`} onPointerDown={() => editMode && setSelectedIds([selectedIds[0]])}>
+    {guides.x != null && <i className="hud-snap-guide hud-snap-guide--vertical" style={{ left: `${guides.x}%` }} />}{guides.y != null && <i className="hud-snap-guide hud-snap-guide--horizontal" style={{ top: `${guides.y}%` }} />}
+    {Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => { const widget = preview[id] || hud.widgets[id]; if (!widget || (!widget.visible && !editMode)) return null; const selected = selectedIds.includes(id) && editMode; return <div key={id} data-hud-widget={id} title={editMode ? definition.label : undefined} className={`hud-widget hud-widget--${id}${widget.visible ? "" : " hud-widget--hidden"}${selected ? " selected" : ""}`} onPointerDown={(event) => startAction(event, id)} style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}><div className="hud-widget__content" style={{ opacity: widget.visible ? (widget.contentOpacity ?? 1) : .35 }}>{content[id]}</div>{selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => startAction(event, id, "resize")} />}</div>; })}
+    {editMode && <><div className="hud-editor-banner">HUD editor · drag, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onClose={onCloseEditor} /></>}
+  </div>;
 }

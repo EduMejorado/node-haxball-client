@@ -69,6 +69,8 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const latencyRef = useRef(null);
   const [handicap, setHandicap] = useState(0);
   const [hudEditing, setHudEditing] = useState(false);
+  const [matchStats, setMatchStats] = useState({ shots: { red: 0, blue: 0 }, streak: { teamId: 0, count: 0 }, goals: [], ballSpeed: 0 });
+  const lastKickerRef = useRef(null);
   const canvasRef = useRef(null);
   const chatInput = useRef(null);
   const soundInstanceRef = useRef(null);
@@ -450,10 +452,12 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           return;
         }
         setRendererObj(defaultRendererObj);
-        const rendererOptions = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "targetFPS", "backgroundFPS", "displayMode", "resolution", "playerAvatarTexturePath"]
+        const rendererOptions = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "targetFPS", "backgroundFPS", "displayMode", "resolution", "playerAvatarTexturePath"]
         for (let i = 0; i < rendererOptions.length; i++) {
             defaultRendererObj[rendererOptions[i]] = player.renderer[rendererOptions[i]];
         }
+        defaultRendererObj.showFPS = false;
+        defaultRendererObj.showInputLag = false;
         defaultRendererObj.setZoom(
           canvas.width / 2,
           canvas.height / 2,
@@ -508,8 +512,18 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       setStadiumName(stadium.name);
       chatApi.receiveNotice(withActor(`Stadium changed to "${stadium.name}"`, byId));
     };
-    room.onAfterTeamGoal = () => {
+    room.onAfterTeamGoal = (teamId) => {
       if (player.sound.main) s.playSound(s.goal);
+      const scorer = lastKickerRef.current;
+      setMatchStats((current) => ({
+        ...current,
+        goals: [...current.goals, {
+          id: `${Date.now()}-${current.goals.length}`,
+          teamId,
+          name: scorer?.name || "Unknown",
+          ownGoal: Boolean(scorer?.teamId && scorer.teamId !== teamId),
+        }].slice(-8),
+      }));
     };
     room.onAfterPlayerAdminChange = (id, admin, byId) => {
       setPlayers([...room.players]);
@@ -574,15 +588,43 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     room.onAfterGameStart = (byId) => {
       setShowRoomView(false);
       setGameStarted(true);
+      lastKickerRef.current = null;
+      setMatchStats((current) => ({ ...current, shots: { red: 0, blue: 0 }, goals: [], ballSpeed: 0 }));
       chatApi.receiveNotice(withActor("Game started", byId));
+    };
+    room.onAfterGameEnd = (winningTeamId) => {
+      setMatchStats((current) => ({
+        ...current,
+        streak: current.streak.teamId === winningTeamId
+          ? { teamId: winningTeamId, count: current.streak.count + 1 }
+          : { teamId: winningTeamId, count: 1 },
+      }));
     };
     room.onAfterAnnouncement = (msg, color, style, _sound) => {
       chatApi.receiveAnnouncement(msg, color, style);
       if (_sound === 1 && player.sound.chat) s.playSound(s.chat);
       if (_sound === 2 && player.sound.chat) s.playSound(s.highlight);
     };
-    room.onAfterPlayerBallKick = () => {
+    room.onAfterPlayerBallKick = (playerId) => {
       if (player.sound.main) s.playSound(s.kick);
+      const kicker = room.getPlayer(playerId);
+      const ball = room.gameState?.physicsState?.discs?.[0];
+      const speed = ball?.speed ? Math.hypot(ball.speed.x, ball.speed.y) * 60 : 0;
+      lastKickerRef.current = { id: playerId, name: kicker?.name || `Player ${playerId}`, teamId: kicker?.team?.id };
+      let onTarget = false;
+      if (ball?.speed && kicker?.team?.id) {
+        const projected = { x: ball.pos.x + ball.speed.x * 240, y: ball.pos.y + ball.speed.y * 240 };
+        const targetGoal = room.gameState?.stadium?.goals?.find((goal) => goal.team?.id === kicker.team.id);
+        try { onTarget = Boolean(targetGoal?.check?.(ball.pos, projected)); } catch { onTarget = false; }
+      }
+      setMatchStats((current) => ({
+        ...current,
+        ballSpeed: speed,
+        shots: onTarget ? {
+          ...current.shots,
+          [kicker?.team?.id === 1 ? "red" : "blue"]: current.shots[kicker?.team?.id === 1 ? "red" : "blue"] + 1,
+        } : current.shots,
+      }));
     };
     room.onAfterScoreLimitChange = (value, byId) => {
       setScoreLimit(value);
@@ -614,6 +656,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       room.onAfterGamePauseChange = null;
       room.onAfterGameStop = null;
       room.onAfterGameStart = null;
+      room.onAfterGameEnd = null;
       room.onAfterAnnouncement = null;
       room.onAfterPlayerBallKick = null;
       room.onAfterScoreLimitChange = null;
@@ -694,6 +737,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           extrapolation={player.extrapolation}
           keys={player.keys}
           geo={player.geo}
+          matchStats={matchStats}
         />
       </div>
 

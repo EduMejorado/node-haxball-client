@@ -11,6 +11,69 @@ const openPath = isDev ? `http://localhost:${devPort}` : "dist/index.html";
 const UPDATE_INSTALL_FLAG = "--update-install=";
 const updateInstallArg = nw.App.argv.find((a) => a.startsWith(UPDATE_INSTALL_FLAG));
 
+function createTrackedPeerConnection(targetWindow) {
+  const NativePeerConnection = targetWindow.RTCPeerConnection;
+  const peerConnections = new Set();
+  const dataChannels = new Set();
+  const previousCounters = new Map();
+
+  const trackChannel = (channel) => {
+    dataChannels.add(channel);
+    channel.addEventListener("close", () => dataChannels.delete(channel), { once: true });
+    return channel;
+  };
+
+  const TrackedPeerConnection = new Proxy(NativePeerConnection, {
+    construct(Target, args) {
+      const connection = new Target(...args);
+      peerConnections.add(connection);
+      const createDataChannel = connection.createDataChannel.bind(connection);
+      connection.createDataChannel = (...channelArgs) => trackChannel(createDataChannel(...channelArgs));
+      connection.addEventListener("datachannel", (event) => trackChannel(event.channel));
+      connection.addEventListener("connectionstatechange", () => {
+        if (["closed", "failed"].includes(connection.connectionState)) peerConnections.delete(connection);
+      });
+      return connection;
+    },
+  });
+
+  targetWindow.getHaxNetworkStats = async () => {
+    const result = { transportRtt: null, packetLoss: null, choke: null };
+    const activeConnections = [...peerConnections].filter((connection) => connection.connectionState !== "closed");
+    for (const connection of activeConnections) {
+      try {
+        const reports = await connection.getStats();
+        reports.forEach((report) => {
+          if (report.type === "sctp-transport") {
+            if (Number.isFinite(report.smoothedRoundTripTime)) result.transportRtt = report.smoothedRoundTripTime * 1000;
+            if (Number.isFinite(report.unackData) && Number.isFinite(report.congestionWindow) && report.congestionWindow > 0) {
+              result.choke = Math.max(result.choke || 0, Math.min(100, (report.unackData / report.congestionWindow) * 100));
+            }
+          }
+          if (report.type !== "candidate-pair" || report.state !== "succeeded" || (!report.nominated && !report.selected)) return;
+          if (Number.isFinite(report.currentRoundTripTime)) result.transportRtt = report.currentRoundTripTime * 1000;
+          if (Number.isFinite(report.packetsSent) && Number.isFinite(report.packetsDiscardedOnSend)) {
+            const previous = previousCounters.get(report.id);
+            const sent = previous ? report.packetsSent - previous.sent : 0;
+            const discarded = previous ? report.packetsDiscardedOnSend - previous.discarded : 0;
+            if (sent > 0) result.packetLoss = Math.max(0, Math.min(100, (discarded / sent) * 100));
+            previousCounters.set(report.id, { sent: report.packetsSent, discarded: report.packetsDiscardedOnSend });
+          }
+        });
+      } catch (error) {
+        console.debug("WebRTC stats unavailable", error);
+      }
+    }
+    const bufferedBytes = [...dataChannels]
+      .filter((channel) => channel.readyState === "open")
+      .reduce((total, channel) => total + (channel.bufferedAmount || 0), 0);
+    result.choke = Math.max(result.choke || 0, Math.min(100, (bufferedBytes / 65536) * 100));
+    return result;
+  };
+
+  return TrackedPeerConnection;
+}
+
 if (isDev) {
   const e = document.createElement('script');
   e.src = 'http://localhost:8097';
@@ -18,8 +81,9 @@ if (isDev) {
 }
 
 function createAPIForWindow(targetWindow) {
+  const TrackedPeerConnection = createTrackedPeerConnection(targetWindow);
   const API = initAPI({
-    RTCPeerConnection: targetWindow.RTCPeerConnection,
+    RTCPeerConnection: TrackedPeerConnection,
     RTCIceCandidate: targetWindow.RTCIceCandidate,
     RTCSessionDescription: targetWindow.RTCSessionDescription,
     fetch: targetWindow.fetch.bind(targetWindow),
