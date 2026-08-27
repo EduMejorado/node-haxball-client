@@ -295,7 +295,7 @@ export default function(API, params){
     ]
   };
 
-  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
+  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, inputLagDisplay = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
   var maxFramesInFlight = 2;
   var avatarImage = null;
 
@@ -1621,6 +1621,7 @@ export default function(API, params){
       
       if (inputLagRollingCount >= 10) {
         const avgLag = inputLagRollingSum / inputLagRollingCount;
+        inputLagDisplay = avgLag;
         inputLagText.text = "Input Lag: " + avgLag.toFixed(2) + "ms";
         inputLagRollingSum = 0;
         inputLagRollingCount = 0;
@@ -1758,6 +1759,10 @@ export default function(API, params){
 
   this.fps = function(){
     return 1/spf;
+  };
+
+  this.inputLag = function(){
+    return inputLagDisplay;
   };
 
   // you can keep track of changes using these callbacks, and apply them in your render logic:

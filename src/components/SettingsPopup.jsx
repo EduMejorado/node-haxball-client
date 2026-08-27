@@ -5,9 +5,10 @@ import VideoContent from "./settingsTabs/VideoContent.jsx";
 import InputContent from "./settingsTabs/InputContent.jsx";
 import MiscContent from "./settingsTabs/MiscContent.jsx";
 import ThemeContent from "./settingsTabs/ThemeContent.jsx";
+import HudContent from "./settingsTabs/HudContent.jsx";
 import { useCallback } from "react";
 
-function SettingsPopup({onClose, roomRef /*PlayerDataProvider*/}) {
+function SettingsPopup({onClose, roomRef, onOpenHudEditor /*PlayerDataProvider*/}) {
   const { player, setPlayerField } = usePlayerData();
   const setPlayerFieldCb = useCallback((field, value) => {
     setPlayerField(field, value);
@@ -22,6 +23,7 @@ function SettingsPopup({onClose, roomRef /*PlayerDataProvider*/}) {
       case "input": return <InputContent player={player} setPlayerField={setPlayerFieldCb} />;
       case "misc": return <MiscContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "theme": return <ThemeContent />;
+      case "hud": return <HudContent player={player} setPlayerField={setPlayerFieldCb} onOpenEditor={onOpenHudEditor} />;
       default: return null;
     }
   };
@@ -66,6 +68,13 @@ function SettingsPopup({onClose, roomRef /*PlayerDataProvider*/}) {
             className={activeTab === "theme" ? "active" : ""}
           >
           Theme
+          </button>
+          <button
+            onClick={() => setActiveTab("hud")}
+            data-hook="hudbtn"
+            className={activeTab === "hud" ? "active" : ""}
+          >
+          HUD
           </button>
         </div>
         <div className="tabcontents">

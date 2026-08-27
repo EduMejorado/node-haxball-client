@@ -8,6 +8,7 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Fullscreen with Resolution Override** — Change your monitor's display resolution while in fullscreen mode
 - **Unlocked FPS** — Bypass browser frame rate limits
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
+- **Customizable HUD** — Drag, resize, recolor, and toggle in-game widgets such as keystrokes, latency, extrapolation, handicap, clock, weather, FPS, input lag, match status, and room name
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Multi-language Support** — Localization system with language loaders
 - **High-Performance Rendering (WebGPU)** — 
@@ -108,7 +109,7 @@ node-haxball-client/
 │   │   └── sounds/            # Game sound effects
 │   │
 │   ├── components/            # Reusable UI components
-│   │   ├── SettingsPopup.jsx  # Settings dialog (tabs: Sound/Video/Input/Misc/Theme)
+│   │   ├── SettingsPopup.jsx  # Settings dialog (tabs: Sound/Video/Input/Misc/Theme/HUD)
 │   │   ├── InputDialog.jsx    # Styled input prompt (replaces window.prompt)
 │   │   ├── Popup.jsx          # Generic popup overlay
 │   │   ├── Toggle.jsx         # Toggle switch component

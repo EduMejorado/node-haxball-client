@@ -1,3 +1,5 @@
+import { DEFAULT_HUD } from "../features/game/hud/hudConfig.js";
+
 export default {
     name: null,
     authKey: null,
@@ -47,4 +49,5 @@ export default {
       right: ["KeyD", "ArrowRight"],
       kick: ["Space", "KeyX", "CtrlLeft"],
     },
+    hud: DEFAULT_HUD,
 }

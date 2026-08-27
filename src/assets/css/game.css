@@ -2119,6 +2119,232 @@ th {
     margin-top: 35px
 }
 
+.hud-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    font-family: "Open Sans", Arial, sans-serif
+}
+
+.hud-overlay--editing {
+    z-index: 1100;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, .22);
+    background-image:
+        linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: 24px 24px
+}
+
+.hud-widget {
+    position: absolute;
+    transform-origin: top left;
+    min-height: 30px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 280px;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    pointer-events: none
+}
+
+.hud-overlay--editing .hud-widget {
+    cursor: move;
+    pointer-events: auto;
+    outline: 1px dashed rgba(255, 255, 255, .45)
+}
+
+.hud-overlay--editing .hud-widget.selected {
+    outline: 2px solid var(--text-notice);
+    box-shadow: 0 0 0 4px rgba(142, 210, 171, .18)
+}
+
+.hud-widget--hidden {
+    filter: grayscale(1)
+}
+
+.hud-widget__label {
+    color: inherit;
+    opacity: .62;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em
+}
+
+.hud-widget__icon {
+    font-size: 16px
+}
+
+.hud-widget__truncate {
+    display: block;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.hud-widget--match {
+    gap: 9px;
+    font-size: 14px
+}
+
+.hud-match-red {
+    color: var(--team-red-text)
+}
+
+.hud-match-blue {
+    color: var(--team-blue-text)
+}
+
+.hud-widget--keystrokes {
+    display: block;
+    padding: 5px
+}
+
+.hud-keystrokes>div {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 3px
+}
+
+.hud-keystrokes>div:last-child {
+    margin-bottom: 0
+}
+
+.hud-key {
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, .22);
+    font-size: 10px;
+    font-weight: 800;
+    transition: background-color 50ms, color 50ms, transform 50ms
+}
+
+.hud-key.active {
+    color: var(--text-dark);
+    background: var(--text-primary);
+    transform: scale(.92)
+}
+
+.hud-key--wide {
+    width: 81px
+}
+
+.hud-editor-banner {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .4);
+    font-size: 12px;
+    font-weight: 700
+}
+
+.hud-editor-panel {
+    position: absolute;
+    top: 54px;
+    right: 12px;
+    width: 250px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 8px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, .5);
+    font-size: 12px
+}
+
+.hud-editor-panel__title,
+.hud-editor-panel label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px
+}
+
+.hud-editor-panel__title {
+    margin-bottom: 13px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+    font-size: 15px
+}
+
+.hud-editor-panel label {
+    min-height: 27px;
+    margin-bottom: 7px
+}
+
+.hud-editor-panel label span {
+    min-width: 67px
+}
+
+.hud-editor-panel input[type=range] {
+    min-width: 75px;
+    flex: 1
+}
+
+.hud-editor-panel input[type=color] {
+    width: 42px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent
+}
+
+.hud-editor-panel output {
+    width: 36px;
+    color: var(--text-secondary);
+    text-align: right
+}
+
+.hud-editor-panel button {
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 4px;
+    color: var(--text-primary);
+    background: var(--btn-primary);
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-editor-panel button:hover {
+    background: var(--btn-primary-hover)
+}
+
+.hud-editor-panel .hud-editor-panel__reset {
+    width: 100%;
+    margin-top: 5px
+}
+
+.hud-editor-panel p {
+    margin-top: 10px;
+    color: var(--text-muted);
+    line-height: 1.35
+}
+
 .game-view.chat-bg-full .bottom-section {
     display: flex;
     justify-content: center;
@@ -3228,7 +3454,8 @@ th {
     border-radius: 0 5px 5px 0
 }
 
-.settings-view .tabs .selected {
+.settings-view .tabs .selected,
+.settings-view .tabs .active {
     background-color: var(--btn-primary-hover)
 }
 
@@ -3333,6 +3560,55 @@ th {
 
 .settings-view [data-hook=close] {
     margin-top: auto
+}
+
+.hud-settings__actions {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px
+}
+
+.hud-settings__actions button {
+    flex: 1
+}
+
+.hud-settings__master,
+.hud-settings__widget {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 28px;
+    padding: 4px 8px;
+    box-sizing: border-box;
+    cursor: pointer
+}
+
+.hud-settings__master {
+    margin-bottom: 8px;
+    border-radius: 5px;
+    background: var(--btn-primary);
+    font-weight: 700
+}
+
+.hud-settings__master--secondary {
+    background: var(--bg-secondary);
+    font-weight: 500
+}
+
+.hud-settings__widget:nth-child(odd) {
+    background: var(--bg-odd-row)
+}
+
+.hud-settings__master input,
+.hud-settings__widget input {
+    accent-color: var(--text-notice)
+}
+
+.hud-settings__hint {
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.4
 }
 
 .change-location-view {

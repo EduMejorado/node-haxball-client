@@ -26,6 +26,7 @@ import leaveSnd from "../../assets/sounds/leave.ogg"
 import Popup from '../../components/Popup.jsx'
 import { useCallback } from "react";
 import SoundButton from "./components/SoundButton.jsx";
+import HudOverlay from "./hud/HudOverlay.jsx";
 
 function Sound(volume) {
   this.audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -64,6 +65,10 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const [timeLimit, setTimeLimit] = useState(0);
   const [scoreLimit, setScoreLimit] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [latency, setLatency] = useState(null);
+  const latencyRef = useRef(null);
+  const [handicap, setHandicap] = useState(0);
+  const [hudEditing, setHudEditing] = useState(false);
   const canvasRef = useRef(null);
   const chatInput = useRef(null);
   const soundInstanceRef = useRef(null);
@@ -123,6 +128,13 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
 
   const getPlayerField = useCallback((field) => {
     return playerRef.current[field];
+  }, []);
+
+  const updateLatency = useCallback((value) => {
+    if (!Number.isFinite(value)) return;
+    const roundedValue = Math.max(0, Math.round(value));
+    latencyRef.current = roundedValue;
+    setLatency(roundedValue);
   }, []);
 
   const chatApi = useMemo(()=>({
@@ -231,6 +243,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           const value = parseHexInt(tokens[1]);
           if (value != null) { // && 0 <= msg && 300 >= msg
             room.setHandicap(value);
+            setHandicap(value);
             chatApi.receiveNotice("Ping handicap set to " + value + " msec");
           }
           else
@@ -238,6 +251,18 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
         }
         else
           chatApi.receiveNotice("Ping handicap requires a value in milliseconds.");
+        break;
+      case "ping": {
+        const currentLatency = latencyRef.current;
+        chatApi.receiveNotice(
+          currentLatency == null
+            ? "Latency to host is not available yet"
+            : `Latency to host: ${currentLatency} ms`
+        );
+        break;
+      }
+      case "hud":
+        setHudEditing(true);
         break;
       case "kick_ratelimit":
         if (tokens.length < 4)
@@ -359,7 +384,11 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const handleSettings = useCallback(()=>setPopup({
     component: SettingsPopup,
     props: {
-      roomRef: roomRef?.current
+      roomRef: roomRef?.current,
+      onOpenHudEditor: () => {
+        setPopup(null);
+        setHudEditing(true);
+      }
     }
 
   }), [roomRef]);
@@ -382,6 +411,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     setScoreLimit(room.scoreLimit);
     setTeamsLocked(room.state?.teamsLocked ?? true);
     setIsAdmin(room.currentPlayer.isAdmin);
+    updateLatency(room.isHost ? 0 : room.currentPlayer?.ping);
     if (!room.gameState) setShowRoomView(true);
     chatApi.receiveNotice("Controls:");
     chatApi.receiveNotice("Move: WASD or Arrows");
@@ -562,6 +592,15 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       setTimeLimit(value);
       chatApi.receiveNotice(withActor(`Time limit set to ${value}`, byId));
     };
+    room.onAfterPingChange = (_instantPing, averagePing) => {
+      updateLatency(averagePing);
+    };
+    room.onAfterPingData = () => {
+      updateLatency(room.isHost ? 0 : room.currentPlayer?.ping);
+    };
+    room.onAfterHandicapChange = (value) => {
+      setHandicap(value);
+    };
     return () => {
       room.onAfterStadiumChange = null;
       room.onAfterTeamGoal = null;
@@ -579,8 +618,11 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       room.onAfterPlayerBallKick = null;
       room.onAfterScoreLimitChange = null;
       room.onAfterTimeLimitChange = null;
+      room.onAfterPingChange = null;
+      room.onAfterPingData = null;
+      room.onAfterHandicapChange = null;
     }
-  }, [API.Impl.Core.Team.byId, chatApi, player.sound, roomRef, soundRef]);
+  }, [API.Impl.Core.Team.byId, chatApi, player.sound, roomRef, soundRef, updateLatency]);
 
   useEffect(() => {
     const room = roomRef.current;
@@ -635,11 +677,24 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     <div tabIndex={-1} className={viewClass} style={{ "--chat-opacity": `${player.chat.opacity}`}}>
       <div className="gameplay-section">
         <div className="game-state-view" style={{visibility: !gameStarted ? 'hidden' : 'visible'}}>
-          <div className="bar-container" style={{pointerEvents:'none'}}>
+          <div className="bar-container" style={{pointerEvents:'none', visibility: player.hud.showDefaultScoreboard ? 'visible' : 'hidden'}}>
             <GameStateGUI roomRef={roomRef} />
           </div>
           <GameCanvas canvasRef={canvasRef} />
         </div>
+        <HudOverlay
+          hud={player.hud}
+          onHudChange={(hud) => setPlayerField("hud", hud)}
+          editMode={hudEditing}
+          onCloseEditor={() => setHudEditing(false)}
+          roomRef={roomRef}
+          roomName={roomName}
+          latency={latency}
+          handicap={handicap}
+          extrapolation={player.extrapolation}
+          keys={player.keys}
+          geo={player.geo}
+        />
       </div>
 
       <div className={`top-section`} style={{zIndex: showRoomView ? 2 : 0}}>
@@ -682,6 +737,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
 
       <div className={`buttons`} style={{zIndex:2}}>
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
+        <button data-hook="hud-editor" onClick={() => setHudEditing(true)}>HUD<span className="tooltip">Edit HUD layout [/hud]</span></button>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}><i className="icon-menu" />Menu<span className="tooltip">Toggle room menu [Escape]</span></button>
         <button data-hook="settings" onClick={handleSettings}><i className="icon-cog" /></button>
       </div>
