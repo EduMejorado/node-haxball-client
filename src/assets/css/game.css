@@ -3737,6 +3737,45 @@ th {
     margin-bottom: 20px
 }
 
+.roomlist-view>.dialog>div:first-child {
+    position: relative
+}
+
+.roomlist-view>.dialog>div:first-child>h1 {
+    padding-right: 46px
+}
+
+.roomlist-view .room-list-hud-button {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    cursor: pointer
+}
+
+.roomlist-view .room-list-hud-button:hover,
+.roomlist-view .room-list-hud-button:focus-visible {
+    color: var(--text-primary);
+    border-color: var(--border-accent);
+    background: var(--bg-hover)
+}
+
+.roomlist-view .room-list-hud-button svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7
+}
+
 .settings-view .tabs>:not(:last-child) {
     margin-right: 2px
 }
