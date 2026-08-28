@@ -2221,6 +2221,15 @@ th {
     box-shadow: none
 }
 
+.hud-widget--no-background {
+    border-color: transparent;
+    box-shadow: none
+}
+
+.hud-overlay--editing .hud-widget.selected.hud-widget--no-background {
+    box-shadow: none
+}
+
 .hud-widget__content {
     display: flex;
     align-items: center;
@@ -2527,6 +2536,13 @@ th {
     border: 0;
     border-radius: 3px;
     background: transparent
+}
+
+.hud-editor-checkbox input[type=checkbox] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--text-notice);
+    cursor: pointer
 }
 
 .hud-editor-panel output {

@@ -137,7 +137,8 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onClose }) {
     <RangeNumber label="Y" value={Math.round(widget.y * 10) / 10} min={0} max={92} step={0.1} suffix="%" onChange={(y) => change({ y })} />
     <RangeNumber label="Size" value={Math.round((widget.scale || 1) * 100)} min={40} max={300} step={1} suffix="%" onChange={(value) => change({ scale: value / 100 })} />
     <RangeNumber label="Content" value={Math.round((widget.contentOpacity ?? 1) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ contentOpacity: value / 100 })} />
-    <RangeNumber label="Background" value={Math.round((widget.backgroundOpacity ?? widget.opacity ?? .82) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ backgroundOpacity: value / 100 })} />
+    <label className="hud-editor-checkbox"><span>Background</span><input type="checkbox" checked={selectedIds.every((id) => hud.widgets[id]?.backgroundEnabled !== false)} onChange={(event) => change({ backgroundEnabled: event.target.checked })} /></label>
+    <RangeNumber label="BG opacity" value={Math.round((widget.backgroundOpacity ?? widget.opacity ?? .82) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ backgroundOpacity: value / 100 })} />
     <RangeNumber label="Layer" value={widget.zIndex ?? 10} min={1} max={100} step={1} onChange={(zIndex) => change({ zIndex })} />
     <label><span>Text color</span><input type="color" value={widget.textColor} onChange={(e) => change({ textColor: e.target.value })} /></label>
     <label><span>Background color</span><input type="color" value={widget.backgroundColor} onChange={(e) => change({ backgroundColor: e.target.value })} /></label>
@@ -158,7 +159,7 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onClose }) {
     <div className="hud-editor-panel__actions"><button disabled={selectedIds.length < 2} onClick={group}>Group</button><button onClick={ungroup}>Ungroup</button></div>
     </>}
     <button className="hud-editor-panel__reset" onClick={() => onChange(cloneDefaultHud())}>Reset all HUD</button>
-    <p>Shift/Ctrl + click selects several elements. Drag the corner to resize.</p>
+    <p>Shift/Ctrl + click selects several elements. Use arrow keys to move them (Shift = faster). Drag the corner to resize.</p>
   </aside>;
 }
 
@@ -205,8 +206,8 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
         const top = Math.min(...items.map((item) => item.bounds.top)) - overlayBounds.top - 4;
         const right = Math.max(...items.map((item) => item.bounds.right)) - overlayBounds.left + 4;
         const bottom = Math.max(...items.map((item) => item.bounds.bottom)) - overlayBounds.top + 4;
-        const first = items[0].widget;
-        return { groupId, left, top, width: right - left, height: bottom - top, color: first.backgroundColor, opacity: first.backgroundOpacity ?? first.opacity ?? .82, zIndex: Math.max(0, Math.min(...items.map((item) => item.widget.zIndex ?? 10)) - 1) };
+        const backgroundWidget = items.find((item) => item.widget.backgroundEnabled !== false)?.widget || items[0].widget;
+        return { groupId, left, top, width: right - left, height: bottom - top, backgroundEnabled: items.some((item) => item.widget.backgroundEnabled !== false), color: backgroundWidget.backgroundColor, opacity: backgroundWidget.backgroundOpacity ?? backgroundWidget.opacity ?? .82, zIndex: Math.max(0, Math.min(...items.map((item) => item.widget.zIndex ?? 10)) - 1) };
       }));
     };
     updateGroupBounds();
@@ -215,6 +216,25 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
     window.addEventListener("resize", updateGroupBounds);
     return () => { observer.disconnect(); window.removeEventListener("resize", updateGroupBounds); };
   }, [hud.widgets, preview]);
+  useEffect(() => {
+    if (!editMode) return undefined;
+    const moveSelection = (event) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      if (event.target instanceof Element && event.target.closest("input, select, textarea, button, [contenteditable=true]")) return;
+      const ids = selectedIds.filter((id) => hud.widgets[id]?.visible);
+      if (!ids.length) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 2 : event.ctrlKey || event.metaKey ? .1 : .5;
+      let dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+      let dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+      const selectedWidgets = ids.map((id) => hud.widgets[id]);
+      dx = Math.max(-Math.min(...selectedWidgets.map((item) => item.x)), Math.min(96 - Math.max(...selectedWidgets.map((item) => item.x)), dx));
+      dy = Math.max(-Math.min(...selectedWidgets.map((item) => item.y)), Math.min(92 - Math.max(...selectedWidgets.map((item) => item.y)), dy));
+      onHudChange(updateHudWidgets(hud, ids, (item) => ({ x: Math.round((item.x + dx) * 10) / 10, y: Math.round((item.y + dy) * 10) / 10 })));
+    };
+    window.addEventListener("keydown", moveSelection);
+    return () => window.removeEventListener("keydown", moveSelection);
+  }, [editMode, hud, onHudChange, selectedIds]);
 
   const select = (event, id) => {
     const groupId = hud.widgets[id]?.groupId;
@@ -225,6 +245,7 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
   const startAction = (event, id, mode = "move") => {
     if (!editMode || !overlayRef.current) return;
     event.preventDefault(); event.stopPropagation(); select(event, id);
+    if (mode === "move") event.currentTarget.focus({ preventScroll: true });
     const groupId = hud.widgets[id]?.groupId;
     const ids = groupId ? Object.keys(hud.widgets).filter((key) => hud.widgets[key].visible && hud.widgets[key].groupId === groupId) : (selectedIds.includes(id) ? selectedIds : [id]);
     const initial = Object.fromEntries(ids.map((key) => [key, { ...hud.widgets[key] }]));
@@ -281,8 +302,8 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
   if (!hud.enabled && !editMode) return null;
   return <div ref={overlayRef} className={`hud-overlay${editMode ? " hud-overlay--editing" : ""}`} onPointerDown={() => editMode && setSelectedIds([selectedIds[0]])}>
     {guides.x != null && <i className="hud-snap-guide hud-snap-guide--vertical" style={{ left: `${guides.x}%` }} />}{guides.y != null && <i className="hud-snap-guide hud-snap-guide--horizontal" style={{ top: `${guides.y}%` }} />}
-    {groupBounds.map((group) => <div key={group.groupId} className="hud-widget-group-background" style={{ left: group.left, top: group.top, width: group.width, height: group.height, backgroundColor: colorWithOpacity(group.color, group.opacity), zIndex: group.zIndex }} />)}
-    {Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => { const widget = preview[id] || hud.widgets[id]; if (!widget?.visible) return null; const selected = selectedIds.includes(id) && editMode; const grouped = groupBounds.some((group) => group.groupId === widget.groupId); return <div ref={(element) => { widgetRefs.current[id] = element; }} key={id} data-hud-widget={id} title={editMode ? definition.description : undefined} className={`hud-widget hud-widget--${id}${selected ? " selected" : ""}${grouped ? " hud-widget--grouped" : ""}`} onPointerDown={(event) => startAction(event, id)} style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: grouped ? "transparent" : colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}><div className="hud-widget__content" style={{ opacity: widget.contentOpacity ?? 1 }}>{content[id]}</div>{selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => startAction(event, id, "resize")} />}</div>; })}
-    {editMode && <><div className="hud-editor-banner">HUD editor · drag, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={(id, visible) => onHudChange(updateHudWidgets(hud, [id], { visible }))} onClose={onCloseEditor} /></>}
+    {groupBounds.filter((group) => group.backgroundEnabled).map((group) => <div key={group.groupId} className="hud-widget-group-background" style={{ left: group.left, top: group.top, width: group.width, height: group.height, backgroundColor: colorWithOpacity(group.color, group.opacity), zIndex: group.zIndex }} />)}
+    {Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => { const widget = preview[id] || hud.widgets[id]; if (!widget?.visible) return null; const selected = selectedIds.includes(id) && editMode; const grouped = groupBounds.some((group) => group.groupId === widget.groupId); const backgroundEnabled = widget.backgroundEnabled !== false; return <div ref={(element) => { widgetRefs.current[id] = element; }} key={id} tabIndex={editMode ? 0 : undefined} aria-label={editMode ? `${definition.label} HUD widget` : undefined} data-hud-widget={id} title={editMode ? definition.description : undefined} className={`hud-widget hud-widget--${id}${selected ? " selected" : ""}${grouped ? " hud-widget--grouped" : ""}${backgroundEnabled ? "" : " hud-widget--no-background"}`} onPointerDown={(event) => startAction(event, id)} style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: grouped || !backgroundEnabled ? "transparent" : colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}><div className="hud-widget__content" style={{ opacity: widget.contentOpacity ?? 1 }}>{content[id]}</div>{selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => startAction(event, id, "resize")} />}</div>; })}
+    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={(id, visible) => onHudChange(updateHudWidgets(hud, [id], { visible }))} onClose={onCloseEditor} /></>}
   </div>;
 }

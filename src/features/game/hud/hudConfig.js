@@ -32,6 +32,7 @@ const createWidget = (id, visible) => ({
   textColor: "#ffffff",
   backgroundColor: "#111619",
   contentOpacity: 1,
+  backgroundEnabled: true,
   backgroundOpacity: 0.82,
   zIndex: 10,
   groupId: null,
