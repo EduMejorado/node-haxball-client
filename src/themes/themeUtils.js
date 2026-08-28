@@ -162,6 +162,18 @@ export const VARIABLE_GROUPS = [
     ]
   },
   {
+    label: 'Instance Bar',
+    vars: [
+      { key: '--instance-bar-bg', label: 'Bar background' },
+      { key: '--instance-tab-bg', label: 'Tab background' },
+      { key: '--instance-tab-active', label: 'Active tab' },
+      { key: '--instance-accent', label: 'Active indicator' },
+      { key: '--instance-text', label: 'Primary text / icons' },
+      { key: '--instance-muted', label: 'Secondary text / icons' },
+      { key: '--instance-border', label: 'Borders and separators' },
+    ]
+  },
+  {
     label: 'Game',
     vars: [
       { key: '--game-popup-overlay', label: 'Game popup overlay' },

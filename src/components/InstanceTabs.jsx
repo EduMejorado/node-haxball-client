@@ -29,6 +29,19 @@ export default function InstanceTabs() {
     tabRefs.current[activeInstanceId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   }, [activeInstanceId]);
 
+  useEffect(() => {
+    const handleThemeMessage = (event) => {
+      if (event.data?.type !== 'node-haxball:theme-variables') return;
+      const isKnownInstance = instances.some((instance) => document.getElementById(`instance-panel-${instance.id}`)?.contentWindow === event.source);
+      if (!isKnownInstance) return;
+      Object.entries(event.data.variables || {}).forEach(([key, value]) => {
+        if (key.startsWith('--') && typeof value === 'string') document.documentElement.style.setProperty(key, value);
+      });
+    };
+    window.addEventListener('message', handleThemeMessage);
+    return () => window.removeEventListener('message', handleThemeMessage);
+  }, [instances]);
+
   const addInstance = () => {
     const number = getAvailableInstanceNumber(instances);
     const instance = createInstance(nextInstanceId.current++, number);

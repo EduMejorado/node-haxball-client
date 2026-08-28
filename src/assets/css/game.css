@@ -47,6 +47,15 @@
   --text-rec-active: #d33;
   --text-dark: #000;
 
+  /* ── Instance Bar ── */
+  --instance-bar-bg: #151c20;
+  --instance-tab-bg: #202a2f;
+  --instance-tab-active: #293c35;
+  --instance-accent: #8ed2ab;
+  --instance-text: #fff;
+  --instance-muted: #9eaaad;
+  --instance-border: #344047;
+
   /* ── Team Colors ── */
   --team-red: #e56e56;
   --team-blue: #5689e5;
@@ -3829,6 +3838,17 @@ th {
     margin-right: 2px
 }
 
+.theme-instance-hint {
+    margin: 3px 0 2px;
+    padding: 8px 9px;
+    border-left: 3px solid var(--instance-accent);
+    border-radius: 3px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    font-size: 11px;
+    line-height: 1.35
+}
+
 .settings-view .tabs button:first-child {
     border-radius: 5px 0 0 5px
 }
@@ -4356,7 +4376,7 @@ a:hover {
     display: flex;
     flex-direction: column;
     background: var(--bg-body);
-    color: var(--text-primary)
+    color: var(--instance-text)
 }
 
 .instance-tabs__bar {
@@ -4367,8 +4387,8 @@ a:hover {
     align-items: center;
     gap: 12px;
     padding: 0 12px;
-    border-bottom: 1px solid rgba(255,255,255,.09);
-    background: linear-gradient(180deg, rgba(255,255,255,.035), transparent), var(--bg-primary);
+    border-bottom: 1px solid var(--instance-border);
+    background: linear-gradient(180deg, rgba(255,255,255,.035), transparent), var(--instance-bar-bg);
     box-shadow: 0 5px 22px rgba(0,0,0,.24)
 }
 
@@ -4379,7 +4399,7 @@ a:hover {
     left: 0;
     height: 1px;
     content: "";
-    background: linear-gradient(90deg, transparent, rgba(142,210,171,.42), transparent);
+    background: linear-gradient(90deg, transparent, var(--instance-accent), transparent);
     pointer-events: none
 }
 
@@ -4389,7 +4409,7 @@ a:hover {
     align-items: center;
     gap: 8px;
     padding: 0 5px 0 2px;
-    color: var(--text-secondary);
+    color: var(--instance-muted);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: .12em;
@@ -4400,7 +4420,7 @@ a:hover {
     width: 19px;
     height: 19px;
     fill: none;
-    stroke: var(--text-notice);
+    stroke: var(--instance-accent);
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 1.7
@@ -4423,16 +4443,16 @@ a:hover {
     flex: 0 0 auto;
     align-items: center;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,.075);
+    border: 1px solid var(--instance-border);
     border-radius: 8px;
-    background: rgba(255,255,255,.035);
+    background: var(--instance-tab-bg);
     transition: border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease, transform 130ms ease
 }
 
 .instance-tabs__tab:hover,
 .instance-tabs__tab.active {
-    border-color: rgba(142,210,171,.34);
-    background: rgba(142,210,171,.09)
+    border-color: var(--instance-accent);
+    background: var(--instance-tab-active)
 }
 
 .instance-tabs__tab:hover {
@@ -4440,7 +4460,7 @@ a:hover {
 }
 
 .instance-tabs__tab.active {
-    box-shadow: inset 0 0 0 1px rgba(142,210,171,.08), 0 3px 11px rgba(0,0,0,.2)
+    box-shadow: inset 0 0 0 1px var(--instance-border), 0 3px 11px rgba(0,0,0,.2)
 }
 
 .instance-tabs__tab button,
@@ -4450,7 +4470,7 @@ a:hover {
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--text-primary);
+    color: var(--instance-text);
     cursor: pointer
 }
 
@@ -4461,7 +4481,7 @@ a:hover {
     align-items: center;
     gap: 5px;
     padding-left: 10px;
-    border-left: 1px solid rgba(255,255,255,.08)
+    border-left: 1px solid var(--instance-border)
 }
 
 .instance-tabs__select {
@@ -4478,13 +4498,13 @@ a:hover {
     height: 6px;
     flex: 0 0 6px;
     border-radius: 50%;
-    background: var(--text-muted);
-    box-shadow: 0 0 0 3px rgba(255,255,255,.035)
+    background: var(--instance-muted);
+    box-shadow: 0 0 0 3px var(--instance-tab-active)
 }
 
 .instance-tabs__tab.active .instance-tabs__status {
-    background: var(--text-notice);
-    box-shadow: 0 0 0 3px rgba(142,210,171,.13), 0 0 8px rgba(142,210,171,.5)
+    background: var(--instance-accent);
+    box-shadow: 0 0 0 3px var(--instance-tab-active), 0 0 8px var(--instance-accent)
 }
 
 .instance-tabs__game-icon {
@@ -4500,7 +4520,7 @@ a:hover {
 }
 
 .instance-tabs__tab.active .instance-tabs__game-icon {
-    color: var(--text-notice);
+    color: var(--instance-accent);
     opacity: 1
 }
 
@@ -4520,12 +4540,12 @@ a:hover {
     padding: 6px;
     place-items: center;
     border-radius: 6px;
-    color: var(--text-secondary) !important;
+    color: var(--instance-muted) !important;
     transition: color 120ms ease, background-color 120ms ease
 }
 
 .instance-tabs__close:hover {
-    color: var(--text-primary) !important;
+    color: var(--instance-text) !important;
     background: var(--btn-danger)
 }
 
@@ -4542,14 +4562,14 @@ a:hover {
 .instance-tabs__hud {
     flex: 0 0 35px;
     width: 35px;
-    border: 1px solid rgba(255,255,255,.08);
+    border: 1px solid var(--instance-border);
     border-radius: 8px;
-    background: rgba(255,255,255,.035);
+    background: var(--instance-tab-bg);
     transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease, transform 120ms ease
 }
 
 .instance-tabs__add {
-    color: var(--text-notice);
+    color: var(--instance-accent);
     font-size: 22px;
     font-weight: 300;
     line-height: 1
@@ -4557,9 +4577,9 @@ a:hover {
 
 .instance-tabs__add:hover:not(:disabled),
 .instance-tabs__hud:hover:not(:disabled) {
-    border-color: rgba(142,210,171,.42);
-    color: var(--text-notice);
-    background: rgba(142,210,171,.12);
+    border-color: var(--instance-accent);
+    color: var(--instance-accent);
+    background: var(--instance-tab-active);
     transform: translateY(-1px)
 }
 
@@ -4581,7 +4601,7 @@ a:hover {
 .instance-tabs__tab button:focus-visible,
 .instance-tabs__add:focus-visible,
 .instance-tabs__hud:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--text-notice)
+    box-shadow: inset 0 0 0 2px var(--instance-accent)
 }
 
 .instance-tabs__count {
@@ -4590,17 +4610,17 @@ a:hover {
     align-items: center;
     gap: 5px;
     padding: 0 8px;
-    border: 1px solid rgba(255,255,255,.07);
+    border: 1px solid var(--instance-border);
     border-radius: 14px;
-    color: var(--text-secondary);
-    background: rgba(0,0,0,.13);
+    color: var(--instance-muted);
+    background: var(--instance-tab-bg);
     font-size: 10px;
     letter-spacing: .04em;
     text-transform: uppercase
 }
 
 .instance-tabs__count strong {
-    color: var(--text-primary);
+    color: var(--instance-text);
     font-size: 11px
 }
 

@@ -56,7 +56,7 @@ export default function ThemeContent() {
   const handleCreateNew = useCallback(() => {
     const current = getTheme(activeThemeId);
     if (current) {
-      setEditName('My Theme');
+      setEditName(`${current.name} Custom`);
       setEditVars({ ...current.variables });
       setEditId(null);
       setCustomDerived(computeInitialCustomDerived(current.variables));
@@ -125,7 +125,6 @@ export default function ThemeContent() {
   // ── Background image toggle ──
   const handleBgImageToggle = useCallback(() => {
     setEditVars(prev => {
-      const current = prev['--bg-body-image'] || 'none';
       const updated = {
         ...prev,
         '--bg-body-image': 'none',
@@ -162,7 +161,7 @@ export default function ThemeContent() {
       a.download = `theme_${activeThemeId}.json`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
+    } catch {
       // Fallback: copy to clipboard
       navigator.clipboard?.writeText(json);
     }
@@ -388,10 +387,12 @@ export default function ThemeContent() {
         </select>
       </div>
 
+      <p className="theme-instance-hint">Customize a theme to edit the instance bar background, tabs, active indicator, text, icons, and borders.</p>
+
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button onClick={handleCreateNew} style={{ flex: 1 }}>
-          Create New
+          Customize colors
         </button>
         {isCustom && (
           <>
