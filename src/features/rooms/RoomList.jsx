@@ -184,6 +184,13 @@ function RoomList() {
     setPopupProps({});
     setHudEditing(true);
   }, []);
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === "node-haxball:open-hud-editor") openHudEditor();
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [openHudEditor]);
   const handleSettings = useCallback(() => {
     setPopupProps({ onOpenHudEditor: openHudEditor });
     setPopupComponent(()=>SettingsPopup);
@@ -319,14 +326,6 @@ function RoomList() {
           <div className="dialog">
             <div>
               <h1>Room list</h1>
-              <button type="button" className="room-list-hud-button" onClick={openHudEditor} data-hook="hud-editor" aria-label="Open HUD Editor" title="HUD Editor">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="4" width="8" height="6" rx="1" />
-                  <rect x="13" y="4" width="8" height="10" rx="1" />
-                  <rect x="3" y="12" width="8" height="8" rx="1" />
-                  <rect x="13" y="16" width="8" height="4" rx="1" />
-                </svg>
-              </button>
               <p className="room-list-account">Account: {activeAccount?.name}</p>
               <div className="room-search">
                 <input

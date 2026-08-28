@@ -42,6 +42,11 @@ export default function InstanceTabs() {
     }
   };
 
+  const openHudEditor = () => {
+    const frame = document.getElementById(`instance-panel-${activeInstance.id}`);
+    frame?.contentWindow?.postMessage({ type: 'node-haxball:open-hud-editor' }, '*');
+  };
+
   return (
     <div className="instance-tabs">
       <header className="instance-tabs__bar">
@@ -64,8 +69,18 @@ export default function InstanceTabs() {
             );
           })}
         </div>
-        <button className="instance-tabs__add" aria-label="Open another game instance" title="Open another game instance" onClick={addInstance}>+</button>
-        <span className="instance-tabs__count" aria-live="polite" aria-label={`${instances.length} game instances open`}>{instances.length}</span>
+        <div className="instance-tabs__actions">
+          <button className="instance-tabs__add" aria-label="Open another game instance" title="Open another game instance" onClick={addInstance}>+</button>
+          <button className="instance-tabs__hud" aria-label="Open HUD editor in active instance" title="HUD Editor" onClick={openHudEditor}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="8" height="6" rx="1" />
+              <rect x="13" y="4" width="8" height="10" rx="1" />
+              <rect x="3" y="12" width="8" height="8" rx="1" />
+              <rect x="13" y="16" width="8" height="4" rx="1" />
+            </svg>
+          </button>
+          <span className="instance-tabs__count" aria-live="polite" aria-label={`${instances.length} game instances open`}>{instances.length}</span>
+        </div>
       </header>
       <main className="instance-tabs__content">
         {instances.map((instance) => (

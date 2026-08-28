@@ -35,6 +35,11 @@ const createWidget = (id, visible) => ({
   backgroundOpacity: 0.82,
   zIndex: 10,
   groupId: null,
+  options: id === "keystrokes"
+    ? { layout: "classic", showKick: true, keySize: 25, pressedColor: "#8ed2ab" }
+    : id === "system"
+      ? { layout: "rows", showTitle: true, showUnavailable: true }
+      : {},
 });
 
 export const DEFAULT_HUD = {

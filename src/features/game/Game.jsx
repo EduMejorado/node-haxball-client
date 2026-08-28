@@ -84,6 +84,13 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   useEffect(() => {
     playerRef.current = player;
   });
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === "node-haxball:open-hud-editor") setHudEditing(true);
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
   const showUI = useCallback(() => {
     if (!uiVisibleRef.current) {
