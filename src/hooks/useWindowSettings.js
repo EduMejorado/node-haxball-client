@@ -4,11 +4,41 @@ import { usePlayerData } from "./usePlayerData";
 
 export function useWindowSettings() {
   const [nativeResolution, setNativeResolution] = useState(null);
-  const { player } = usePlayerData();
+  const { player, setPlayerField } = usePlayerData();
+  const playerRef = useRef(player);
   const lastSettingsRef = useRef({ resolution: null, fullscreen: null });
   const displayStateRef = useRef('game');
   const isChangingRef = useRef(false);
   const debounceTimerRef = useRef(null);
+
+  useEffect(() => {
+    playerRef.current = player;
+  }, [player]);
+
+  useEffect(() => {
+    const toggleFullscreen = (event) => {
+      if (event.key !== "F11" || event.repeat) return;
+      event.preventDefault();
+
+      const currentPlayer = playerRef.current;
+      const renderer = currentPlayer?.renderer;
+      if (!renderer) return;
+
+      const fullscreenMode = renderer.fullscreenMode === "exclusive" ? "exclusive" : "borderless";
+      const displayMode = renderer.displayMode === "windowed" ? fullscreenMode : "windowed";
+      setPlayerField("renderer", { ...renderer, displayMode });
+
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: "node-haxball:fullscreen-state",
+          fullscreen: displayMode !== "windowed",
+        }, "*");
+      }
+    };
+
+    window.addEventListener("keydown", toggleFullscreen, true);
+    return () => window.removeEventListener("keydown", toggleFullscreen, true);
+  }, [setPlayerField]);
 
   useEffect(() => {
     // Store native resolution in localStorage to avoid losing it after a crash in low resolution
