@@ -3846,7 +3846,7 @@ th {
 
 .settings-view .tabs {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     margin-bottom: 20px
 }
 
@@ -3986,6 +3986,31 @@ th {
 
 .settings-view [data-hook=close] {
     margin-top: auto
+}
+
+.utilities-settings__replay {
+    padding: 12px;
+    border: 1px solid var(--bg-hover);
+    border-radius: 5px;
+    background: var(--bg-secondary)
+}
+
+.utilities-settings p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px
+}
+
+.utilities-settings__replay label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px
+}
+
+.utilities-settings__replay input[type=number] {
+    width: 66px;
+    margin-left: 4px
 }
 
 .hud-settings__actions {

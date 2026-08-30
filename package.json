@@ -35,6 +35,7 @@
     "adm-zip": "^0.6.0",
     "axios": "^1.7.2",
     "del": "^7.1.0",
+    "fix-webm-duration": "^1.0.6",
     "node-haxball": "^2.2.0",
     "perfect-scrollbar": "^1.5.6",
     "react": "^19.1.0",

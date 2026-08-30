@@ -27,12 +27,15 @@ import Popup from '../../components/Popup.jsx'
 import { useCallback } from "react";
 import SoundButton from "./components/SoundButton.jsx";
 import HudOverlay from "./hud/HudOverlay.jsx";
+import useInstantReplay from "./useInstantReplay.js";
 
 function Sound(volume) {
   this.audio = new (window.AudioContext || window.webkitAudioContext)();
   this.gain = this.audio.createGain();
   this.gain.gain.value = volume;
   this.gain.connect(this.audio.destination);
+  this.recordingDestination = this.audio.createMediaStreamDestination();
+  this.gain.connect(this.recordingDestination);
   this.loadSound = (path) => {
     return fetch(path).then(res => {
       if (!res.ok) throw new Error("failed load");
@@ -497,6 +500,24 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const replaySettings = player.utilities?.instantReplay || { enabled: false, bufferSeconds: 30 };
+  const {
+    supported: replaySupported,
+    isRecording: replayRecording,
+    isSavingReplay,
+    saveReplay,
+  } = useInstantReplay({
+    canvasRef,
+    soundRef,
+    enabled: replaySettings.enabled,
+    bufferSeconds: replaySettings.bufferSeconds,
+    roomName,
+  });
+
+  const handleSaveReplay = useCallback(async () => {
+    chatApi.receiveNotice(await saveReplay() ? "Instant replay saved" : "The replay buffer is not ready yet");
+  }, [chatApi, saveReplay]);
+
   useEffect(() => {
     const room = roomRef?.current;
     if (!room) return;
@@ -788,6 +809,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
 
       <div className={`buttons`} style={{zIndex:2}}>
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
+        {replaySettings.enabled && <button data-hook="instant-replay" disabled={!replaySupported || !replayRecording || isSavingReplay} onClick={handleSaveReplay}>{isSavingReplay ? "Saving…" : "Replay"}<span className="tooltip">Save the last {replaySettings.bufferSeconds} seconds</span></button>}
         <button data-hook="hud-editor" onClick={() => setHudEditing(true)}>HUD<span className="tooltip">Edit HUD layout [/hud]</span></button>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}><i className="icon-menu" />Menu<span className="tooltip">Toggle room menu [Escape]</span></button>
         <button data-hook="settings" onClick={handleSettings}><i className="icon-cog" /></button>

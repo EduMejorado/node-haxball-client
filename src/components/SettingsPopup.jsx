@@ -6,6 +6,7 @@ import InputContent from "./settingsTabs/InputContent.jsx";
 import MiscContent from "./settingsTabs/MiscContent.jsx";
 import ThemeContent from "./settingsTabs/ThemeContent.jsx";
 import HudContent from "./settingsTabs/HudContent.jsx";
+import UtilitiesContent from "./settingsTabs/UtilitiesContent.jsx";
 import { useCallback } from "react";
 
 function SettingsPopup({onClose, roomRef, onOpenHudEditor /*PlayerDataProvider*/}) {
@@ -24,6 +25,7 @@ function SettingsPopup({onClose, roomRef, onOpenHudEditor /*PlayerDataProvider*/
       case "misc": return <MiscContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "theme": return <ThemeContent />;
       case "hud": return <HudContent player={player} setPlayerField={setPlayerFieldCb} onOpenEditor={onOpenHudEditor} />;
+      case "utilities": return <UtilitiesContent player={player} setPlayerField={setPlayerFieldCb} />;
       default: return null;
     }
   };
@@ -34,7 +36,7 @@ function SettingsPopup({onClose, roomRef, onOpenHudEditor /*PlayerDataProvider*/
         <h1>Settings</h1>
         <button onClick={onClose} data-hook="close">Close</button>
         <div className="tabs">
-          <button 
+          <button
             onClick={() => setActiveTab("sound")} 
             data-hook="soundbtn" 
             className={activeTab === "sound" ? "active" : ""}
@@ -75,6 +77,13 @@ function SettingsPopup({onClose, roomRef, onOpenHudEditor /*PlayerDataProvider*/
             className={activeTab === "hud" ? "active" : ""}
           >
           HUD
+          </button>
+          <button
+            onClick={() => setActiveTab("utilities")}
+            data-hook="utilitiesbtn"
+            className={activeTab === "utilities" ? "active" : ""}
+          >
+          Utilities
           </button>
         </div>
         <div className="tabcontents">

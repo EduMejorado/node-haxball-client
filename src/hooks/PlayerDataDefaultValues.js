@@ -14,6 +14,12 @@ export default {
       height: 200,
       neverHide: true
     },
+    utilities: {
+      instantReplay: {
+        enabled: false,
+        bufferSeconds: 30
+      }
+    },
     cursor: {
       neverHide: true
     },
