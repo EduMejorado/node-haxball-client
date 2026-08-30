@@ -21,6 +21,7 @@ export default function InstanceTabs() {
   const [isBarCollapsed, setIsBarCollapsed] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const nextInstanceId = useRef(2);
+  const keepBarVisibleUntilRef = useRef(0);
   const tabRefs = useRef({});
   const infoRef = useRef(null);
   const activeInstance = useMemo(
@@ -67,6 +68,7 @@ export default function InstanceTabs() {
       if (event.data?.type === 'node-haxball:fullscreen-state') {
         sessionStorage.setItem('hc_fullscreen_active', event.data.fullscreen ? '1' : '0');
         if (event.data.displayMode) sessionStorage.setItem('hc_fullscreen_mode', event.data.displayMode);
+        if (event.data.fullscreen && Date.now() < keepBarVisibleUntilRef.current) return;
         setIsBarCollapsed(Boolean(event.data.fullscreen));
         return;
       }
@@ -110,6 +112,7 @@ export default function InstanceTabs() {
     const collapse = () => {
       sessionStorage.setItem('hc_fullscreen_active', '1');
       if (sessionStorage.getItem('hc_fullscreen_mode') === 'windowed') sessionStorage.setItem('hc_fullscreen_mode', 'borderless');
+      if (Date.now() < keepBarVisibleUntilRef.current) return;
       setIsBarCollapsed(true);
     };
     const expand = () => {
@@ -126,6 +129,7 @@ export default function InstanceTabs() {
   }, []);
 
   const addInstance = () => {
+    keepBarVisibleUntilRef.current = Date.now() + 3000;
     const number = getAvailableInstanceNumber(instances);
     const instance = createInstance(nextInstanceId.current++, number);
     setInstances((current) => [...current, instance]);
