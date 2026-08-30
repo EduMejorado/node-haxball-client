@@ -16,8 +16,23 @@ export function useWindowSettings() {
   }, [player]);
 
   useEffect(() => {
-    const toggleFullscreen = (event) => {
-      if (event.key !== "F11" || event.repeat) return;
+    const handleWindowShortcut = (event) => {
+      if (event.repeat) return;
+
+      if (event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          window.parent?.postMessage({ type: "node-haxball:instance-shortcut", action: event.shiftKey ? "previous" : "next" }, "*");
+          return;
+        }
+        if (/^[1-9]$/.test(event.key)) {
+          event.preventDefault();
+          window.parent?.postMessage({ type: "node-haxball:instance-shortcut", action: "select", index: Number(event.key) - 1 }, "*");
+          return;
+        }
+      }
+
+      if (event.key !== "F11") return;
       event.preventDefault();
 
       const currentPlayer = playerRef.current;
@@ -26,18 +41,21 @@ export function useWindowSettings() {
 
       const fullscreenMode = renderer.fullscreenMode === "exclusive" ? "exclusive" : "borderless";
       const displayMode = renderer.displayMode === "windowed" ? fullscreenMode : "windowed";
+      sessionStorage.setItem("hc_fullscreen_active", displayMode === "windowed" ? "0" : "1");
+      sessionStorage.setItem("hc_fullscreen_mode", displayMode);
       setPlayerField("renderer", { ...renderer, displayMode });
 
       if (window.parent !== window) {
         window.parent.postMessage({
           type: "node-haxball:fullscreen-state",
           fullscreen: displayMode !== "windowed",
+          displayMode,
         }, "*");
       }
     };
 
-    window.addEventListener("keydown", toggleFullscreen, true);
-    return () => window.removeEventListener("keydown", toggleFullscreen, true);
+    window.addEventListener("keydown", handleWindowShortcut, true);
+    return () => window.removeEventListener("keydown", handleWindowShortcut, true);
   }, [setPlayerField]);
 
   useEffect(() => {
@@ -72,12 +90,26 @@ export function useWindowSettings() {
     const currentRes = renderer.resolution;
     const currentMode = renderer.displayMode; // 'windowed', 'borderless', 'exclusive'
     const prevMode = lastSettingsRef.current.displayMode;
+
+    const coordinatedFullscreen = win.isFullscreen || sessionStorage.getItem("hc_fullscreen_active") === "1";
+    if (prevMode == null && currentMode === "windowed" && coordinatedFullscreen) {
+      const preservedMode = sessionStorage.getItem("hc_fullscreen_mode");
+      const nextMode = preservedMode === "exclusive" ? "exclusive" : "borderless";
+      lastSettingsRef.current = { resolution: currentRes, displayMode: currentMode };
+      setPlayerField("renderer", { ...renderer, displayMode: nextMode });
+      return;
+    }
     
     if (lastSettingsRef.current.resolution === currentRes && prevMode === currentMode) {
       return;
     }
     
     lastSettingsRef.current = { resolution: currentRes, displayMode: currentMode };
+    sessionStorage.setItem("hc_fullscreen_active", currentMode === "windowed" ? "0" : "1");
+    sessionStorage.setItem("hc_fullscreen_mode", currentMode);
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: "node-haxball:fullscreen-state", fullscreen: currentMode !== "windowed", displayMode: currentMode }, "*");
+    }
 
     // 1. Fullscreen Handling (Differentiated Logic)
     if (currentMode === 'borderless') {
@@ -216,7 +248,7 @@ export function useWindowSettings() {
         document.removeEventListener('visibilitychange', onVisChange);
     }
 
-  }, [player?.renderer, nativeResolution]);
+  }, [player?.renderer, nativeResolution, setPlayerField]);
 
   useEffect(() => {
     if (typeof window.nw === "undefined" || !nativeResolution) return;

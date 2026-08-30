@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function createInstance(id, number) {
   const url = new URL('./instance.html', window.location.href);
@@ -28,6 +28,18 @@ export default function InstanceTabs() {
     [activeInstanceId, instances],
   );
 
+  const activateRelativeInstance = useCallback((offset) => {
+    setActiveInstanceId((currentId) => {
+      const currentIndex = Math.max(0, instances.findIndex((instance) => instance.id === currentId));
+      const nextIndex = (currentIndex + offset + instances.length) % instances.length;
+      return instances[nextIndex].id;
+    });
+  }, [instances]);
+
+  const activateInstanceAt = useCallback((index) => {
+    if (instances[index]) setActiveInstanceId(instances[index].id);
+  }, [instances]);
+
   useEffect(() => {
     tabRefs.current[activeInstanceId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   }, [activeInstanceId]);
@@ -53,7 +65,16 @@ export default function InstanceTabs() {
       if (!isKnownInstance) return;
 
       if (event.data?.type === 'node-haxball:fullscreen-state') {
+        sessionStorage.setItem('hc_fullscreen_active', event.data.fullscreen ? '1' : '0');
+        if (event.data.displayMode) sessionStorage.setItem('hc_fullscreen_mode', event.data.displayMode);
         setIsBarCollapsed(Boolean(event.data.fullscreen));
+        return;
+      }
+
+      if (event.data?.type === 'node-haxball:instance-shortcut') {
+        if (event.data.action === 'next') activateRelativeInstance(1);
+        if (event.data.action === 'previous') activateRelativeInstance(-1);
+        if (event.data.action === 'select') activateInstanceAt(event.data.index);
         return;
       }
 
@@ -64,13 +85,38 @@ export default function InstanceTabs() {
     };
     window.addEventListener('message', handleInstanceMessage);
     return () => window.removeEventListener('message', handleInstanceMessage);
-  }, [instances]);
+  }, [activateInstanceAt, activateRelativeInstance, instances]);
+
+  useEffect(() => {
+    const handleInstanceShortcut = (event) => {
+      if (!event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        activateRelativeInstance(event.shiftKey ? -1 : 1);
+        return;
+      }
+      if (/^[1-9]$/.test(event.key)) {
+        event.preventDefault();
+        activateInstanceAt(Number(event.key) - 1);
+      }
+    };
+    window.addEventListener('keydown', handleInstanceShortcut, true);
+    return () => window.removeEventListener('keydown', handleInstanceShortcut, true);
+  }, [activateInstanceAt, activateRelativeInstance]);
 
   useEffect(() => {
     if (typeof window.nw === 'undefined') return undefined;
     const win = window.nw.Window.get();
-    const collapse = () => setIsBarCollapsed(true);
-    const expand = () => setIsBarCollapsed(false);
+    const collapse = () => {
+      sessionStorage.setItem('hc_fullscreen_active', '1');
+      if (sessionStorage.getItem('hc_fullscreen_mode') === 'windowed') sessionStorage.setItem('hc_fullscreen_mode', 'borderless');
+      setIsBarCollapsed(true);
+    };
+    const expand = () => {
+      sessionStorage.setItem('hc_fullscreen_active', '0');
+      sessionStorage.setItem('hc_fullscreen_mode', 'windowed');
+      setIsBarCollapsed(false);
+    };
     win.on('enter-fullscreen', collapse);
     win.on('leave-fullscreen', expand);
     return () => {
@@ -122,7 +168,7 @@ export default function InstanceTabs() {
           )}
         </div>
         <div className="instance-tabs__list" role="tablist" aria-label="Game instances">
-          {instances.map((instance) => {
+          {instances.map((instance, index) => {
             const isActive = instance.id === activeInstance.id;
             return (
               <div ref={(element) => { tabRefs.current[instance.id] = element; }} className={`instance-tabs__tab${isActive ? ' active' : ''}`} key={instance.id}>
@@ -132,6 +178,7 @@ export default function InstanceTabs() {
                   role="tab"
                   aria-controls={`instance-panel-${instance.id}`}
                   aria-selected={isActive}
+                  title={`${instance.name}${index < 9 ? ` (Ctrl+${index + 1})` : ''}`}
                   onClick={() => setActiveInstanceId(instance.id)}
                 >
                   <svg className="instance-tabs__ball-icon" viewBox="0 0 24 24" aria-hidden="true">
