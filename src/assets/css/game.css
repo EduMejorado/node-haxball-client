@@ -4743,7 +4743,7 @@ a:hover {
     position: fixed;
     z-index: 30;
     top: 0;
-    right: 8px;
+    left: 8px;
     display: none;
     height: 24px;
     align-items: center;
