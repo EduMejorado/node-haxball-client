@@ -4399,13 +4399,15 @@ a:hover {
     position: relative;
     z-index: 20;
     display: flex;
-    flex: 0 0 34px;
+    flex: 0 0 40px;
     align-items: center;
     gap: 0;
-    padding: 0;
-    border-bottom: 1px solid #111;
-    background: #202020;
-    box-shadow: none
+    gap: 5px;
+    padding: 5px 7px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #101214;
+    background: #191b1e;
+    box-shadow: 0 2px 8px rgba(0,0,0,.22)
 }
 
 .instance-tabs__bar::after {
@@ -4414,22 +4416,36 @@ a:hover {
 
 .instance-tabs__appmark {
     display: grid;
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
+    position: relative;
+    width: 29px;
+    height: 29px;
+    flex: 0 0 29px;
     place-items: center;
-    border-right: 1px solid rgba(255,255,255,.06);
-    color: #b9c0c5
+    border-radius: 8px;
+    color: #d5d8da;
+    background: #25282c
+}
+
+.instance-tabs__appmark::after {
+    position: absolute;
+    right: 5px;
+    bottom: 3px;
+    left: 5px;
+    height: 2px;
+    border-radius: 2px;
+    content: "";
+    background: linear-gradient(90deg, #b7474d 0 48%, #4d78a8 52% 100%);
+    opacity: .9
 }
 
 .instance-tabs__appmark svg {
-    width: 16px;
-    height: 16px;
+    width: 19px;
+    height: 19px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 1.7
+    stroke-width: 1.35
 }
 
 .instance-tabs__list {
@@ -4439,28 +4455,29 @@ a:hover {
     overflow-y: hidden;
     flex: 1;
     align-items: center;
-    gap: 2px;
-    padding-left: 4px;
+    gap: 4px;
+    padding-left: 1px;
     scrollbar-width: thin
 }
 
 .instance-tabs__tab {
+    position: relative;
     display: flex;
-    height: 31px;
+    height: 30px;
     flex: 0 0 auto;
     align-items: center;
     overflow: hidden;
     border: 0;
-    margin-top: 3px;
-    border: 0;
-    border-radius: 6px 6px 0 0;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
     background: transparent;
-    transition: background-color 100ms ease
+    transition: border-color 110ms ease, background-color 110ms ease
 }
 
 .instance-tabs__tab:hover,
 .instance-tabs__tab.active {
-    background: #303030
+    background: #25282c
 }
 
 .instance-tabs__tab:hover {
@@ -4468,7 +4485,19 @@ a:hover {
 }
 
 .instance-tabs__tab.active {
-    background: #333
+    border-color: rgba(255,255,255,.1);
+    background: #292d31
+}
+
+.instance-tabs__tab.active::after {
+    position: absolute;
+    right: 10px;
+    bottom: -1px;
+    left: 10px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    content: "";
+    background: linear-gradient(90deg, #b7474d 0 48%, #4d78a8 52% 100%)
 }
 
 .instance-tabs__tab button,
@@ -4485,20 +4514,20 @@ a:hover {
 
 .instance-tabs__actions {
     display: flex;
-    height: 34px;
+    height: 30px;
     flex: 0 0 auto;
     align-items: center;
-    gap: 0;
-    padding-left: 2px;
-    border-left: 1px solid rgba(255,255,255,.06)
+    gap: 3px;
+    padding-left: 1px;
+    border-left: 0
 }
 
 .instance-tabs__select {
     display: flex;
-    min-width: 142px;
+    min-width: 136px;
     align-items: center;
-    gap: 8px;
-    padding: 0 8px 0 11px;
+    gap: 7px;
+    padding: 0 7px 0 10px;
     text-align: left
 }
 
@@ -4516,19 +4545,19 @@ a:hover {
     box-shadow: 0 0 7px var(--instance-accent)
 }
 
-.instance-tabs__terminal-icon {
-    width: 15px;
-    height: 15px;
-    flex: 0 0 15px;
+.instance-tabs__ball-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 1.8;
-    opacity: .76
+    stroke-width: 1.35;
+    opacity: .62
 }
 
-.instance-tabs__tab.active .instance-tabs__terminal-icon {
+.instance-tabs__tab.active .instance-tabs__ball-icon {
     color: #d9e0e5;
     opacity: 1
 }
@@ -4544,11 +4573,11 @@ a:hover {
 .instance-tabs__close {
     display: grid;
     width: 28px;
-    height: 24px !important;
-    margin-right: 4px;
+    height: 23px !important;
+    margin-right: 3px;
     padding: 5px;
     place-items: center;
-    border-radius: 2px;
+    border-radius: 6px;
     color: #bdbdbd !important;
     transition: color 120ms ease, background-color 120ms ease
 }
@@ -4575,10 +4604,10 @@ a:hover {
 .instance-tabs__add,
 .instance-tabs__hud,
 .instance-tabs__collapse {
-    flex: 0 0 36px;
-    width: 36px;
+    flex: 0 0 30px;
+    width: 30px;
     border: 0;
-    border-radius: 0;
+    border-radius: 7px;
     background: transparent;
     transition: color 120ms ease, background-color 120ms ease
 }
@@ -4594,7 +4623,7 @@ a:hover {
 .instance-tabs__hud:hover:not(:disabled),
 .instance-tabs__collapse:hover:not(:disabled) {
     color: #fff;
-    background: #333
+    background: #292d31
 }
 
 .instance-tabs__hud,
@@ -4714,8 +4743,8 @@ a:hover {
 
 @media (max-width: 720px) {
     .instance-tabs__bar {
-        gap: 0;
-        padding: 0
+        gap: 4px;
+        padding: 5px 4px
     }
 
     .instance-tabs__actions {
