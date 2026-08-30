@@ -19,8 +19,10 @@ export default function InstanceTabs() {
   const [instances, setInstances] = useState(() => [createInstance(1, 1)]);
   const [activeInstanceId, setActiveInstanceId] = useState(1);
   const [isBarCollapsed, setIsBarCollapsed] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
   const nextInstanceId = useRef(2);
   const tabRefs = useRef({});
+  const infoRef = useRef(null);
   const activeInstance = useMemo(
     () => instances.find((instance) => instance.id === activeInstanceId) || instances[0],
     [activeInstanceId, instances],
@@ -29,6 +31,21 @@ export default function InstanceTabs() {
   useEffect(() => {
     tabRefs.current[activeInstanceId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   }, [activeInstanceId]);
+
+  useEffect(() => {
+    if (!isInfoOpen) return undefined;
+    const closeInfo = (event) => {
+      if (event.type === 'keydown' && event.key !== 'Escape') return;
+      if (event.type === 'pointerdown' && infoRef.current?.contains(event.target)) return;
+      setIsInfoOpen(false);
+    };
+    document.addEventListener('pointerdown', closeInfo);
+    document.addEventListener('keydown', closeInfo);
+    return () => {
+      document.removeEventListener('pointerdown', closeInfo);
+      document.removeEventListener('keydown', closeInfo);
+    };
+  }, [isInfoOpen]);
 
   useEffect(() => {
     const handleInstanceMessage = (event) => {
@@ -83,11 +100,26 @@ export default function InstanceTabs() {
   return (
     <div className={`instance-tabs${isBarCollapsed ? ' instance-tabs--collapsed' : ''}`}>
       <header className="instance-tabs__bar">
-        <div className="instance-tabs__appmark" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="m12 8.2 3.6 2.6-1.4 4.2H9.8l-1.4-4.2L12 8.2ZM12 3.5v4.7M4.2 9.4l4.2 1.4M6.9 18.8l2.9-3.8M17.1 18.8 14.2 15M19.8 9.4l-4.2 1.4" />
-          </svg>
+        <div className="instance-tabs__info" ref={infoRef}>
+          <button className="instance-tabs__appmark" aria-label="About Node HaxBall Client" aria-expanded={isInfoOpen} aria-controls="instance-app-info" onClick={() => setIsInfoOpen((open) => !open)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 16v-4M12 8h.01" />
+            </svg>
+          </button>
+          {isInfoOpen && (
+            <aside className="instance-tabs__info-card" id="instance-app-info" role="tooltip">
+              <strong>Node HaxBall Client</strong>
+              <p>A desktop HaxBall client built with React, Vite, NW.js, and node-haxball, with multiple instances and extended game tools.</p>
+              <dl>
+                <div><dt>Version</dt><dd>{window.nw?.App?.manifest?.version || '1.1.6'}</dd></div>
+                <div><dt>Author</dt><dd>wxyz-abcd</dd></div>
+                <div><dt>License</dt><dd>MIT</dd></div>
+              </dl>
+              <p className="instance-tabs__info-credits">Contributors: fran9, magga, captain tekla, envvenena, francisco, tutu, enso, yves, and abc.</p>
+              <a href="https://github.com/wxyz-abcd/node-haxball-client" target="_blank" rel="noreferrer">GitHub repository</a>
+            </aside>
+          )}
         </div>
         <div className="instance-tabs__list" role="tablist" aria-label="Game instances">
           {instances.map((instance) => {
