@@ -85,8 +85,8 @@ export default function InstanceTabs() {
       <header className="instance-tabs__bar">
         <div className="instance-tabs__appmark" aria-hidden="true">
           <svg viewBox="0 0 24 24">
-            <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-            <path d="m7 9 3 3-3 3M12 15h5" />
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="m12 8.2 3.6 2.6-1.4 4.2H9.8l-1.4-4.2L12 8.2ZM12 3.5v4.7M4.2 9.4l4.2 1.4M6.9 18.8l2.9-3.8M17.1 18.8 14.2 15M19.8 9.4l-4.2 1.4" />
           </svg>
         </div>
         <div className="instance-tabs__list" role="tablist" aria-label="Game instances">
@@ -102,8 +102,10 @@ export default function InstanceTabs() {
                   aria-selected={isActive}
                   onClick={() => setActiveInstanceId(instance.id)}
                 >
-                  <svg className="instance-tabs__terminal-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 8 4 4-4 4M11 16h7" />
+                  <svg className="instance-tabs__ball-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="7.5" />
+                    <circle cx="12" cy="12" r="2" />
+                    <path d="M12 4.5V10M5.6 8.2l4.7 2.7M5.6 15.8l4.7-2.7M18.4 15.8l-4.7-2.7M18.4 8.2l-4.7 2.7" />
                   </svg>
                   <span className="instance-tabs__name">{instance.name}</span>
                 </button>

@@ -4516,7 +4516,7 @@ a:hover {
     box-shadow: 0 0 7px var(--instance-accent)
 }
 
-.instance-tabs__terminal-icon {
+.instance-tabs__ball-icon {
     width: 15px;
     height: 15px;
     flex: 0 0 15px;
@@ -4528,7 +4528,7 @@ a:hover {
     opacity: .76
 }
 
-.instance-tabs__tab.active .instance-tabs__terminal-icon {
+.instance-tabs__tab.active .instance-tabs__ball-icon {
     color: #d9e0e5;
     opacity: 1
 }
