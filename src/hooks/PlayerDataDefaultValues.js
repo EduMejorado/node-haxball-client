@@ -43,7 +43,6 @@ export default {
       targetFPS: 80,
       backgroundFPS: 15,
       displayMode: 'windowed',
-      fullscreenMode: 'borderless',
       resolution: 'native',
       zoomCoeff: 1.0,
       immediateRender: false,

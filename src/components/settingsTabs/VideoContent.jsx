@@ -137,13 +137,8 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
     { label: "Fullscreen Windowed (Borderless)", value: "borderless" },
   ];
 
-  const fullscreenModeOptions = [
-    { label: "Borderless Window", value: "borderless" },
-  ];
-
   if (isWindows || isX11) {
     displayModeOptions.push({ label: "Fullscreen (Exclusive)", value: "exclusive" });
-    fullscreenModeOptions.push({ label: "Exclusive Fullscreen", value: "exclusive" });
   }
 
   return (
@@ -177,13 +172,6 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         options={displayModeOptions}
         defaultValue={playerCopy.renderer.displayMode}
         onChange={(value) => rendererChanged("displayMode", value)}
-      />
-      <SelectOption
-        title={"F11 Fullscreen Type"}
-        value={playerCopy.renderer.fullscreenMode || "borderless"}
-        options={fullscreenModeOptions}
-        defaultValue={playerDefaultValues.renderer.fullscreenMode}
-        onChange={(value) => rendererChanged("fullscreenMode", value)}
       />
       <SelectOption
         title={"Resolution"}

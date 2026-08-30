@@ -91,6 +91,11 @@ export default function InstanceTabs() {
 
   useEffect(() => {
     const handleInstanceShortcut = (event) => {
+      if (event.key === 'F11') {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (!event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
       if (event.key === 'Tab') {
         event.preventDefault();
