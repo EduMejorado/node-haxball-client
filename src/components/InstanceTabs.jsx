@@ -18,6 +18,7 @@ function getAvailableInstanceNumber(instances) {
 export default function InstanceTabs() {
   const [instances, setInstances] = useState(() => [createInstance(1, 1)]);
   const [activeInstanceId, setActiveInstanceId] = useState(1);
+  const [isBarCollapsed, setIsBarCollapsed] = useState(false);
   const nextInstanceId = useRef(2);
   const tabRefs = useRef({});
   const activeInstance = useMemo(
@@ -30,17 +31,36 @@ export default function InstanceTabs() {
   }, [activeInstanceId]);
 
   useEffect(() => {
-    const handleThemeMessage = (event) => {
-      if (event.data?.type !== 'node-haxball:theme-variables') return;
+    const handleInstanceMessage = (event) => {
       const isKnownInstance = instances.some((instance) => document.getElementById(`instance-panel-${instance.id}`)?.contentWindow === event.source);
       if (!isKnownInstance) return;
+
+      if (event.data?.type === 'node-haxball:fullscreen-state') {
+        setIsBarCollapsed(Boolean(event.data.fullscreen));
+        return;
+      }
+
+      if (event.data?.type !== 'node-haxball:theme-variables') return;
       Object.entries(event.data.variables || {}).forEach(([key, value]) => {
         if (key.startsWith('--') && typeof value === 'string') document.documentElement.style.setProperty(key, value);
       });
     };
-    window.addEventListener('message', handleThemeMessage);
-    return () => window.removeEventListener('message', handleThemeMessage);
+    window.addEventListener('message', handleInstanceMessage);
+    return () => window.removeEventListener('message', handleInstanceMessage);
   }, [instances]);
+
+  useEffect(() => {
+    if (typeof window.nw === 'undefined') return undefined;
+    const win = window.nw.Window.get();
+    const collapse = () => setIsBarCollapsed(true);
+    const expand = () => setIsBarCollapsed(false);
+    win.on('enter-fullscreen', collapse);
+    win.on('leave-fullscreen', expand);
+    return () => {
+      win.removeListener('enter-fullscreen', collapse);
+      win.removeListener('leave-fullscreen', expand);
+    };
+  }, []);
 
   const addInstance = () => {
     const number = getAvailableInstanceNumber(instances);
@@ -66,7 +86,7 @@ export default function InstanceTabs() {
   };
 
   return (
-    <div className="instance-tabs">
+    <div className={`instance-tabs${isBarCollapsed ? ' instance-tabs--collapsed' : ''}`}>
       <header className="instance-tabs__bar">
         <div className="instance-tabs__brand" aria-hidden="true">
           <svg viewBox="0 0 24 24">
@@ -113,8 +133,15 @@ export default function InstanceTabs() {
               <rect x="13" y="16" width="8" height="4" rx="1" />
             </svg>
           </button>
+          <button className="instance-tabs__collapse" aria-label="Hide instance bar" title="Hide instance bar" onClick={() => setIsBarCollapsed(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
         </div>
       </header>
+      <button className="instance-tabs__reveal" aria-label="Show instance bar" title="Show instance bar" onClick={() => setIsBarCollapsed(false)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+        <span>{instances.length}</span>
+      </button>
       <main className="instance-tabs__content">
         {instances.map((instance) => (
           <iframe
