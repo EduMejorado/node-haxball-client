@@ -1,5 +1,6 @@
 import { usePlayerData } from "../../../hooks/usePlayerData";
 import { useEffect, useState } from "react";
+import SensitiveInput from "../../SensitiveInput.jsx";
 
 export default function AuthSetter() {
   const { player, setPlayerField } = usePlayerData();
@@ -21,7 +22,7 @@ export default function AuthSetter() {
     <div>
         Auth:
         <br></br>
-        <input value={auth} onChange={authInputChanged}></input>
+        <SensitiveInput value={auth || ""} onChange={authInputChanged} autoComplete="off" />
     </div>
   );
 }

@@ -2302,6 +2302,94 @@ th {
     display: block
 }
 
+.sensitive-input {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    width: 100%;
+    gap: 5px
+}
+
+.sensitive-input>input,
+.sensitive-input>textarea {
+    min-width: 0;
+    flex: 1
+}
+
+.sensitive-input__field--masked {
+    -webkit-text-security: disc
+}
+
+.sensitive-input>.sensitive-input__toggle {
+    width: auto;
+    min-width: 48px;
+    flex: 0 0 auto;
+    padding-right: 8px;
+    padding-left: 8px
+}
+
+.hud-widget--music {
+    min-width: 220px;
+    max-width: 330px
+}
+
+.hud-widget--music .hud-widget__content {
+    min-width: 0;
+    width: 100%
+}
+
+.hud-music {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    gap: 9px
+}
+
+.hud-music__artwork {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: rgba(255,255,255,.08)
+}
+
+.hud-music__artwork--placeholder,
+.hud-music__note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-notice);
+    font-size: 20px
+}
+
+.hud-music__copy,
+.hud-music--empty>span:last-child {
+    display: grid;
+    min-width: 0;
+    gap: 3px
+}
+
+.hud-music__copy strong,
+.hud-music__copy>span,
+.hud-music__copy em {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.hud-music__copy>span {
+    opacity: .8;
+    font-size: 11px
+}
+
+.hud-music__copy em {
+    opacity: .58;
+    font-size: 10px;
+    font-style: normal
+}
+
 .hud-avatar,
 .hud-shirt {
     display: inline-flex;
@@ -2614,6 +2702,34 @@ th {
     border-radius: 3px;
     color: var(--text-primary);
     background: var(--bg-secondary)
+}
+
+.hud-editor-music .sensitive-input {
+    width: 172px
+}
+
+.hud-editor-music input[type=text],
+.hud-editor-music input[type=password] {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 7px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary)
+}
+
+.hud-editor-music p {
+    margin: 2px 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.35
+}
+
+.hud-editor-music a {
+    color: var(--text-notice);
+    font-size: 11px
 }
 
 .hud-editor-advanced .hud-editor-control {

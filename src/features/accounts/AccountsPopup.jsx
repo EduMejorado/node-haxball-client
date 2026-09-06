@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
+import SensitiveInput from "../../components/SensitiveInput.jsx";
 
 const text = {
   accounts: "Accounts", createAccount: "Create account", editAccount: "Edit account", hint: "Each account keeps its own auth, identity and local settings.",
@@ -13,8 +14,7 @@ const text = {
 
 function formatAuthKey(authKey) {
   if (!authKey) return text.notSet;
-  if (authKey.length < 18) return text.configured;
-  return `${authKey.slice(0, 8)}...${authKey.slice(-6)}`;
+  return "••••••••••••";
 }
 
 export default function AccountsPopup({ onClose, onConfigure }) {
@@ -152,7 +152,7 @@ export default function AccountsPopup({ onClose, onConfigure }) {
           <label>{text.nickname}<input value={nickname} maxLength={25} onChange={(event) => setNickname(event.target.value)} /></label>
           <label>{text.avatar}<input value={avatar} maxLength={2} placeholder={text.avatarHint} onChange={(event) => setAvatar(event.target.value)} /></label>
           <label>{text.extrapolation}<input type="number" min="-1000" max="10000" step="1" value={extrapolation} onChange={(event) => setExtrapolation(event.target.value)} /></label>
-          <label>{text.authKey}<textarea value={authKey} onChange={(event) => setAuthKey(event.target.value)} spellCheck={false} /></label>
+          <label>{text.authKey}<SensitiveInput multiline value={authKey} onChange={(event) => setAuthKey(event.target.value)} spellCheck={false} autoComplete="off" /></label>
           <button type="button" onClick={generateAuth} disabled={working}>{text.generate}</button>
           {view === "create" && <p className="accounts-view__hint">{text.createHint}</p>}
           {error && <p className="accounts-view__error">{error}</p>}

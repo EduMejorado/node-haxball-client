@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import SensitiveInput from "../../../components/SensitiveInput.jsx";
 import { cloneDefaultHud, HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
 import useHudTelemetry from "./useHudTelemetry.js";
+import useMusicNowPlaying from "./useMusicNowPlaying.js";
 
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 const SNAP_POINTS = [0, 25, 50, 75, 96];
@@ -108,6 +110,21 @@ function OptionToggle({ label, checked, onChange }) {
   return <label className="hud-editor-option"><span>{label}</span><button type="button" className={checked ? "active" : ""} aria-pressed={checked} onClick={() => onChange(!checked)}>{checked ? "ON" : "OFF"}</button></label>;
 }
 
+function MusicWidget({ music, options = {} }) {
+  const track = music.track;
+  const showTrack = track && (track.nowPlaying || options.showLastPlayed !== false);
+  if (!showTrack) return <div className="hud-music hud-music--empty"><span className="hud-music__note">♫</span><span><small>MUSIC</small><strong>{music.message}</strong></span></div>;
+  return <div className="hud-music">
+    {options.showArtwork !== false && (track.artwork ? <img className="hud-music__artwork" src={track.artwork} alt="" /> : <span className="hud-music__artwork hud-music__artwork--placeholder">♫</span>)}
+    <span className="hud-music__copy">
+      <small>{track.nowPlaying ? "NOW PLAYING" : "LAST PLAYED"}</small>
+      <strong title={track.title}>{track.title}</strong>
+      <span title={track.artist}>{track.artist}</span>
+      {options.showAlbum !== false && track.album && <em title={track.album}>{track.album}</em>}
+    </span>
+  </div>;
+}
+
 function HudElementList({ hud, onToggle }) {
   const activeCount = Object.values(hud.widgets).filter((widget) => widget.visible).length;
   return <details className="hud-editor-elements" open>
@@ -156,6 +173,18 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onClose }) {
       <OptionToggle label="Show unavailable" checked={widget.options?.showUnavailable !== false} onChange={(showUnavailable) => changeOptions({ showUnavailable })} />
       <div className="hud-editor-metrics"><strong>Metrics</strong>{Object.entries({ cpu: "CPU", gpu: "GPU", memory: "RAM", processMemory: "App memory", vram: "VRAM", temperature: "Temperature", battery: "Battery" }).map(([id, label]) => <OptionToggle key={id} label={label} checked={hud.systemMetrics?.[id] === true} onChange={(enabled) => changeSystemMetric(id, enabled)} />)}</div>
     </fieldset>}
+    {selectedIds.length === 1 && primaryId === "music" && <fieldset className="hud-editor-advanced hud-editor-music">
+      <legend>Music connection</legend>
+      <label><span>Provider</span><select value="lastfm" disabled><option value="lastfm">Last.fm</option></select></label>
+      <label><span>Username</span><SensitiveInput value={widget.options?.lastFmUsername || ""} placeholder="Last.fm username" autoComplete="off" onChange={(event) => changeOptions({ lastFmUsername: event.target.value })} /></label>
+      <label><span>API key</span><SensitiveInput value={widget.options?.lastFmApiKey || ""} placeholder="Last.fm API key" autoComplete="off" onChange={(event) => changeOptions({ lastFmApiKey: event.target.value })} /></label>
+      <RangeNumber label="Refresh" value={widget.options?.refreshSeconds || 15} min={10} max={120} step={5} suffix="s" onChange={(refreshSeconds) => changeOptions({ refreshSeconds })} />
+      <OptionToggle label="Album artwork" checked={widget.options?.showArtwork !== false} onChange={(showArtwork) => changeOptions({ showArtwork })} />
+      <OptionToggle label="Album name" checked={widget.options?.showAlbum !== false} onChange={(showAlbum) => changeOptions({ showAlbum })} />
+      <OptionToggle label="Last played" checked={widget.options?.showLastPlayed !== false} onChange={(showLastPlayed) => changeOptions({ showLastPlayed })} />
+      <p>Connect Spotify, YouTube Music, or another player to Last.fm, then enter your Last.fm username and API key here.</p>
+      <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">Create a Last.fm API key</a>
+    </fieldset>}
     <div className="hud-editor-panel__actions"><button disabled={selectedIds.length < 2} onClick={group}>Group</button><button onClick={ungroup}>Ungroup</button></div>
     </>}
     <button className="hud-editor-panel__reset" onClick={() => onChange(cloneDefaultHud())}>Reset all HUD</button>
@@ -179,6 +208,7 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
   const telemetry = useHudTelemetry(roomRef, latency, hud.enabled || editMode, hud.widgets.system?.visible);
   const pressed = usePressedInputs(keys, hud.widgets.keystrokes?.visible);
   const weather = useWeather(geo, hud.widgets.weather?.visible);
+  const music = useMusicNowPlaying(hud.widgets.music?.options, (hud.enabled || editMode) && hud.widgets.music?.visible);
   useEffect(() => { const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
   useEffect(() => { if (!editMode) { setPreview({}); setGuides({ x: null, y: null }); } }, [editMode]);
   useEffect(() => {
@@ -297,6 +327,7 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
     ballSpeed: <Metric label="BALL SPEED" value={Math.round(stats.ballSpeed || 0)} suffix=" px/s" />,
     clock: <><span className="hud-widget__icon">◷</span><strong>{clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong></>,
     weather: weather?.temperature_2m != null ? <><span>{weatherIcons[weather.weather_code] || "🌡"}</span><strong>{Math.round(weather.temperature_2m)}°C</strong></> : <><span>🌡</span><strong>{weather?.error || "Loading"}</strong></>,
+    music: <MusicWidget music={music} options={hud.widgets.music?.options} />,
   };
 
   if (!hud.enabled && !editMode) return null;

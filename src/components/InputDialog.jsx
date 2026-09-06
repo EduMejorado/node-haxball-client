@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import SensitiveInput from "./SensitiveInput.jsx";
 
 /**
  * A styled input dialog that replaces window.prompt().
@@ -52,14 +53,20 @@ export default function InputDialog({
       <form className="dialog" onSubmit={handleSubmit} style={{ minWidth: 300 }}>
         <h1>{title}</h1>
         {message && <p style={{ lineHeight: "1.4em", marginBottom: 8 }}>{message}</p>}
-        <input
+        {inputType === "password" ? <SensitiveInput
+          ref={inputRef}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => setValue(e.target.value)}
+          style={{ height: 30 }}
+        /> : <input
           ref={inputRef}
           type={inputType}
           value={value}
           placeholder={placeholder}
           onChange={(e) => setValue(e.target.value)}
           style={{ height: 30 }}
-        />
+        />}
         <div className="buttons" style={{ marginTop: 8 }}>
           <button type="submit">{submitText}</button>
           <button type="button" onClick={handleCancel}>{cancelText}</button>

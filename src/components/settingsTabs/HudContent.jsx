@@ -39,7 +39,7 @@ export default function HudContent({ player, setPlayerField, onOpenEditor }) {
       </div>
       <p className="hud-settings__hint">
         {!onOpenEditor && "Join a room to open the visual layout editor. "}
-        The weather widget uses the approximate coordinates already stored in your player profile and only requests data from Open-Meteo while visible.
+        Weather only requests Open-Meteo while visible. Music HUD uses Last.fm as a bridge for Spotify, YouTube Music, and other scrobbling-compatible players; configure it in the layout editor.
       </p>
     </div>
   );

@@ -4,6 +4,7 @@ import Game from "../game/Game.jsx";
 import useRoomCreate from "../../hooks/useRoomCreate.jsx";
 import Recaptcha from "./Recaptcha.jsx";
 import Popup from "../../components/Popup.jsx";
+import SensitiveInput from "../../components/SensitiveInput.jsx";
 
 export default function CreateRoom() {
   const { player, setPlayerField } = usePlayerData();
@@ -33,7 +34,7 @@ export default function CreateRoom() {
   const openExternal = (url) => (e) => {
     e.preventDefault();
     if (window.nw) {
-      nw.Shell.openExternal(url);
+      window.nw.Shell.openExternal(url);
     } else {
       window.open(url, '_blank');
     }
@@ -56,7 +57,7 @@ export default function CreateRoom() {
 
         <div className="label-input">
           <label>Password:</label>
-          <input value={password} onChange={(e) => setPassword(e.target.value)} />
+          <SensitiveInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </div>
 
         <div className="label-input">
@@ -70,7 +71,7 @@ export default function CreateRoom() {
 
         <div className="label-input">
           <label>Token: <a href="https://www.haxball.com/headlesstoken" onClick={openExternal('https://www.haxball.com/headlesstoken')}>get</a></label>
-          <input value={token} onChange={(e) => setToken(e.target.value)} />
+          <SensitiveInput value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
         </div>
 
         <button onClick={() => setShowInRoomList(p => !p)}>
