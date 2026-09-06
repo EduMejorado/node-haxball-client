@@ -248,6 +248,24 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         onChange={(value) => rendererChanged("showAvatars", value)}
       />
       <Toggle
+        title={"Show FPS counter"}
+        value={playerCopy.renderer.showFPS ?? playerDefaultValues.renderer.showFPS}
+        defaultValue={playerDefaultValues.renderer.showFPS}
+        onChange={(value) => rendererChanged("showFPS", value)}
+      />
+      <Toggle
+        title={"Show Input Lag"}
+        value={playerCopy.renderer.showInputLag ?? playerDefaultValues.renderer.showInputLag}
+        defaultValue={playerDefaultValues.renderer.showInputLag}
+        onChange={(value) => rendererChanged("showInputLag", value)}
+      />
+      <Toggle
+        title={"Show Network Graph (ping/packet loss)"}
+        value={playerCopy.renderer.showNetGraph ?? playerDefaultValues.renderer.showNetGraph}
+        defaultValue={playerDefaultValues.renderer.showNetGraph}
+        onChange={(value) => rendererChanged("showNetGraph", value)}
+      />
+      <Toggle
         title={"Always hide on mouse move"}
         value={playerCopy.chat.alwaysHide ?? playerDefaultValues.chat.alwaysHide}
         defaultValue={playerDefaultValues.chat.alwaysHide}

@@ -40,6 +40,7 @@ export default {
       showChatIndicators: true,
       showFPS: false,
       showInputLag: false,
+      showNetGraph: true,
       targetFPS: 80,
       backgroundFPS: 15,
       displayMode: 'windowed',

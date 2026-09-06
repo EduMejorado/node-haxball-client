@@ -462,7 +462,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           return;
         }
         setRendererObj(defaultRendererObj);
-        const rendererOptions = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "targetFPS", "backgroundFPS", "displayMode", "resolution", "playerAvatarTexturePath"]
+        const rendererOptions = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "backgroundFPS", "displayMode", "resolution", "playerAvatarTexturePath"]
         for (let i = 0; i < rendererOptions.length; i++) {
             defaultRendererObj[rendererOptions[i]] = player.renderer[rendererOptions[i]];
         }
@@ -534,6 +534,10 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       const playerName = moved?.name || `Player ${id}`;
       const teamName = team?.name || `team ${teamId}`;
       chatApi.receiveNotice(withActor(`${playerName} was moved to ${teamName}`, byId));
+    };
+
+    room.onAfterGamePauseChange = (paused, byId) => {
+      chatApi.receiveNotice(withActor(`Game ${paused ? "paused" : "resumed"}`, byId));
     };
 
     room.onAfterStadiumChange = (stadium, byId) => {
