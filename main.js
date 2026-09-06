@@ -1,7 +1,16 @@
 /* eslint-disable no-undef */
 const WebSocket = require("ws");
-const initAPI = require("node-haxball");
+const path = require("path");
 const Updater = require("./updater/updater.js").default || require("./updater/updater.js");
+
+const nodeHaxballRoot = `${path.dirname(require.resolve("node-haxball/package.json"))}${path.sep}`;
+
+function loadIsolatedAPI() {
+  for (const modulePath of Object.keys(require.cache)) {
+    if (modulePath.startsWith(nodeHaxballRoot)) delete require.cache[modulePath];
+  }
+  return require("node-haxball");
+}
 
 const isDev = nw.App.argv.includes("development");
 const devPortArg = nw.App.argv.find((arg) => arg.startsWith("--dev-port="));
@@ -81,6 +90,9 @@ if (isDev) {
 }
 
 function createAPIForWindow(targetWindow) {
+  // node-haxball keeps callbacks and transport bindings in module-level state.
+  // A fresh module instance prevents one game tab from replacing another tab's session.
+  const initAPI = loadIsolatedAPI();
   const TrackedPeerConnection = createTrackedPeerConnection(targetWindow);
   const API = initAPI({
     RTCPeerConnection: TrackedPeerConnection,
