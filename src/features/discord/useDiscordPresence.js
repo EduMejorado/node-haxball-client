@@ -3,11 +3,17 @@ import { useLocation } from "react-router-dom";
 
 export const DISCORD_PRESENCE_EVENT = "node-haxball:discord-presence";
 
+export function getDefaultDiscordApplicationId() {
+  return `${window.nw?.App?.manifest?.discordApplicationId || import.meta.env.VITE_DISCORD_APPLICATION_ID || ""}`.trim();
+}
+
 export function publishDiscordGamePresence(detail) {
   window.dispatchEvent(new CustomEvent(DISCORD_PRESENCE_EVENT, { detail }));
 }
 
 function getRouteActivity(pathname, gamePresence, settings, startedAt) {
+  const image = `${settings.largeImage || ""}`.trim();
+  const imageFields = image ? { largeImageKey: image } : {};
   if (gamePresence) {
     const playerCount = Number(gamePresence.playerCount) || 0;
     const details = gamePresence.gameStarted ? "Playing a match" : "In a room";
@@ -21,6 +27,7 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
       details,
       state,
       ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
+      ...imageFields,
       largeImageText: "Node HaxBall Client",
       instance: true,
     };
@@ -36,6 +43,7 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
     details,
     state: "Node HaxBall Client",
     ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
+    ...imageFields,
     largeImageText: "Node HaxBall Client",
     instance: true,
   };
@@ -66,7 +74,7 @@ export default function useDiscordPresence(player) {
     if (!manager) return;
     manager.update(instanceId, {
       enabled: Boolean(settings.enabled),
-      clientId: settings.applicationId || "",
+      clientId: settings.applicationId || getDefaultDiscordApplicationId(),
       activity: getRouteActivity(pathname, gamePresence, settings, startedAtRef.current),
     });
   }, [gamePresence, instanceId, pathname, settings]);

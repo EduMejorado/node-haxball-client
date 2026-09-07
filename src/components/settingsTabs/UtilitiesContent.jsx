@@ -1,8 +1,11 @@
+import { getDefaultDiscordApplicationId } from "../../features/discord/useDiscordPresence.js";
+
 export default function UtilitiesContent({ player, setPlayerField }) {
   const utilities = player.utilities || {};
   const discordRpc = player.discordRpc || {
     enabled: false,
     applicationId: "",
+    largeImage: "",
     showRoomName: true,
     showPlayerCount: true,
     showElapsedTime: true,
@@ -13,7 +16,9 @@ export default function UtilitiesContent({ player, setPlayerField }) {
     instantReplay: { ...instantReplay, ...values },
   });
   const saveDiscordRpc = (values) => setPlayerField("discordRpc", { ...discordRpc, ...values });
-  const applicationIdValid = /^\d{17,20}$/.test(discordRpc.applicationId || "");
+  const defaultApplicationId = getDefaultDiscordApplicationId();
+  const effectiveApplicationId = discordRpc.applicationId || defaultApplicationId;
+  const applicationIdValid = /^\d{17,20}$/.test(effectiveApplicationId);
 
   return (
     <div className="section selected utilities-settings">
@@ -43,15 +48,14 @@ export default function UtilitiesContent({ player, setPlayerField }) {
           <input type="checkbox" checked={Boolean(discordRpc.enabled)} onChange={(event) => saveDiscordRpc({ enabled: event.target.checked })} />
           Mostrar mi actividad de HaxBall en Discord
         </label>
-        <label className="utilities-settings__discord-id">
-          Application ID
+        <label className="utilities-settings__discord-image">
+          Imagen
           <input
             type="text"
-            inputMode="numeric"
-            maxLength="20"
-            placeholder="123456789012345678"
-            value={discordRpc.applicationId || ""}
-            onChange={(event) => saveDiscordRpc({ applicationId: event.target.value.replace(/\D/g, "") })}
+            maxLength="512"
+            placeholder="URL HTTPS o nombre del asset"
+            value={discordRpc.largeImage || ""}
+            onChange={(event) => saveDiscordRpc({ largeImage: event.target.value })}
           />
         </label>
         <div className="utilities-settings__discord-options">
@@ -59,10 +63,25 @@ export default function UtilitiesContent({ player, setPlayerField }) {
           <label><input type="checkbox" checked={discordRpc.showPlayerCount !== false} onChange={(event) => saveDiscordRpc({ showPlayerCount: event.target.checked })} />Cantidad de jugadores</label>
           <label><input type="checkbox" checked={discordRpc.showElapsedTime !== false} onChange={(event) => saveDiscordRpc({ showElapsedTime: event.target.checked })} />Tiempo transcurrido</label>
         </div>
+        <details className="utilities-settings__discord-advanced">
+          <summary>Configuración avanzada</summary>
+          <label className="utilities-settings__discord-id">
+            Application ID personalizado
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength="20"
+              placeholder={defaultApplicationId || "123456789012345678"}
+              value={discordRpc.applicationId || ""}
+              onChange={(event) => saveDiscordRpc({ applicationId: event.target.value.replace(/\D/g, "") })}
+            />
+          </label>
+          <p>{defaultApplicationId ? "Se está usando el Application ID general del proyecto mientras este campo quede vacío." : "El proyecto todavía no tiene configurado un Application ID general."}</p>
+        </details>
         <p className={discordRpc.enabled && !applicationIdValid ? "utilities-settings__warning" : ""}>
           {discordRpc.enabled && !applicationIdValid
-            ? "Introduce un Application ID válido para conectar."
-            : "Requiere Discord Desktop abierto. El Application ID es público; no se usa ningún token ni contraseña."}
+            ? "Falta configurar el Application ID general del proyecto o uno personalizado."
+            : "La imagen puede ser una URL pública HTTPS o la clave de un asset subido a Discord. No se usa ningún token ni contraseña."}
         </p>
       </div>
     </div>

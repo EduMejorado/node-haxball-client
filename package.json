@@ -3,6 +3,7 @@
   "main": "main.js",
   "private": true,
   "version": "1.2.0",
+  "discordApplicationId": "",
   "manifestUrl": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/manifest.json",
   "packages": {
     "win": {

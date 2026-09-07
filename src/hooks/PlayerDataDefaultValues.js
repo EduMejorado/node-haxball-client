@@ -23,6 +23,7 @@ export default {
     discordRpc: {
       enabled: false,
       applicationId: '',
+      largeImage: '',
       showRoomName: true,
       showPlayerCount: true,
       showElapsedTime: true
