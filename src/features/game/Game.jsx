@@ -522,15 +522,19 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   }, [chatApi, saveReplay]);
 
   useEffect(() => {
+    const currentPlayerId = roomRef.current?.currentPlayerId;
+    const currentPlayer = players.find((roomPlayer) => roomPlayer.id === currentPlayerId)
+      || roomRef.current?.currentPlayer;
     publishDiscordGamePresence({
       roomName,
       stadiumName,
       gameStarted,
       playerCount: players.length,
       maxPlayerCount,
+      isSpectating: currentPlayer?.team?.id === 0,
     });
     return () => publishDiscordGamePresence(null);
-  }, [gameStarted, maxPlayerCount, players.length, roomName, stadiumName]);
+  }, [gameStarted, maxPlayerCount, players, roomName, roomRef, stadiumName]);
 
   useEffect(() => {
     const room = roomRef?.current;

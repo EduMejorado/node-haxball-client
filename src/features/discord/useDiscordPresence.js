@@ -28,7 +28,9 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
     const playerCount = Number(gamePresence.playerCount) || 0;
     const reportedMax = Number(gamePresence.maxPlayerCount) || 0;
     const partyMax = Math.max(playerCount, reportedMax);
-    const details = gamePresence.gameStarted ? "Playing a match" : "In a room";
+    const details = gamePresence.isSpectating
+      ? "Spectating"
+      : gamePresence.gameStarted ? "Playing a match" : "In a room";
     const roomLabel = settings.showRoomName && gamePresence.roomName
       ? gamePresence.roomName
       : "HaxBall room";
