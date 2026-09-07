@@ -20,6 +20,13 @@ export default {
         bufferSeconds: 30
       }
     },
+    discordRpc: {
+      enabled: false,
+      applicationId: '',
+      showRoomName: true,
+      showPlayerCount: true,
+      showElapsedTime: true
+    },
     cursor: {
       neverHide: true
     },

@@ -9,10 +9,12 @@ import Headless from "./features/rooms/Headless";
 import { usePlayerData } from "./hooks/usePlayerData";
 import { languageLoaders } from "./utils/languageLoaders";
 import { useWindowSettings } from "./hooks/useWindowSettings";
+import useDiscordPresence from "./features/discord/useDiscordPresence.js";
 
 function App() {
   const { player } = usePlayerData();
   useWindowSettings();
+  useDiscordPresence(player);
 useEffect(() => {
   const API = window.API;
   if (!API || !player?.language) return;

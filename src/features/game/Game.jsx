@@ -28,6 +28,7 @@ import { useCallback } from "react";
 import SoundButton from "./components/SoundButton.jsx";
 import HudOverlay from "./hud/HudOverlay.jsx";
 import useInstantReplay from "./useInstantReplay.js";
+import { publishDiscordGamePresence } from "../discord/useDiscordPresence.js";
 
 function Sound(volume) {
   this.audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -517,6 +518,16 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const handleSaveReplay = useCallback(async () => {
     chatApi.receiveNotice(await saveReplay() ? "Instant replay saved" : "The replay buffer is not ready yet");
   }, [chatApi, saveReplay]);
+
+  useEffect(() => {
+    publishDiscordGamePresence({
+      roomName,
+      stadiumName,
+      gameStarted,
+      playerCount: players.length,
+    });
+    return () => publishDiscordGamePresence(null);
+  }, [gameStarted, players.length, roomName, stadiumName]);
 
   useEffect(() => {
     const room = roomRef?.current;

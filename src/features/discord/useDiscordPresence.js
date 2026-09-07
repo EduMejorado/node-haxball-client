@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+export const DISCORD_PRESENCE_EVENT = "node-haxball:discord-presence";
+
+export function publishDiscordGamePresence(detail) {
+  window.dispatchEvent(new CustomEvent(DISCORD_PRESENCE_EVENT, { detail }));
+}
+
+function getRouteActivity(pathname, gamePresence, settings, startedAt) {
+  if (gamePresence) {
+    const playerCount = Number(gamePresence.playerCount) || 0;
+    const details = gamePresence.gameStarted ? "Playing a match" : "In a room";
+    const roomLabel = settings.showRoomName && gamePresence.roomName
+      ? gamePresence.roomName
+      : "HaxBall room";
+    const state = settings.showPlayerCount && playerCount > 0
+      ? `${roomLabel} · ${playerCount} player${playerCount === 1 ? "" : "s"}`
+      : roomLabel;
+    return {
+      details,
+      state,
+      ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
+      largeImageText: "Node HaxBall Client",
+      instance: true,
+    };
+  }
+
+  let details = "In the menu";
+  if (pathname === "/RoomList") details = "Browsing public rooms";
+  else if (pathname.startsWith("/JoinRoom/")) details = "Joining a room";
+  else if (pathname === "/CreateRoom") details = "Creating a room";
+  else if (pathname === "/CreateSandbox") details = "Playing in sandbox";
+
+  return {
+    details,
+    state: "Node HaxBall Client",
+    ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
+    largeImageText: "Node HaxBall Client",
+    instance: true,
+  };
+}
+
+export default function useDiscordPresence(player) {
+  const { pathname } = useLocation();
+  const [gamePresence, setGamePresence] = useState(null);
+  const startedAtRef = useRef(Date.now());
+  const settings = useMemo(() => player.discordRpc || {}, [player.discordRpc]);
+  const instanceId = useMemo(() => new URLSearchParams(window.location.search).get("instance") || "1", []);
+
+  useEffect(() => {
+    const handlePresence = (event) => setGamePresence(event.detail || null);
+    window.addEventListener(DISCORD_PRESENCE_EVENT, handlePresence);
+    return () => window.removeEventListener(DISCORD_PRESENCE_EVENT, handlePresence);
+  }, []);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+    if (!pathname.startsWith("/JoinRoom/") && pathname !== "/CreateRoom" && pathname !== "/CreateSandbox") {
+      setGamePresence(null);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    const manager = window.parent?.discordPresence;
+    if (!manager) return;
+    manager.update(instanceId, {
+      enabled: Boolean(settings.enabled),
+      clientId: settings.applicationId || "",
+      activity: getRouteActivity(pathname, gamePresence, settings, startedAtRef.current),
+    });
+  }, [gamePresence, instanceId, pathname, settings]);
+
+  useEffect(() => {
+    const manager = window.parent?.discordPresence;
+    return () => manager?.remove(instanceId);
+  }, [instanceId]);
+}

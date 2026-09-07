@@ -43,6 +43,7 @@ export default function InstanceTabs() {
 
   useEffect(() => {
     tabRefs.current[activeInstanceId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    window.discordPresence?.setActive(activeInstanceId);
   }, [activeInstanceId]);
 
   useEffect(() => {
@@ -143,6 +144,7 @@ export default function InstanceTabs() {
 
   const closeInstance = (instanceId) => {
     if (instances.length === 1) return;
+    window.discordPresence?.remove(instanceId);
     const closingIndex = instances.findIndex((instance) => instance.id === instanceId);
     const remainingInstances = instances.filter((instance) => instance.id !== instanceId);
     setInstances(remainingInstances);

@@ -1,10 +1,19 @@
 export default function UtilitiesContent({ player, setPlayerField }) {
   const utilities = player.utilities || {};
+  const discordRpc = player.discordRpc || {
+    enabled: false,
+    applicationId: "",
+    showRoomName: true,
+    showPlayerCount: true,
+    showElapsedTime: true,
+  };
   const instantReplay = utilities.instantReplay || { enabled: false, bufferSeconds: 30 };
   const saveInstantReplay = (values) => setPlayerField("utilities", {
     ...utilities,
     instantReplay: { ...instantReplay, ...values },
   });
+  const saveDiscordRpc = (values) => setPlayerField("discordRpc", { ...discordRpc, ...values });
+  const applicationIdValid = /^\d{17,20}$/.test(discordRpc.applicationId || "");
 
   return (
     <div className="section selected utilities-settings">
@@ -27,6 +36,34 @@ export default function UtilitiesContent({ player, setPlayerField }) {
           segundos
         </label>
         <p>“Replay” guarda los últimos X segundos configurados. Los clips se descargan en formato WebM.</p>
+      </div>
+      <div className="utilities-settings__discord">
+        <strong>Discord Rich Presence</strong>
+        <label>
+          <input type="checkbox" checked={Boolean(discordRpc.enabled)} onChange={(event) => saveDiscordRpc({ enabled: event.target.checked })} />
+          Mostrar mi actividad de HaxBall en Discord
+        </label>
+        <label className="utilities-settings__discord-id">
+          Application ID
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength="20"
+            placeholder="123456789012345678"
+            value={discordRpc.applicationId || ""}
+            onChange={(event) => saveDiscordRpc({ applicationId: event.target.value.replace(/\D/g, "") })}
+          />
+        </label>
+        <div className="utilities-settings__discord-options">
+          <label><input type="checkbox" checked={discordRpc.showRoomName !== false} onChange={(event) => saveDiscordRpc({ showRoomName: event.target.checked })} />Nombre de la sala</label>
+          <label><input type="checkbox" checked={discordRpc.showPlayerCount !== false} onChange={(event) => saveDiscordRpc({ showPlayerCount: event.target.checked })} />Cantidad de jugadores</label>
+          <label><input type="checkbox" checked={discordRpc.showElapsedTime !== false} onChange={(event) => saveDiscordRpc({ showElapsedTime: event.target.checked })} />Tiempo transcurrido</label>
+        </div>
+        <p className={discordRpc.enabled && !applicationIdValid ? "utilities-settings__warning" : ""}>
+          {discordRpc.enabled && !applicationIdValid
+            ? "Introduce un Application ID válido para conectar."
+            : "Requiere Discord Desktop abierto. El Application ID es público; no se usa ningún token ni contraseña."}
+        </p>
       </div>
     </div>
   );

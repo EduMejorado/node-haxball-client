@@ -2,6 +2,7 @@
 const WebSocket = require("ws");
 const path = require("path");
 const Updater = require("./updater/updater.js").default || require("./updater/updater.js");
+const { Client: DiscordRpcClient } = require("@xhayper/discord-rpc");
 
 const nodeHaxballRoot = `${path.dirname(require.resolve("node-haxball/package.json"))}${path.sep}`;
 
@@ -16,6 +17,110 @@ const isDev = nw.App.argv.includes("development");
 const devPortArg = nw.App.argv.find((arg) => arg.startsWith("--dev-port="));
 const devPort = Number(devPortArg?.slice("--dev-port=".length)) || 5173;
 const openPath = isDev ? `http://localhost:${devPort}` : "dist/index.html";
+
+function createDiscordPresenceManager() {
+  const instances = new Map();
+  let activeInstanceId = null;
+  let client = null;
+  let connectedClientId = null;
+  let revision = 0;
+  let pending = Promise.resolve();
+  let retryTimer = null;
+
+  const scheduleRetry = () => {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => refresh(), 15_000);
+  };
+
+  const disconnect = async () => {
+    const previous = client;
+    client = null;
+    connectedClientId = null;
+    if (!previous) return;
+    try {
+      await previous.user?.clearActivity();
+    } catch {
+      // Discord may already be closed.
+    }
+    try {
+      await previous.destroy();
+    } catch {
+      // The IPC transport may already be gone.
+    }
+  };
+
+  const applyActivePresence = async (expectedRevision) => {
+    const presence = instances.get(activeInstanceId);
+    const clientId = `${presence?.clientId || ""}`.trim();
+    if (!presence?.enabled || !/^\d{17,20}$/.test(clientId)) {
+      await disconnect();
+      return;
+    }
+
+    if (!client || connectedClientId !== clientId || !client.isConnected) {
+      await disconnect();
+      const nextClient = new DiscordRpcClient({ clientId });
+      client = nextClient;
+      connectedClientId = clientId;
+      nextClient.on("disconnected", () => {
+        if (client !== nextClient) return;
+        client = null;
+        connectedClientId = null;
+        scheduleRetry();
+      });
+      try {
+        await nextClient.login();
+      } catch (error) {
+        if (client === nextClient) {
+          client = null;
+          connectedClientId = null;
+        }
+        console.warn("Discord Rich Presence unavailable:", error?.message || error);
+        if (expectedRevision === revision) scheduleRetry();
+        return;
+      }
+    }
+
+    if (expectedRevision !== revision || !client?.user) return;
+    try {
+      await client.user.setActivity(presence.activity);
+    } catch (error) {
+      console.warn("Could not update Discord Rich Presence:", error?.message || error);
+    }
+  };
+
+  const refresh = () => {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    const expectedRevision = ++revision;
+    pending = pending.then(() => applyActivePresence(expectedRevision), () => applyActivePresence(expectedRevision));
+  };
+
+  return {
+    setActive(instanceId) {
+      activeInstanceId = `${instanceId}`;
+      refresh();
+    },
+    update(instanceId, presence) {
+      instances.set(`${instanceId}`, presence || {});
+      if (`${instanceId}` === activeInstanceId) refresh();
+    },
+    remove(instanceId) {
+      instances.delete(`${instanceId}`);
+      if (`${instanceId}` === activeInstanceId) refresh();
+    },
+    destroy() {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      instances.clear();
+      activeInstanceId = null;
+      revision += 1;
+      pending = pending.then(disconnect, disconnect);
+    },
+  };
+}
+
+const discordPresence = createDiscordPresenceManager();
 
 const UPDATE_INSTALL_FLAG = "--update-install=";
 const updateInstallArg = nw.App.argv.find((a) => a.startsWith(UPDATE_INSTALL_FLAG));
@@ -121,6 +226,8 @@ function openMainWindow() {
   nw.Window.open(openPath, {}, function(win) {
     const w = win.window;
     w.createAPIForWindow = createAPIForWindow;
+    w.discordPresence = discordPresence;
+    win.on("closed", () => discordPresence.destroy());
   });
 }
 
