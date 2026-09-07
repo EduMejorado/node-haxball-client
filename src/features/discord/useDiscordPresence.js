@@ -11,21 +11,37 @@ export function publishDiscordGamePresence(detail) {
   window.dispatchEvent(new CustomEvent(DISCORD_PRESENCE_EVENT, { detail }));
 }
 
+function createPartyId(value) {
+  let hash = 2166136261;
+  for (const character of `${value || "haxball-room"}`) {
+    hash ^= character.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `haxball-${(hash >>> 0).toString(16)}`;
+}
+
 function getRouteActivity(pathname, gamePresence, settings, startedAt) {
   const image = `${settings.largeImage || ""}`.trim();
   const imageFields = image ? { largeImageKey: image } : {};
   if (gamePresence) {
     const playerCount = Number(gamePresence.playerCount) || 0;
+    const reportedMax = Number(gamePresence.maxPlayerCount) || 0;
+    const partyMax = Math.max(playerCount, reportedMax);
     const details = gamePresence.gameStarted ? "Playing a match" : "In a room";
     const roomLabel = settings.showRoomName && gamePresence.roomName
       ? gamePresence.roomName
       : "HaxBall room";
-    const state = settings.showPlayerCount && playerCount > 0
-      ? `${roomLabel} · ${playerCount} player${playerCount === 1 ? "" : "s"}`
-      : roomLabel;
+    const partyFields = settings.showPlayerCount && playerCount > 0 && partyMax > 0
+      ? {
+          partyId: createPartyId(pathname.startsWith("/JoinRoom/") ? pathname : gamePresence.roomName),
+          partySize: playerCount,
+          partyMax,
+        }
+      : {};
     return {
       details,
-      state,
+      state: roomLabel,
+      ...partyFields,
       ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
       ...imageFields,
       largeImageText: "Node HaxBall Client",

@@ -63,6 +63,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const [showRoomView, setShowRoomView] = useState(false);
   const chatBoxRef = useRef(null);
   const [players, setPlayers] = useState([]);
+  const [maxPlayerCount, setMaxPlayerCount] = useState(0);
   const [teamsLocked, setTeamsLocked] = useState(true);
   const [gameStarted, setGameStarted] = useState(false);
   const [popup, setPopup] = useState(null);
@@ -418,6 +419,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     canvas.focus();
     setGameStarted(!!room.gameState);
     setPlayers([...room.players]);
+    setMaxPlayerCount(Number(room.maxPlayerCount) || 0);
     setRoomName(room.name);
     setStadiumName(room.stadium?.name || "");
     setTimeLimit(room.timeLimit);
@@ -525,9 +527,10 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       stadiumName,
       gameStarted,
       playerCount: players.length,
+      maxPlayerCount,
     });
     return () => publishDiscordGamePresence(null);
-  }, [gameStarted, players.length, roomName, stadiumName]);
+  }, [gameStarted, maxPlayerCount, players.length, roomName, stadiumName]);
 
   useEffect(() => {
     const room = roomRef?.current;
@@ -554,6 +557,10 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     room.onAfterStadiumChange = (stadium, byId) => {
       setStadiumName(stadium.name);
       chatApi.receiveNotice(withActor(`Stadium changed to "${stadium.name}"`, byId));
+    };
+    room.onAfterRoomPropertiesChange = (properties) => {
+      if (typeof properties?.name === "string") setRoomName(properties.name);
+      if (properties?.maxPlayerCount != null) setMaxPlayerCount(Number(properties.maxPlayerCount) || 0);
     };
     room.onAfterTeamGoal = (teamId) => {
       if (player.sound.main) s.playSound(s.goal);
