@@ -1,4 +1,5 @@
 import { DEFAULT_HUD } from "../features/game/hud/hudConfig.js";
+import { DEFAULT_DISCORD_LARGE_IMAGE } from "../features/discord/useDiscordPresence.js";
 
 export default {
     name: null,
@@ -23,7 +24,7 @@ export default {
     discordRpc: {
       enabled: false,
       applicationId: '',
-      largeImage: '',
+      largeImage: DEFAULT_DISCORD_LARGE_IMAGE,
       showRoomName: true,
       showPlayerCount: true,
       showElapsedTime: true

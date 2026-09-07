@@ -1,11 +1,11 @@
-import { getDefaultDiscordApplicationId } from "../../features/discord/useDiscordPresence.js";
+import { DEFAULT_DISCORD_LARGE_IMAGE, getDefaultDiscordApplicationId } from "../../features/discord/useDiscordPresence.js";
 
 export default function UtilitiesContent({ player, setPlayerField }) {
   const utilities = player.utilities || {};
   const discordRpc = player.discordRpc || {
     enabled: false,
     applicationId: "",
-    largeImage: "",
+    largeImage: DEFAULT_DISCORD_LARGE_IMAGE,
     showRoomName: true,
     showPlayerCount: true,
     showElapsedTime: true,
@@ -53,7 +53,7 @@ export default function UtilitiesContent({ player, setPlayerField }) {
           <input
             type="text"
             maxLength="512"
-            placeholder="URL HTTPS o nombre del asset"
+            placeholder={DEFAULT_DISCORD_LARGE_IMAGE}
             value={discordRpc.largeImage || ""}
             onChange={(event) => saveDiscordRpc({ largeImage: event.target.value })}
           />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 export const DISCORD_PRESENCE_EVENT = "node-haxball:discord-presence";
+export const DEFAULT_DISCORD_LARGE_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
 
 export function getDefaultDiscordApplicationId() {
   return `${window.nw?.App?.manifest?.discordApplicationId || import.meta.env.VITE_DISCORD_APPLICATION_ID || ""}`.trim();
@@ -21,7 +22,7 @@ function createPartyId(value) {
 }
 
 function getRouteActivity(pathname, gamePresence, settings, startedAt) {
-  const image = `${settings.largeImage || ""}`.trim();
+  const image = `${settings.largeImage || DEFAULT_DISCORD_LARGE_IMAGE}`.trim();
   const imageFields = image ? { largeImageKey: image } : {};
   if (gamePresence) {
     const playerCount = Number(gamePresence.playerCount) || 0;
