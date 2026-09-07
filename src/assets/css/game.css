@@ -3801,14 +3801,37 @@ th {
 .roomlist-view>.dialog>.splitter>.list .content,
 .room-view.roomlist-view>.container>.splitter>.list .content {
     position: relative;
-    overflow: hidden;
-    flex: 1
+    overflow-x: hidden;
+    overflow-y: auto;
+    flex: 1;
+    contain: layout paint;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--scrollbar-alt) transparent;
+    scrollbar-width: thin
+}
+
+.roomlist-view>.dialog>.splitter>.list .content::-webkit-scrollbar,
+.room-view.roomlist-view>.container>.splitter>.list .content::-webkit-scrollbar {
+    width: 12px
+}
+
+.roomlist-view>.dialog>.splitter>.list .content::-webkit-scrollbar-track,
+.room-view.roomlist-view>.container>.splitter>.list .content::-webkit-scrollbar-track {
+    background: transparent
+}
+
+.roomlist-view>.dialog>.splitter>.list .content::-webkit-scrollbar-thumb,
+.room-view.roomlist-view>.container>.splitter>.list .content::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: var(--scrollbar-alt);
+    background-clip: padding-box
 }
 
 .roomlist-view>.dialog>.splitter>.list .content table,
 .room-view.roomlist-view>.container>.splitter>.list .content table {
     margin-top: 5px;
-    width: calc(100% - 12px)
+    width: 100%
 }
 
 .roomlist-view>.dialog>.splitter>.list .simplebar-scrollbar,
@@ -4170,6 +4193,20 @@ th {
 
 .hud-settings__actions button {
     flex: 1
+}
+
+.hud-settings__actions--presets {
+    margin-top: -4px
+}
+
+.hud-settings__status {
+    margin: -3px 0 8px;
+    color: var(--text-notice);
+    font-size: 11px
+}
+
+.hud-settings__status--error {
+    color: var(--btn-danger)
 }
 
 .hud-settings__master,

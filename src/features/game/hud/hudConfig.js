@@ -61,6 +61,39 @@ export function cloneDefaultHud() {
   return JSON.parse(JSON.stringify(DEFAULT_HUD));
 }
 
+export function exportHud(hud) {
+  const copy = JSON.parse(JSON.stringify(hud || DEFAULT_HUD));
+  const musicOptions = copy.widgets?.music?.options;
+  if (musicOptions) {
+    musicOptions.lastFmUsername = "";
+    musicOptions.lastFmApiKey = "";
+  }
+  return JSON.stringify({ format: "node-haxball-hud", version: 1, hud: copy }, null, 2);
+}
+
+export function importHud(jsonString) {
+  const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+  const imported = parsed?.hud || parsed;
+  if (!imported || typeof imported !== "object" || !imported.widgets || typeof imported.widgets !== "object") throw new Error("Invalid HUD file");
+
+  const hud = cloneDefaultHud();
+  if (typeof imported.enabled === "boolean") hud.enabled = imported.enabled;
+  if (typeof imported.showDefaultScoreboard === "boolean") hud.showDefaultScoreboard = imported.showDefaultScoreboard;
+  if (typeof imported.snapping === "boolean") hud.snapping = imported.snapping;
+  if (imported.systemMetrics && typeof imported.systemMetrics === "object") hud.systemMetrics = { ...hud.systemMetrics, ...imported.systemMetrics };
+  Object.keys(HUD_WIDGET_DEFINITIONS).forEach((id) => {
+    const source = imported.widgets[id];
+    if (!source || typeof source !== "object") return;
+    const target = hud.widgets[id];
+    hud.widgets[id] = {
+      ...target,
+      ...source,
+      options: source.options && typeof source.options === "object" ? { ...target.options, ...source.options } : target.options,
+    };
+  });
+  return hud;
+}
+
 export function updateHudWidgets(hud, widgetIds, patchOrFactory) {
   const widgets = { ...hud.widgets };
   widgetIds.forEach((id) => {

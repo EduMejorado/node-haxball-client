@@ -1,4 +1,5 @@
-import { cloneDefaultHud, HUD_CATEGORIES, HUD_WIDGET_DEFINITIONS, updateHudWidget } from "../../features/game/hud/hudConfig.js";
+import { useRef, useState } from "react";
+import { cloneDefaultHud, exportHud, HUD_CATEGORIES, HUD_WIDGET_DEFINITIONS, importHud, updateHudWidget } from "../../features/game/hud/hudConfig.js";
 
 const systemLabels = {
   cpu: ["CPU", "Total processor usage."],
@@ -11,9 +12,41 @@ const systemLabels = {
 };
 
 export default function HudContent({ player, setPlayerField, onOpenEditor }) {
+  const fileInputRef = useRef(null);
+  const [importError, setImportError] = useState("");
+  const [importNotice, setImportNotice] = useState("");
   const hud = player.hud;
   const setHud = (nextHud) => setPlayerField("hud", nextHud);
   const setWidget = (widgetId, patch) => setHud(updateHudWidget(hud, widgetId, patch));
+  const handleExport = () => {
+    const json = exportHud(hud);
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "node-haxball-hud.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setImportError("");
+    setImportNotice("HUD exported");
+  };
+  const handleImport = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        setHud(importHud(reader.result));
+        setImportError("");
+        setImportNotice("HUD imported");
+      } catch {
+        setImportNotice("");
+        setImportError("Invalid HUD file");
+      }
+    };
+    reader.onerror = () => { setImportNotice(""); setImportError("Could not read HUD file"); };
+    reader.readAsText(file);
+  };
 
   return (
     <div className="section selected hud-settings">
@@ -21,6 +54,12 @@ export default function HudContent({ player, setPlayerField, onOpenEditor }) {
         <button onClick={onOpenEditor} disabled={!onOpenEditor}>Edit layout</button>
         <button onClick={() => setHud(cloneDefaultHud())}>Reset HUD</button>
       </div>
+      <div className="hud-settings__actions hud-settings__actions--presets">
+        <button onClick={handleExport}>Export HUD</button>
+        <button onClick={() => fileInputRef.current?.click()}>Import HUD</button>
+        <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImport} hidden />
+      </div>
+      {(importNotice || importError) && <p className={`hud-settings__status${importError ? " hud-settings__status--error" : ""}`}>{importError || importNotice}{importNotice === "HUD imported" && " · Last.fm credentials must be entered again if used."}</p>}
       <label className="hud-settings__master">
         <span>HUD enabled</span>
         <input type="checkbox" checked={hud.enabled} onChange={(event) => setHud({ ...hud, enabled: event.target.checked })} />
