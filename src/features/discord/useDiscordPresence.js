@@ -46,12 +46,13 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
         }
       : {};
     return {
+      name: "node haxball client",
       details,
       state: roomLabel,
       ...partyFields,
       ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
       ...imageFields,
-      largeImageText: "Node HaxBall Client",
+      largeImageText: "node haxball client",
       buttons: [DOWNLOAD_BUTTON],
       instance: true,
     };
@@ -64,11 +65,12 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
   else if (pathname === "/CreateSandbox") details = "Playing in sandbox";
 
   return {
+    name: "node haxball client",
     details,
-    state: "Node HaxBall Client",
+    state: "node haxball client",
     ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
     ...imageFields,
-    largeImageText: "Node HaxBall Client",
+    largeImageText: "node haxball client",
     buttons: [DOWNLOAD_BUTTON],
     instance: true,
   };
