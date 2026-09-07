@@ -3,6 +3,10 @@ import { useLocation } from "react-router-dom";
 
 export const DISCORD_PRESENCE_EVENT = "node-haxball:discord-presence";
 export const DEFAULT_DISCORD_LARGE_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
+const DOWNLOAD_BUTTON = {
+  label: "Descargar",
+  url: "https://github.com/wxyz-abcd/node-haxball-client",
+};
 
 export function getDefaultDiscordApplicationId() {
   return `${window.nw?.App?.manifest?.discordApplicationId || import.meta.env.VITE_DISCORD_APPLICATION_ID || ""}`.trim();
@@ -48,6 +52,7 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
       ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
       ...imageFields,
       largeImageText: "Node HaxBall Client",
+      buttons: [DOWNLOAD_BUTTON],
       instance: true,
     };
   }
@@ -64,6 +69,7 @@ function getRouteActivity(pathname, gamePresence, settings, startedAt) {
     ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
     ...imageFields,
     largeImageText: "Node HaxBall Client",
+    buttons: [DOWNLOAD_BUTTON],
     instance: true,
   };
 }
