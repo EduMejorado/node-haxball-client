@@ -67,7 +67,6 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
       }
       const total = possessionRef.current.red + possessionRef.current.blue;
       const current = room?.currentPlayer;
-      const host = room?.players?.find((item) => item.id === 0);
       const colors = room?.state?.teamColors || room?.teamColors;
       setData((previous) => ({
         ...previous,
@@ -78,7 +77,13 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
         match: gameState ? { red: gameState.redScore, blue: gameState.blueScore, time: gameState.timeElapsed } : previous.match,
         possession: total ? { red: possessionRef.current.red * 100 / total, blue: possessionRef.current.blue * 100 / total } : previous.possession,
         player: current ? { name: current.name, avatar: current.avatar, avatarNumber: current.avatarNumber, ping: current.ping } : null,
-        hostPing: Number.isFinite(host?.ping) ? host.ping : null,
+        hostPing: room?.isHost
+          ? 0
+          : Number.isFinite(previous.transportPing)
+            ? Math.round(previous.transportPing)
+            : Number.isFinite(current?.ping)
+              ? current.ping
+              : Number.isFinite(latency) ? Math.round(latency) : null,
         map: gameState?.stadium?.name || room?.stadium?.name || previous.map,
         teamColors: { red: readTeamPalette(colors?.[1], "#E56E56"), blue: readTeamPalette(colors?.[2], "#5689E5") },
       }));
