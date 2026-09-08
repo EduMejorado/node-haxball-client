@@ -64,10 +64,12 @@ function useWeather(geo, enabled) {
 function KeystrokesWidget({ keys, active, options = {} }) {
   const layout = options.layout || "classic";
   const showKick = options.showKick !== false;
-  const key = (action, fallback, wide = false) => <span className={`hud-key ${active[action] ? "active" : ""}${wide ? " hud-key--wide" : ""}`}>{formatKey(keys?.[action]?.[0], fallback)}</span>;
+  const configuredKickKeys = keys?.kick || [];
+  const displayedKickKey = configuredKickKeys.includes(options.kickKey) ? options.kickKey : configuredKickKeys[0];
+  const key = (action, fallback, wide = false, displayedCode) => <span className={`hud-key ${active[action] ? "active" : ""}${wide ? " hud-key--wide" : ""}`}>{formatKey(displayedCode || keys?.[action]?.[0], fallback)}</span>;
   const style = { "--hud-key-size": `${options.keySize || 25}px`, "--hud-key-active": options.pressedColor || "#8ed2ab" };
-  if (layout === "horizontal") return <div className="hud-keystrokes hud-keystrokes--horizontal" style={style}>{key("up", "W")}{key("left", "A")}{key("down", "S")}{key("right", "D")}{showKick && key("kick", "SPACE", true)}</div>;
-  return <div className="hud-keystrokes" style={style}><div>{key("up", "W")}</div><div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div>{showKick && <div>{key("kick", "SPACE", true)}</div>}</div>;
+  if (layout === "horizontal") return <div className="hud-keystrokes hud-keystrokes--horizontal" style={style}>{key("up", "W")}{key("left", "A")}{key("down", "S")}{key("right", "D")}{showKick && key("kick", "X", true, displayedKickKey)}</div>;
+  return <div className="hud-keystrokes" style={style}><div>{key("up", "W")}</div><div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div>{showKick && <div>{key("kick", "X", true, displayedKickKey)}</div>}</div>;
 }
 
 function TeamShirtCanvas({ palette, team }) {
@@ -136,10 +138,12 @@ function HudElementList({ hud, onToggle }) {
   </details>;
 }
 
-function HudInspector({ hud, selectedIds, onChange, onToggle, onClose }) {
+function HudInspector({ hud, selectedIds, onChange, onToggle, onClose, keys }) {
   const [minimized, setMinimized] = useState(false);
   const primaryId = selectedIds[0];
   const widget = hud.widgets[primaryId];
+  const kickKeys = [...new Set(keys?.kick?.length ? keys.kick : ["KeyX"])];
+  const displayedKickKey = kickKeys.includes(widget?.options?.kickKey) ? widget.options.kickKey : kickKeys[0] || "KeyX";
   if (minimized) return <button className="hud-editor-panel--minimized" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMinimized(false)}>HUD editor ▣</button>;
   const change = (patch) => onChange(updateHudWidgets(hud, selectedIds, patch));
   const changeOptions = (patch) => change({ options: { ...widget.options, ...patch } });
@@ -162,6 +166,7 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onClose }) {
     {selectedIds.length === 1 && primaryId === "keystrokes" && <fieldset className="hud-editor-advanced">
       <legend>Keystrokes settings</legend>
       <label><span>Layout</span><select value={widget.options?.layout || "classic"} onChange={(event) => changeOptions({ layout: event.target.value })}><option value="classic">Classic</option><option value="horizontal">Horizontal</option></select></label>
+      <label><span>Displayed kick key</span><select value={displayedKickKey} onChange={(event) => changeOptions({ kickKey: event.target.value })}>{kickKeys.map((code) => <option key={code} value={code}>{formatKey(code, code)}</option>)}</select></label>
       <OptionToggle label="Show kick" checked={widget.options?.showKick !== false} onChange={(showKick) => changeOptions({ showKick })} />
       <RangeNumber label="Key size" value={widget.options?.keySize || 25} min={18} max={44} step={1} suffix="px" onChange={(keySize) => changeOptions({ keySize })} />
       <label><span>Pressed color</span><input type="color" value={widget.options?.pressedColor || "#8ed2ab"} onChange={(event) => changeOptions({ pressedColor: event.target.value })} /></label>
@@ -335,6 +340,6 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
     {guides.x != null && <i className="hud-snap-guide hud-snap-guide--vertical" style={{ left: `${guides.x}%` }} />}{guides.y != null && <i className="hud-snap-guide hud-snap-guide--horizontal" style={{ top: `${guides.y}%` }} />}
     {groupBounds.filter((group) => group.backgroundEnabled).map((group) => <div key={group.groupId} className="hud-widget-group-background" style={{ left: group.left, top: group.top, width: group.width, height: group.height, backgroundColor: colorWithOpacity(group.color, group.opacity), zIndex: group.zIndex }} />)}
     {Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => { const widget = preview[id] || hud.widgets[id]; if (!widget?.visible) return null; const selected = selectedIds.includes(id) && editMode; const grouped = groupBounds.some((group) => group.groupId === widget.groupId); const backgroundEnabled = widget.backgroundEnabled !== false; return <div ref={(element) => { widgetRefs.current[id] = element; }} key={id} tabIndex={editMode ? 0 : undefined} aria-label={editMode ? `${definition.label} HUD widget` : undefined} data-hud-widget={id} title={editMode ? definition.description : undefined} className={`hud-widget hud-widget--${id}${selected ? " selected" : ""}${grouped ? " hud-widget--grouped" : ""}${backgroundEnabled ? "" : " hud-widget--no-background"}`} onPointerDown={(event) => startAction(event, id)} style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: grouped || !backgroundEnabled ? "transparent" : colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}><div className="hud-widget__content" style={{ opacity: widget.contentOpacity ?? 1 }}>{content[id]}</div>{selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => startAction(event, id, "resize")} />}</div>; })}
-    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={(id, visible) => onHudChange(updateHudWidgets(hud, [id], { visible }))} onClose={onCloseEditor} /></>}
+    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={(id, visible) => onHudChange(updateHudWidgets(hud, [id], { visible }))} onClose={onCloseEditor} keys={keys} /></>}
   </div>;
 }

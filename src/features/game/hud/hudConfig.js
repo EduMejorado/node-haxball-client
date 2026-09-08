@@ -38,7 +38,7 @@ const createWidget = (id, visible) => ({
   zIndex: 10,
   groupId: null,
   options: id === "keystrokes"
-    ? { layout: "classic", showKick: true, keySize: 25, pressedColor: "#8ed2ab" }
+    ? { layout: "classic", showKick: true, kickKey: "KeyX", keySize: 25, pressedColor: "#8ed2ab" }
     : id === "system"
       ? { layout: "rows", showTitle: true, showUnavailable: true }
       : id === "music"
