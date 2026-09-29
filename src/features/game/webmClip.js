@@ -12,6 +12,10 @@ const CUE_TIME_ID = [0xb3];
 const CUE_TRACK_POSITIONS_ID = [0xb7];
 const CUE_TRACK_ID = [0xf7];
 const CUE_CLUSTER_POSITION_ID = [0xf1];
+const TRACKS_ID = [0x16, 0x54, 0xae, 0x6b];
+const TRACK_ENTRY_ID = [0xae];
+const TRACK_NUMBER_ID = [0xd7];
+const TRACK_TYPE_ID = [0x83];
 
 function vintLength(byte) {
   for (let length = 1; length <= 8; length += 1) {
@@ -87,15 +91,10 @@ function segmentInfo(bytes) {
   return { sizeOffset, sizeLength, dataStart: sizeOffset + sizeLength };
 }
 
-function setSegmentSize(bytes, info, value) {
-  const maxValue = (2 ** (7 * info.sizeLength)) - 2;
-  if (value > maxValue) {
-    bytes[info.sizeOffset] = (0x100 >> (info.sizeLength - 1)) - 1;
-    bytes.fill(0xff, info.sizeOffset + 1, info.dataStart);
-    return;
-  }
-  writeUnsigned(bytes, info.sizeOffset, info.sizeLength, value);
-  bytes[info.sizeOffset] |= 0x80 >> (info.sizeLength - 1);
+function setEbmlSize(bytes, offset, length, value) {
+  if (value > (2 ** (7 * length)) - 2) throw new RangeError("WebM element size overflow");
+  writeUnsigned(bytes, offset, length, value);
+  bytes[offset] |= 0x80 >> (length - 1);
 }
 
 function buildSeekHead(cuesPosition) {
@@ -106,10 +105,10 @@ function buildSeekHead(cuesPosition) {
   return element(SEEK_HEAD_ID, seek);
 }
 
-function buildCues(clusters, clusterFileOffset, segmentDataStart) {
+function buildCues(clusters, videoTrack, clusterFileOffset, segmentDataStart) {
   const cuePoints = clusters.map((cluster) => {
     const positions = element(CUE_TRACK_POSITIONS_ID, concatBytes([
-      element(CUE_TRACK_ID, encodeUnsigned(1)),
+      element(CUE_TRACK_ID, encodeUnsigned(videoTrack)),
       element(CUE_CLUSTER_POSITION_ID, encodeUnsigned(clusterFileOffset + cluster.offset - segmentDataStart)),
     ]));
     return element(CUE_POINT_ID, concatBytes([
@@ -130,19 +129,31 @@ export async function addWebmIndex(blob, mimeType = "video/webm") {
   const body = bytes.slice(firstClusterOffset);
   const clusters = findClusters(body);
   if (!clusters.length) return blob;
+  const videoTrack = findVideoTrack(header);
+  if (!videoTrack) return blob;
+  // Each cluster must be a sibling. The duration fixer can otherwise make
+  // the first cluster encompass every later cluster.
+  clusters.forEach((cluster, index) => {
+    const sizeOffset = cluster.offset + CLUSTER_ID.length;
+    const sizeLength = vintLength(body[sizeOffset]);
+    const nextOffset = clusters[index + 1]?.offset || body.length;
+    setEbmlSize(body, sizeOffset, sizeLength, nextOffset - sizeOffset - sizeLength);
+  });
   const cueClusters = clusters.filter((cluster, index) => clusterStartsWithVideoKeyframe(
     body,
     cluster.offset,
     clusters[index + 1]?.offset || body.length,
+    videoTrack,
   ));
+  if (!cueClusters.length) return blob;
 
   const placeholderSeekHead = buildSeekHead(0);
   const clusterFileOffset = header.length + placeholderSeekHead.length;
-  const cues = buildCues(cueClusters.length ? cueClusters : [clusters[0]], clusterFileOffset, info.dataStart);
+  const cues = buildCues(cueClusters, videoTrack, clusterFileOffset, info.dataStart);
   const cuesPosition = clusterFileOffset + body.length - info.dataStart;
   const seekHead = buildSeekHead(cuesPosition);
   const result = concatBytes([header, seekHead, body, cues]);
-  setSegmentSize(result, info, result.length - info.dataStart);
+  setEbmlSize(result, info.sizeOffset, info.sizeLength, result.length - info.dataStart);
   return new Blob([result], { type: mimeType });
 }
 
@@ -154,32 +165,68 @@ function readVintValue(bytes, offset) {
   return { length, value };
 }
 
-function clusterStartsWithVideoKeyframe(bytes, start, end) {
+function readElement(bytes, offset, end) {
+  const idLength = vintLength(bytes[offset]);
+  if (!idLength || offset + idLength >= end) return null;
+  const size = readVintValue(bytes, offset + idLength);
+  if (!size) return null;
+  const dataStart = offset + idLength + size.length;
+  const dataEnd = dataStart + size.value;
+  if (dataEnd > end) return null;
+  return { id: bytes.subarray(offset, offset + idLength), dataStart, dataEnd };
+}
+
+function hasId(item, id) {
+  return item?.id.length === id.length && id.every((byte, index) => item.id[index] === byte);
+}
+
+function findVideoTrack(bytes) {
+  const tracksOffset = findSequence(bytes, TRACKS_ID);
+  const tracks = tracksOffset < 0 ? null : readElement(bytes, tracksOffset, bytes.length);
+  if (!tracks) return null;
+  for (let offset = tracks.dataStart; offset < tracks.dataEnd;) {
+    const entry = readElement(bytes, offset, tracks.dataEnd);
+    if (!entry) return null;
+    if (hasId(entry, TRACK_ENTRY_ID)) {
+      let number = null;
+      let type = null;
+      for (let childOffset = entry.dataStart; childOffset < entry.dataEnd;) {
+        const child = readElement(bytes, childOffset, entry.dataEnd);
+        if (!child) return null;
+        if (hasId(child, TRACK_NUMBER_ID)) number = readUnsigned(bytes, child.dataStart, child.dataEnd - child.dataStart);
+        if (hasId(child, TRACK_TYPE_ID)) type = readUnsigned(bytes, child.dataStart, child.dataEnd - child.dataStart);
+        childOffset = child.dataEnd;
+      }
+      if (type === 1 && number) return number;
+    }
+    offset = entry.dataEnd;
+  }
+  return null;
+}
+
+function clusterStartsWithVideoKeyframe(bytes, start, end, videoTrack) {
   const clusterSizeLength = vintLength(bytes[start + CLUSTER_ID.length]);
   let cursor = start + CLUSTER_ID.length + clusterSizeLength;
   while (cursor < end) {
-    const idLength = vintLength(bytes[cursor]);
-    const size = readVintValue(bytes, cursor + idLength);
-    if (!idLength || !size) return false;
-    const dataStart = cursor + idLength + size.length;
-    const dataEnd = dataStart + size.value;
-    if (dataEnd > end) return false;
-    if (idLength === 1 && bytes[cursor] === 0xa3) {
-      const track = readVintValue(bytes, dataStart);
-      if (!track || dataStart + track.length + 2 >= dataEnd) return false;
-      if (track.value === 1) return Boolean(bytes[dataStart + track.length + 2] & 0x80);
+    const item = readElement(bytes, cursor, end);
+    if (!item) return false;
+    if (hasId(item, [0xa3])) {
+      const track = readVintValue(bytes, item.dataStart);
+      if (!track || item.dataStart + track.length + 2 >= item.dataEnd) return false;
+      if (track.value === videoTrack) return Boolean(bytes[item.dataStart + track.length + 2] & 0x80);
     }
-    cursor = dataEnd;
+    cursor = item.dataEnd;
   }
   return false;
 }
 
-function trimToVideoKeyframe(bytes) {
+function trimToVideoKeyframe(bytes, videoTrack) {
   const clusters = findClusters(bytes);
   const index = clusters.findIndex((cluster, position) => clusterStartsWithVideoKeyframe(
     bytes,
     cluster.offset,
     clusters[position + 1]?.offset || bytes.length,
+    videoTrack,
   ));
   if (index < 0) return null;
   return index > 0 ? bytes.slice(clusters[index].offset) : bytes;
@@ -218,6 +265,8 @@ export async function createBoundedWebmClip(headerBlob, chunks, mimeType = "vide
   const headerClusterOffset = findSequence(headerBytes, CLUSTER_ID);
   if (headerClusterOffset < 0) return null;
   const cleanHeader = headerBytes.slice(0, headerClusterOffset);
+  const videoTrack = findVideoTrack(cleanHeader);
+  if (!videoTrack) return null;
   const bodyParts = selectedBuffers.map((buffer, index) => {
     const bytes = new Uint8Array(buffer);
     return chunks[index].blob === headerBlob ? bytes.slice(headerClusterOffset) : bytes;
@@ -226,7 +275,7 @@ export async function createBoundedWebmClip(headerBlob, chunks, mimeType = "vide
 
   const bodyClusters = findClusters(body);
   if (!bodyClusters.length) return null;
-  const trimmedBody = trimToVideoKeyframe(body.slice(bodyClusters[0].offset));
+  const trimmedBody = trimToVideoKeyframe(body.slice(bodyClusters[0].offset), videoTrack);
   if (!trimmedBody) return null;
   const clusters = findClusters(trimmedBody);
   if (!clusters.length) return null;
