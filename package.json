@@ -2,15 +2,15 @@
   "name": "node-haxball-client",
   "main": "main.js",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "discordApplicationId": "1546333305178169374",
-  "manifestUrl": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/manifest.json",
+  "manifestUrl": "https://github.com/EduMejorado/node-haxball-client/releases/download/latest/manifest.json",
   "packages": {
     "win": {
-      "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-win.zip"
+      "url": "https://github.com/EduMejorado/node-haxball-client/releases/download/latest/node-haxball-client-win.zip"
     },
     "linux64": {
-      "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-linux.zip"
+      "url": "https://github.com/EduMejorado/node-haxball-client/releases/download/latest/node-haxball-client-linux.zip"
     }
   },
   "type": "module",
