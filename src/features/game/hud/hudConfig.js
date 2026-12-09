@@ -21,7 +21,7 @@ export const HUD_WIDGET_DEFINITIONS = {
   ballSpeed: { label: "Ball speed", description: "Shows the ball speed recorded on the latest kick in px/s.", category: "Match stats", defaultPosition: { x: 42, y: 76 } },
   clock: { label: "Clock", description: "Shows your local system time.", category: "Information", defaultPosition: { x: 88, y: 4 } },
   weather: { label: "Weather", description: "Shows current temperature and conditions for your saved location.", category: "Information", defaultPosition: { x: 84, y: 12 } },
-  music: { label: "Music HUD", description: "Shows the track scrobbled by your linked Last.fm account.", category: "Information", defaultPosition: { x: 72, y: 20 } },
+  music: { label: "Music HUD", description: "Shows the track playing on this PC or YouTube Music, or from ListenBrainz, Libre.fm, Spotify Premium or Last.fm.", category: "Information", defaultPosition: { x: 72, y: 20 } },
 };
 
 export const HUD_CATEGORIES = [...new Set(Object.values(HUD_WIDGET_DEFINITIONS).map((item) => item.category))];
@@ -42,7 +42,7 @@ const createWidget = (id, visible) => ({
     : id === "system"
       ? { layout: "rows", showTitle: true, showUnavailable: true }
       : id === "music"
-        ? { provider: "lastfm", lastFmUsername: "", lastFmApiKey: "", refreshSeconds: 15, showArtwork: true, showAlbum: true, showLastPlayed: true }
+        ? { provider: "local", listenBrainzUsername: "", libreFmUsername: "", lastFmUsername: "", lastFmApiKey: "", spotifyClientId: "", spotifyRefreshToken: "", refreshSeconds: 15, showArtwork: true, showAlbum: true, showLastPlayed: true }
         : {},
 });
 
@@ -67,6 +67,7 @@ export function exportHud(hud) {
   if (musicOptions) {
     musicOptions.lastFmUsername = "";
     musicOptions.lastFmApiKey = "";
+    musicOptions.spotifyRefreshToken = "";
   }
   return JSON.stringify({ format: "node-haxball-hud", version: 1, hud: copy }, null, 2);
 }

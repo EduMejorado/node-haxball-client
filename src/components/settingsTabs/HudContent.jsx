@@ -1,33 +1,36 @@
-import { useRef, useState } from "react";
-import { cloneDefaultHud, exportHud, HUD_CATEGORIES, HUD_WIDGET_DEFINITIONS, importHud, updateHudWidget } from "../../features/game/hud/hudConfig.js";
+import { useCallback, useRef, useState } from "react";
+import { exportHud, HUD_WIDGET_DEFINITIONS, importHud, updateHudWidgets } from "../../features/game/hud/hudConfig.js";
+import HudElementPicker, { HudSwitch } from "../../features/game/hud/HudElementPicker.jsx";
+import HudProfileBar from "../../features/game/hud/HudProfileBar.jsx";
+import { hudFromSnapshot, useHudProfiles } from "../../features/game/hud/hudProfiles.js";
 
-const systemLabels = {
-  cpu: ["CPU", "Total processor usage."],
-  gpu: ["GPU", "Graphics processor usage when Windows exposes the counter."],
-  memory: ["RAM / Memory", "Percentage of system memory currently in use."],
-  processMemory: ["App memory", "Memory used by this client process."],
-  vram: ["VRAM", "Dedicated graphics memory currently in use."],
-  temperature: ["Temperature", "Hardware temperature when the system sensor is available."],
-  battery: ["Battery", "Current battery charge percentage."],
-};
+const TOTAL_WIDGETS = Object.keys(HUD_WIDGET_DEFINITIONS).length;
 
 export default function HudContent({ player, setPlayerField, onOpenEditor }) {
   const fileInputRef = useRef(null);
   const [importError, setImportError] = useState("");
   const [importNotice, setImportNotice] = useState("");
   const hud = player.hud;
+  const profiles = useHudProfiles(player, setPlayerField);
   const setHud = (nextHud) => setPlayerField("hud", nextHud);
-  const setWidget = (widgetId, patch) => setHud(updateHudWidget(hud, widgetId, patch));
+  // The picker memoizes its tiles, so keep the callbacks stable and read the latest HUD from a ref.
+  const hudRef = useRef(hud); hudRef.current = hud;
+  const setHudRef = useRef(setHud); setHudRef.current = setHud;
+  const toggleMany = useCallback((ids, visible) => setHudRef.current(updateHudWidgets(hudRef.current, ids, { visible })), []);
+  const toggleOne = useCallback((id, visible) => toggleMany([id], visible), [toggleMany]);
+  const setSystemMetric = useCallback((metric, enabled) => setHudRef.current({ ...hudRef.current, systemMetrics: { ...hudRef.current.systemMetrics, [metric]: enabled } }), []);
+  const activeCount = Object.values(hud.widgets).filter((widget) => widget.visible).length;
   const handleExport = () => {
     const json = exportHud(hud);
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "node-haxball-hud.json";
+    const safeName = (profiles.active?.name || "hud").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "hud";
+    anchor.download = `node-haxball-hud-${safeName}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
     setImportError("");
-    setImportNotice("HUD exported");
+    setImportNotice(`"${profiles.active?.name}" exported`);
   };
   const handleImport = (event) => {
     const file = event.target.files?.[0];
@@ -36,9 +39,11 @@ export default function HudContent({ player, setPlayerField, onOpenEditor }) {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        setHud(importHud(reader.result));
+        // Imports go into a new profile so the current layout is never overwritten.
+        const name = file.name.replace(/\.json$/i, "").replace(/^node-haxball-hud-?/, "") || "Imported";
+        profiles.create(name, importHud(reader.result));
         setImportError("");
-        setImportNotice("HUD imported");
+        setImportNotice("Imported as a new profile");
       } catch {
         setImportNotice("");
         setImportError("Invalid HUD file");
@@ -50,36 +55,26 @@ export default function HudContent({ player, setPlayerField, onOpenEditor }) {
 
   return (
     <div className="section selected hud-settings">
-      <div className="hud-settings__actions">
-        <button onClick={onOpenEditor} disabled={!onOpenEditor}>Edit layout</button>
-        <button onClick={() => setHud(cloneDefaultHud())}>Reset HUD</button>
+      <div className={`hud-settings__hero${hud.enabled ? "" : " hud-settings__hero--off"}`}>
+        <button type="button" className="hud-settings__power" aria-pressed={hud.enabled} onClick={() => setHud({ ...hud, enabled: !hud.enabled })}>
+          <HudSwitch on={hud.enabled} />
+          <span><strong>HUD {hud.enabled ? "on" : "off"}</strong><small>{activeCount} of {TOTAL_WIDGETS} elements shown</small></span>
+        </button>
+        <button type="button" className="hud-settings__edit" onClick={onOpenEditor} disabled={!onOpenEditor} title={onOpenEditor ? "Move and style the elements on screen" : "Available from the room list or a game"}>Edit layout</button>
       </div>
-      <div className="hud-settings__actions hud-settings__actions--presets">
-        <button onClick={handleExport}>Export HUD</button>
-        <button onClick={() => fileInputRef.current?.click()}>Import HUD</button>
+      <div className="hud-settings__options">
+        <button type="button" aria-pressed={hud.showDefaultScoreboard} onClick={() => setHud({ ...hud, showDefaultScoreboard: !hud.showDefaultScoreboard })}><HudSwitch on={hud.showDefaultScoreboard} />Default scoreboard</button>
+        <button type="button" aria-pressed={hud.snapping !== false} onClick={() => setHud({ ...hud, snapping: hud.snapping === false })}><HudSwitch on={hud.snapping !== false} />Magnetic snapping</button>
+      </div>
+      <HudProfileBar profiles={profiles} />
+      <HudElementPicker hud={hud} detailed onToggle={toggleOne} onToggleMany={toggleMany} onSystemMetric={setSystemMetric} />
+      <div className="hud-settings__footer">
+        <button type="button" onClick={handleExport}>Export</button>
+        <button type="button" onClick={() => fileInputRef.current?.click()}>Import</button>
         <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImport} hidden />
+        <button type="button" className="hud-settings__reset" title="Reset this profile to the default layout" onClick={() => setHud(hudFromSnapshot(null, hud))}>Reset profile</button>
+        {(importNotice || importError) && <span className={`hud-settings__status${importError ? " hud-settings__status--error" : ""}`}>{importError || importNotice}</span>}
       </div>
-      {(importNotice || importError) && <p className={`hud-settings__status${importError ? " hud-settings__status--error" : ""}`}>{importError || importNotice}{importNotice === "HUD imported" && " · Last.fm credentials must be entered again if used."}</p>}
-      <label className="hud-settings__master">
-        <span>HUD enabled</span>
-        <input type="checkbox" checked={hud.enabled} onChange={(event) => setHud({ ...hud, enabled: event.target.checked })} />
-      </label>
-      <label className="hud-settings__master hud-settings__master--secondary">
-        <span>Default scoreboard</span>
-        <input type="checkbox" checked={hud.showDefaultScoreboard} onChange={(event) => setHud({ ...hud, showDefaultScoreboard: event.target.checked })} />
-      </label>
-      <label className="hud-settings__master hud-settings__master--secondary"><span>Magnetic snapping</span><input type="checkbox" checked={hud.snapping !== false} onChange={(event) => setHud({ ...hud, snapping: event.target.checked })} /></label>
-      <div className="hud-settings__scroll">
-        <h2 className="hud-settings__list-title">HUD elements</h2>
-        {HUD_CATEGORIES.map((category) => <section key={category} className="hud-settings__category"><h3>{category}</h3>{Object.entries(HUD_WIDGET_DEFINITIONS).filter(([, definition]) => definition.category === category).map(([widgetId, definition]) => (
-          <label key={widgetId} className="hud-settings__widget"><span><strong>{definition.label}</strong><small>{definition.description}</small></span><input type="checkbox" checked={hud.widgets[widgetId]?.visible ?? false} onChange={(event) => setWidget(widgetId, { visible: event.target.checked })} /></label>
-        ))}</section>)}
-        <section className="hud-settings__category"><h3>System metrics</h3>{Object.entries(systemLabels).map(([metric, [label, description]]) => <label key={metric} className="hud-settings__widget"><span><strong>{label}</strong><small>{description}</small></span><input type="checkbox" checked={hud.systemMetrics?.[metric] ?? false} onChange={(event) => setHud({ ...hud, systemMetrics: { ...hud.systemMetrics, [metric]: event.target.checked } })} /></label>)}</section>
-      </div>
-      <p className="hud-settings__hint">
-        {!onOpenEditor && "Join a room to open the visual layout editor. "}
-        Weather only requests Open-Meteo while visible. Music HUD uses Last.fm as a bridge for Spotify, YouTube Music, and other scrobbling-compatible players; configure it in the layout editor.
-      </p>
     </div>
   );
 }

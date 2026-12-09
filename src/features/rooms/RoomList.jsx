@@ -6,6 +6,7 @@ import SettingsPopup from "../../components/SettingsPopup.jsx";
 import Popup from "../../components/Popup.jsx";
 import InputDialog from "../../components/InputDialog.jsx";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
+import { useHudProfiles } from "../game/hud/hudProfiles.js";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
 import HudOverlay from "../game/hud/HudOverlay.jsx";
 
@@ -37,6 +38,7 @@ const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
 
 function RoomList() {
   const { player, setPlayerField, activeAccount, switchAccount } = usePlayerData();
+  const hudProfiles = useHudProfiles(player, setPlayerField);
   const [rooms, setRooms] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const containerRef = useRef(null);
@@ -302,6 +304,7 @@ function RoomList() {
         <div className="hud-standalone-editor__field" aria-hidden="true" />
         <div className="hud-standalone-editor__note">Preview data · changes are saved to the active profile</div>
         <HudOverlay
+          profiles={hudProfiles}
           hud={player.hud}
           onHudChange={(hud) => setPlayerField("hud", hud)}
           editMode

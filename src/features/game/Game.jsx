@@ -7,6 +7,7 @@ import typing from '../../assets/images/typing.png';
 import { loadImage } from "../../utils/loadImage.js";
 import setGameInputs from "./gameInput.js";
 import { usePlayerData } from '../../hooks/usePlayerData.jsx';
+import { useHudProfiles } from "./hud/hudProfiles.js";
 import LeaveRoomPopup from "./components/popups/LeaveRoomPopup.jsx";
 import RoomLinkPopup from "./components/popups/RoomLinkPopup.jsx";
 import StadiumPickPopup from "./components/popups/StadiumPickPopup.jsx";
@@ -57,6 +58,7 @@ function Sound(volume) {
 export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const API = useMemo(()=>(usingCustomAPI || window.API), [usingCustomAPI]);
   const { player, setPlayerField } = usePlayerData();
+  const hudProfiles = useHudProfiles(player, setPlayerField);
   const [roomName, setRoomName] = useState(null);
   const [stadiumName, setStadiumName] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -668,7 +670,8 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
       let onTarget = false;
       if (ball?.speed && kicker?.team?.id) {
         const projected = { x: ball.pos.x + ball.speed.x * 240, y: ball.pos.y + ball.speed.y * 240 };
-        const targetGoal = room.gameState?.stadium?.goals?.find((goal) => goal.team?.id === kicker.team.id);
+        // A goal object belongs to the team that defends it, so a shot aims at the other team's goal.
+        const targetGoal = room.gameState?.stadium?.goals?.find((goal) => goal.team?.id && goal.team.id !== kicker.team.id);
         try { onTarget = Boolean(targetGoal?.check?.(ball.pos, projected)); } catch { onTarget = false; }
       }
       setMatchStats((current) => ({
@@ -679,6 +682,13 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           [kicker?.team?.id === 1 ? "red" : "blue"]: current.shots[kicker?.team?.id === 1 ? "red" : "blue"] + 1,
         } : current.shots,
       }));
+    };
+    // Dribbled goals have no kick, so the last player who touched the ball (disc 0) counts too.
+    room.onAfterCollisionDiscVsDisc = (discId1, discPlayerId1, discId2, discPlayerId2) => {
+      const playerId = discId1 === 0 ? discPlayerId2 : discId2 === 0 ? discPlayerId1 : null;
+      if (playerId == null || lastKickerRef.current?.id === playerId) return;
+      const toucher = room.getPlayer(playerId);
+      lastKickerRef.current = { id: playerId, name: toucher?.name || `Player ${playerId}`, teamId: toucher?.team?.id };
     };
     room.onAfterScoreLimitChange = (value, byId) => {
       setScoreLimit(value);
@@ -744,6 +754,10 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     roomRef.current?.setTimeLimit(value);
   }, [roomRef]);
 
+  // Stable callbacks so the memoized HUD overlay does not re-render on every Game render.
+  const handleHudChange = useCallback((hud) => setPlayerField("hud", hud), [setPlayerField]);
+  const closeHudEditor = useCallback(() => setHudEditing(false), []);
+
   const rafRef = useRef(null);
 
   useEffect(() => {
@@ -777,13 +791,18 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
           <div className="bar-container" style={{pointerEvents:'none', visibility: player.hud.showDefaultScoreboard ? 'visible' : 'hidden'}}>
             <GameStateGUI roomRef={roomRef} />
           </div>
+          {/* Keeps Chromium producing frames uncapped. It must stay visible even when the default
+              scoreboard is hidden: an animation on a hidden element no longer drives frames, which
+              capped the game at ~80 FPS with 36 ms hitches whenever "show default scoreboard" was off. */}
+          <div className="fps-limit-fix" aria-hidden="true" />
           <GameCanvas canvasRef={canvasRef} />
         </div>
         <HudOverlay
+          profiles={hudProfiles}
           hud={player.hud}
-          onHudChange={(hud) => setPlayerField("hud", hud)}
+          onHudChange={handleHudChange}
           editMode={hudEditing}
-          onCloseEditor={() => setHudEditing(false)}
+          onCloseEditor={closeHudEditor}
           roomRef={roomRef}
           roomName={roomName}
           latency={latency}

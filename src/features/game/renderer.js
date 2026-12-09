@@ -1732,14 +1732,14 @@ export default function(API, params){
       updateText(spf);
       renderText();
     }
-    if (thisRenderer.showFPS && fpsText) {
-      fpsFrameCount++;
-      if (time - fpsLastSecond >= 1000) {
-        fpsDisplay = fpsFrameCount;
-        fpsFrameCount = 0;
-        fpsLastSecond = time;
-        fpsText.text = "FPS: " + fpsDisplay;
-      }
+    // Counted every frame (not only when the on-canvas counter is shown) so the HUD gets a
+    // stable frames-per-second value instead of the instantaneous 1/frame-time.
+    fpsFrameCount++;
+    if (time - fpsLastSecond >= 1000) {
+      fpsDisplay = fpsLastSecond ? Math.round(fpsFrameCount * 1000 / (time - fpsLastSecond)) : fpsFrameCount;
+      fpsFrameCount = 0;
+      fpsLastSecond = time;
+      if (thisRenderer.showFPS && fpsText) fpsText.text = "FPS: " + fpsDisplay;
     }
     if (thisRenderer.room._lastInputTime) {
       const currentInputTime = thisRenderer.room._lastInputTime;
@@ -1748,12 +1748,12 @@ export default function(API, params){
         inputLagRollingSum += lag;
         inputLagRollingCount++;
         lastProcessedInputTime = currentInputTime;
+        // Show the running average from the first input instead of waiting for 10 of them.
+        inputLagDisplay = inputLagRollingSum / inputLagRollingCount;
       }
       
       if (inputLagRollingCount >= 10) {
-        const avgLag = inputLagRollingSum / inputLagRollingCount;
-        inputLagDisplay = avgLag;
-        if (inputLagText) inputLagText.text = "Input Lag: " + avgLag.toFixed(2) + "ms";
+        if (inputLagText) inputLagText.text = "Input Lag: " + inputLagDisplay.toFixed(2) + "ms";
         inputLagRollingSum = 0;
         inputLagRollingCount = 0;
       }
@@ -1896,7 +1896,7 @@ export default function(API, params){
   };
 
   this.fps = function(){
-    return 1/spf;
+    return fpsDisplay || (spf ? 1/spf : null);
   };
 
   this.inputLag = function(){

@@ -1,11 +1,30 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SensitiveInput from "../../../components/SensitiveInput.jsx";
-import { cloneDefaultHud, HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
+import { HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
+import { useHudValue } from "./hudStore.js";
 import useHudTelemetry from "./useHudTelemetry.js";
-import useMusicNowPlaying from "./useMusicNowPlaying.js";
+import useMusicNowPlaying, { isLocalMusicProvider, musicProvider } from "./useMusicNowPlaying.js";
+import HudElementPicker from "./HudElementPicker.jsx";
+import HudProfileBar from "./HudProfileBar.jsx";
+import { hudFromSnapshot } from "./hudProfiles.js";
+import { connectSpotify, SPOTIFY_REDIRECT_URI } from "./spotify.js";
+
+/*
+ * Performance notes
+ * -----------------
+ * The HUD sits on top of the game canvas, so every React commit here competes with the render
+ * loop for the main thread. To keep it cheap:
+ *  - live values come from an external store (useHudTelemetry) and each widget subscribes only to
+ *    the keys it shows; nothing re-renders the whole overlay on a telemetry tick;
+ *  - keystrokes toggle CSS classes on the key elements directly (no React state, auto-repeat ignored);
+ *  - widget frames are memoized and only re-render when their own config changes;
+ *  - group backgrounds are measured only for grouped widgets and only committed when they move;
+ *  - drag previews are throttled to one update per animation frame.
+ */
 
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 const SNAP_POINTS = [0, 25, 50, 75, 96];
+const WIDGET_IDS = Object.keys(HUD_WIDGET_DEFINITIONS);
 
 const weatherIcons = { 0: "☀", 1: "🌤", 2: "⛅", 3: "☁", 45: "🌫", 48: "🌫", 51: "🌦", 53: "🌦", 55: "🌧", 61: "🌧", 63: "🌧", 65: "🌧", 71: "🌨", 73: "🌨", 75: "❄", 80: "🌦", 81: "🌧", 82: "⛈", 95: "⛈", 96: "⛈", 99: "⛈" };
 
@@ -23,21 +42,156 @@ function formatKey(code, fallback) {
   return ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Space: "SPACE" })[code] || (code.startsWith("Mouse") ? `M${Number(code.slice(5)) + 1}` : code.replace("Left", "").replace("Right", "").toUpperCase());
 }
 
-function usePressedInputs(keys, enabled) {
-  const [pressed, setPressed] = useState(() => new Set());
+const fixed = (value, digits = 0) => Number.isFinite(value) ? value.toFixed(digits) : "N/D";
+
+function formatMatchTime(seconds) {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+function Metric({ label, value, suffix = "" }) { return <span><small>{label}</small><strong>{value == null ? "N/D" : `${value}${suffix}`}</strong></span>; }
+
+/* ------------------------------------------------------------------ widgets */
+
+const KEY_ACTIONS = ["up", "left", "down", "right", "kick"];
+
+const KeystrokesWidget = memo(function KeystrokesWidget({ keys, options = {} }) {
+  const keyRefs = useRef({});
+  const layout = options.layout || "classic";
+  const showKick = options.showKick !== false;
+  const configuredKickKeys = keys?.kick || [];
+  const displayedKickKey = configuredKickKeys.includes(options.kickKey) ? options.kickKey : configuredKickKeys[0];
+
   useEffect(() => {
-    if (!enabled) return undefined;
-    const change = (code, active) => setPressed((current) => { const next = new Set(current); active ? next.add(code) : next.delete(code); return next; });
-    const down = (event) => change(event.code, true);
+    // code -> actions it triggers; pressed codes per action. DOM classes are toggled directly so
+    // a key press never goes through React.
+    const actionsByCode = new Map();
+    KEY_ACTIONS.forEach((action) => (keys?.[action] || []).forEach((code) => {
+      if (!actionsByCode.has(code)) actionsByCode.set(code, []);
+      actionsByCode.get(code).push(action);
+    }));
+    const pressed = Object.fromEntries(KEY_ACTIONS.map((action) => [action, new Set()]));
+    const render = (action) => keyRefs.current[action]?.classList.toggle("active", pressed[action].size > 0);
+    const change = (code, active) => {
+      const actions = actionsByCode.get(code);
+      if (!actions) return;
+      actions.forEach((action) => {
+        const set = pressed[action];
+        const had = set.has(code);
+        if (active === had) return;
+        if (active) set.add(code); else set.delete(code);
+        render(action);
+      });
+    };
+    const down = (event) => { if (!event.repeat) change(event.code, true); };
     const up = (event) => change(event.code, false);
     const mouseDown = (event) => change(`Mouse${event.button}`, true);
     const mouseUp = (event) => change(`Mouse${event.button}`, false);
-    const reset = () => setPressed(new Set());
+    const reset = () => KEY_ACTIONS.forEach((action) => { pressed[action].clear(); render(action); });
+    reset();
     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
     window.addEventListener("mousedown", mouseDown); window.addEventListener("mouseup", mouseUp); window.addEventListener("blur", reset);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("mousedown", mouseDown); window.removeEventListener("mouseup", mouseUp); window.removeEventListener("blur", reset); };
-  }, [enabled]);
-  return useMemo(() => Object.fromEntries(Object.entries(keys || {}).map(([action, codes]) => [action, codes.some((code) => pressed.has(code))])), [keys, pressed]);
+  }, [keys, layout, showKick]);
+
+  const key = (action, fallback, wide = false, displayedCode) => <span ref={(element) => { keyRefs.current[action] = element; }} className={`hud-key${wide ? " hud-key--wide" : ""}`}>{formatKey(displayedCode || keys?.[action]?.[0], fallback)}</span>;
+  const style = { "--hud-key-size": `${options.keySize || 25}px`, "--hud-key-active": options.pressedColor || "#8ed2ab" };
+  if (layout === "horizontal") return <div className="hud-keystrokes hud-keystrokes--horizontal" style={style}>{key("up", "W")}{key("left", "A")}{key("down", "S")}{key("right", "D")}{showKick && key("kick", "X", true, displayedKickKey)}</div>;
+  return <div className="hud-keystrokes" style={style}><div>{key("up", "W")}</div><div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div>{showKick && <div>{key("kick", "X", true, displayedKickKey)}</div>}</div>;
+});
+
+const TeamShirtCanvas = memo(function TeamShirtCanvas({ palette, team }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!context) return;
+    const colors = palette?.colors?.length ? palette.colors : [team === "red" ? "#E56E56" : "#5689E5"];
+    context.clearRect(0, 0, 36, 36);
+    context.save();
+    context.beginPath(); context.arc(18, 18, 15, 0, Math.PI * 2); context.clip();
+    context.translate(18, 18); context.rotate((Math.PI * (palette?.angle || 0)) / 128); context.translate(-18, -18);
+    const stripeWidth = 48 / colors.length;
+    colors.forEach((color, index) => { context.fillStyle = color; context.fillRect(-6 + stripeWidth * index, -6, stripeWidth + 1, 48); });
+    context.restore();
+    context.beginPath(); context.arc(18, 18, 15, 0, Math.PI * 2); context.strokeStyle = "rgba(255,255,255,.7)"; context.lineWidth = 1.5; context.stroke();
+    context.fillStyle = palette?.text || "#FFFFFF"; context.font = "800 10px Open Sans, sans-serif"; context.textAlign = "center"; context.textBaseline = "middle"; context.fillText(team === "red" ? "R" : "B", 18, 18);
+  }, [palette, team]);
+  return <canvas ref={canvasRef} className="hud-shirt-canvas" width="36" height="36" aria-label={`${team} shirt preview`} />;
+});
+
+function TeamColorsWidget({ store }) {
+  const teamColors = useHudValue(store, "teamColors");
+  return <div className="hud-team-colors">{["red", "blue"].map((team) => <div key={team} className="hud-team-palette"><TeamShirtCanvas team={team} palette={teamColors[team]} /><span><strong>{team.toUpperCase()}</strong><small>{teamColors[team].colors.join(" / ")}</small></span></div>)}</div>;
+}
+
+function NickWidget({ store }) {
+  const name = useHudValue(store, "playerName");
+  return <><span className="hud-widget__label">NICK</span><strong>{name || "--"}</strong></>;
+}
+
+function AvatarWidget({ store }) {
+  const avatar = useHudValue(store, "playerAvatar");
+  return <><span className="hud-avatar">{avatar || "?"}</span><strong>Avatar</strong></>;
+}
+
+function MapWidget({ store }) {
+  const map = useHudValue(store, "map");
+  return <><span className="hud-widget__label">MAP</span><strong>{map}</strong></>;
+}
+
+function LatencyWidget({ store }) {
+  const transportPing = useHudValue(store, "transportPing");
+  const latency = useHudValue(store, "latency");
+  const playerPing = useHudValue(store, "playerPing");
+  const hostPing = useHudValue(store, "hostPing");
+  return <><Metric label="TRANSPORT" value={fixed(transportPing)} suffix=" ms" /><Metric label="PLAYER" value={latency ?? playerPing} suffix=" ms" /><Metric label="HOST" value={hostPing} suffix=" ms" /></>;
+}
+
+function NetworkWidget({ store }) {
+  const packetLoss = useHudValue(store, "packetLoss");
+  const choke = useHudValue(store, "choke");
+  const jitter = useHudValue(store, "jitter");
+  return <><Metric label="LOSS" value={fixed(packetLoss, 1)} suffix="%" /><Metric label="CHOKE" value={fixed(choke, 1)} suffix="%" /><Metric label="JITTER" value={fixed(jitter, 1)} suffix=" ms" /></>;
+}
+
+function FpsWidget({ store }) { return <Metric label="FPS" value={useHudValue(store, "fps")} />; }
+function InputLagWidget({ store }) { return <Metric label="INPUT" value={fixed(useHudValue(store, "inputLag"), 1)} suffix=" ms" />; }
+function RenderWidget({ store }) { return <Metric label="RENDER" value={fixed(useHudValue(store, "renderTime"), 2)} suffix=" ms" />; }
+
+const SYSTEM_LABELS = { cpu: "CPU", gpu: "GPU", memory: "RAM", processMemory: "APP", vram: "VRAM", temperature: "TEMP", battery: "BAT" };
+const SYSTEM_SUFFIX = { cpu: "%", gpu: "%", memory: "%", processMemory: " MB", vram: " MB", temperature: "°C", battery: "%" };
+
+function SystemMetric({ store, id, showUnavailable }) {
+  const value = useHudValue(store, id);
+  if (!showUnavailable && value == null) return null;
+  return <Metric label={SYSTEM_LABELS[id]} value={value == null ? null : Math.round(value)} suffix={SYSTEM_SUFFIX[id]} />;
+}
+
+function SystemWidget({ store, enabled, options = {} }) {
+  const metrics = Object.keys(SYSTEM_LABELS).filter((id) => enabled?.[id]);
+  return <div className={`hud-system${options.layout === "grid" ? " hud-system--grid" : ""}`}>{options.showTitle !== false && <strong className="hud-system__title">SYSTEM</strong>}{metrics.map((id) => <SystemMetric key={id} store={store} id={id} showUnavailable={options.showUnavailable !== false} />)}</div>;
+}
+
+function MatchWidget({ store }) {
+  const red = useHudValue(store, "matchRed");
+  const blue = useHudValue(store, "matchBlue");
+  const time = useHudValue(store, "matchTime");
+  return <><strong className="hud-match-red">{red}</strong><span>—</span><strong className="hud-match-blue">{blue}</strong><span>{formatMatchTime(time)}</span></>;
+}
+
+function PossessionWidget({ store }) {
+  const red = useHudValue(store, "possessionRed");
+  const blue = useHudValue(store, "possessionBlue");
+  return <><Metric label="RED POS" value={red} suffix="%" /><Metric label="BLUE POS" value={blue} suffix="%" /></>;
+}
+
+function ClockWidget() {
+  const format = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const [time, setTime] = useState(format);
+  // Same string => React bails out, so this only commits once per minute.
+  useEffect(() => { const interval = setInterval(() => setTime(format()), 1000); return () => clearInterval(interval); }, []);
+  return <><span className="hud-widget__icon">◷</span><strong>{time}</strong></>;
 }
 
 function useWeather(geo, enabled) {
@@ -61,47 +215,84 @@ function useWeather(geo, enabled) {
   return weather;
 }
 
-function KeystrokesWidget({ keys, active, options = {} }) {
-  const layout = options.layout || "classic";
-  const showKick = options.showKick !== false;
-  const configuredKickKeys = keys?.kick || [];
-  const displayedKickKey = configuredKickKeys.includes(options.kickKey) ? options.kickKey : configuredKickKeys[0];
-  const key = (action, fallback, wide = false, displayedCode) => <span className={`hud-key ${active[action] ? "active" : ""}${wide ? " hud-key--wide" : ""}`}>{formatKey(displayedCode || keys?.[action]?.[0], fallback)}</span>;
-  const style = { "--hud-key-size": `${options.keySize || 25}px`, "--hud-key-active": options.pressedColor || "#8ed2ab" };
-  if (layout === "horizontal") return <div className="hud-keystrokes hud-keystrokes--horizontal" style={style}>{key("up", "W")}{key("left", "A")}{key("down", "S")}{key("right", "D")}{showKick && key("kick", "X", true, displayedKickKey)}</div>;
-  return <div className="hud-keystrokes" style={style}><div>{key("up", "W")}</div><div>{key("left", "A")}{key("down", "S")}{key("right", "D")}</div>{showKick && <div>{key("kick", "X", true, displayedKickKey)}</div>}</div>;
+function WeatherWidget({ geo }) {
+  const weather = useWeather(geo, true);
+  return weather?.temperature_2m != null
+    ? <><span>{weatherIcons[weather.weather_code] || "🌡"}</span><strong>{Math.round(weather.temperature_2m)}°C</strong></>
+    : <><span>🌡</span><strong>{weather?.error || "Loading"}</strong></>;
 }
 
-function TeamShirtCanvas({ palette, team }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!context) return;
-    const colors = palette?.colors?.length ? palette.colors : [team === "red" ? "#E56E56" : "#5689E5"];
-    context.clearRect(0, 0, 36, 36);
-    context.save();
-    context.beginPath(); context.arc(18, 18, 15, 0, Math.PI * 2); context.clip();
-    context.translate(18, 18); context.rotate((Math.PI * (palette?.angle || 0)) / 128); context.translate(-18, -18);
-    const stripeWidth = 48 / colors.length;
-    colors.forEach((color, index) => { context.fillStyle = color; context.fillRect(-6 + stripeWidth * index, -6, stripeWidth + 1, 48); });
-    context.restore();
-    context.beginPath(); context.arc(18, 18, 15, 0, Math.PI * 2); context.strokeStyle = "rgba(255,255,255,.7)"; context.lineWidth = 1.5; context.stroke();
-    context.fillStyle = palette?.text || "#FFFFFF"; context.font = "800 10px Open Sans, sans-serif"; context.textAlign = "center"; context.textBaseline = "middle"; context.fillText(team === "red" ? "R" : "B", 18, 18);
-  }, [palette, team]);
-  return <canvas ref={canvasRef} className="hud-shirt-canvas" width="36" height="36" aria-label={`${team} shirt preview`} />;
+function MusicWidget({ options = {}, onOptionsChange }) {
+  const music = useMusicNowPlaying(options, true, onOptionsChange);
+  const track = music.track;
+  const showTrack = track && (track.nowPlaying || track.paused || options.showLastPlayed !== false);
+  if (!showTrack) return <div className="hud-music hud-music--empty"><span className="hud-music__note">♫</span><span><small>MUSIC</small><strong>{music.message}</strong></span></div>;
+  return <div className="hud-music">
+    {options.showArtwork !== false && (track.artwork ? <img className="hud-music__artwork" src={track.artwork} alt="" /> : <span className="hud-music__artwork hud-music__artwork--placeholder">♫</span>)}
+    <span className="hud-music__copy">
+      <small>{track.nowPlaying ? "NOW PLAYING" : track.paused ? "PAUSED" : "LAST PLAYED"}</small>
+      <strong title={track.title}>{track.title}</strong>
+      <span title={track.artist}>{track.artist}</span>
+      {options.showAlbum !== false && track.album && <em title={track.album}>{track.album}</em>}
+    </span>
+  </div>;
 }
 
-function TeamColorsWidget({ teamColors }) {
-  return <div className="hud-team-colors">{["red", "blue"].map((team) => <div key={team} className="hud-team-palette"><TeamShirtCanvas team={team} palette={teamColors[team]} /><span><strong>{team.toUpperCase()}</strong><small>{teamColors[team].colors.join(" / ")}</small></span></div>)}</div>;
+function renderWidgetContent(id, widget, context) {
+  const { store, stats } = context;
+  switch (id) {
+    case "keystrokes": return <KeystrokesWidget keys={context.keys} options={widget.options} />;
+    case "nick": return <NickWidget store={store} />;
+    case "avatar": return <AvatarWidget store={store} />;
+    case "room": return <><span className="hud-widget__label">ROOM</span><strong>{context.roomName || "--"}</strong></>;
+    case "map": return <MapWidget store={store} />;
+    case "teamColors": return <TeamColorsWidget store={store} />;
+    case "latency": return <LatencyWidget store={store} />;
+    case "network": return <NetworkWidget store={store} />;
+    case "extrapolation": return <Metric label="EXTRAP" value={context.extrapolation ?? 0} suffix=" ms" />;
+    case "handicap": return <Metric label="HANDICAP" value={context.handicap ?? 0} suffix=" ms" />;
+    case "fps": return <FpsWidget store={store} />;
+    case "inputLag": return <InputLagWidget store={store} />;
+    case "render": return <RenderWidget store={store} />;
+    case "system": return <SystemWidget store={store} enabled={context.systemMetrics} options={widget.options} />;
+    case "match": return <MatchWidget store={store} />;
+    case "possession": return <PossessionWidget store={store} />;
+    case "shots": return <><Metric label="RED SHOTS" value={stats.shots.red} /><Metric label="BLUE SHOTS" value={stats.shots.blue} /></>;
+    case "streak": return <><span className="hud-widget__label">STREAK</span><strong className={stats.streak.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{stats.streak.count ? `${stats.streak.teamId === 1 ? "RED" : "BLUE"} ×${stats.streak.count}` : "--"}</strong></>;
+    case "goalFeed": return <div className="hud-goal-feed"><strong>GOALS</strong>{stats.goals.length ? stats.goals.slice(-4).reverse().map((goal) => <span key={goal.id} className={goal.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{goal.name}{goal.ownGoal ? " (OG)" : ""}</span>) : <span>--</span>}</div>;
+    case "ballSpeed": return <Metric label="BALL SPEED" value={Math.round(stats.ballSpeed || 0)} suffix=" px/s" />;
+    case "clock": return <ClockWidget />;
+    case "weather": return <WeatherWidget geo={context.geo} />;
+    case "music": return <MusicWidget options={widget.options} onOptionsChange={context.updateMusicOptions} />;
+    default: return null;
+  }
 }
 
-function formatMatchTime(seconds) {
-  const safe = Math.max(0, Math.floor(seconds || 0));
-  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
-}
+// Which context fields each widget reads; a frame only re-renders when one of those changes.
+const CONTEXT_DEPENDENCIES = {
+  keystrokes: ["keys"], room: ["roomName"], extrapolation: ["extrapolation"], handicap: ["handicap"],
+  system: ["systemMetrics"], shots: ["stats"], streak: ["stats"], goalFeed: ["stats"], ballSpeed: ["stats"], weather: ["geo"], music: ["updateMusicOptions"],
+};
 
-function Metric({ label, value, suffix = "" }) { return <span><small>{label}</small><strong>{value == null ? "N/D" : `${value}${suffix}`}</strong></span>; }
+const HudWidgetFrame = memo(function HudWidgetFrame({ id, widget, selected, grouped, editMode, context, onStartAction, registerElement }) {
+  const definition = HUD_WIDGET_DEFINITIONS[id];
+  const backgroundEnabled = widget.backgroundEnabled !== false;
+  const setRef = useCallback((element) => registerElement(id, element), [id, registerElement]);
+  return <div ref={setRef} tabIndex={editMode ? 0 : undefined} aria-label={editMode ? `${definition.label} HUD widget` : undefined} data-hud-widget={id} title={editMode ? definition.description : undefined}
+    className={`hud-widget hud-widget--${id}${selected ? " selected" : ""}${grouped ? " hud-widget--grouped" : ""}${backgroundEnabled ? "" : " hud-widget--no-background"}`}
+    onPointerDown={editMode ? (event) => onStartAction(event, id) : undefined}
+    style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: grouped || !backgroundEnabled ? "transparent" : colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}>
+    <div className="hud-widget__content" style={{ opacity: widget.contentOpacity ?? 1 }}>{renderWidgetContent(id, widget, context)}</div>
+    {selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => onStartAction(event, id, "resize")} />}
+  </div>;
+}, (previous, next) => {
+  if (previous.id !== next.id || previous.widget !== next.widget || previous.selected !== next.selected || previous.grouped !== next.grouped
+    || previous.editMode !== next.editMode || previous.onStartAction !== next.onStartAction || previous.registerElement !== next.registerElement) return false;
+  if (previous.context.store !== next.context.store) return false;
+  return (CONTEXT_DEPENDENCIES[next.id] || []).every((key) => previous.context[key] === next.context[key]);
+});
+
+/* ------------------------------------------------------------------- editor */
 
 function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
   const update = (event) => onChange(Math.min(max, Math.max(min, Number(event.target.value))));
@@ -112,55 +303,121 @@ function OptionToggle({ label, checked, onChange }) {
   return <label className="hud-editor-option"><span>{label}</span><button type="button" className={checked ? "active" : ""} aria-pressed={checked} onClick={() => onChange(!checked)}>{checked ? "ON" : "OFF"}</button></label>;
 }
 
-function MusicWidget({ music, options = {} }) {
-  const track = music.track;
-  const showTrack = track && (track.nowPlaying || options.showLastPlayed !== false);
-  if (!showTrack) return <div className="hud-music hud-music--empty"><span className="hud-music__note">♫</span><span><small>MUSIC</small><strong>{music.message}</strong></span></div>;
-  return <div className="hud-music">
-    {options.showArtwork !== false && (track.artwork ? <img className="hud-music__artwork" src={track.artwork} alt="" /> : <span className="hud-music__artwork hud-music__artwork--placeholder">♫</span>)}
-    <span className="hud-music__copy">
-      <small>{track.nowPlaying ? "NOW PLAYING" : "LAST PLAYED"}</small>
-      <strong title={track.title}>{track.title}</strong>
-      <span title={track.artist}>{track.artist}</span>
-      {options.showAlbum !== false && track.album && <em title={track.album}>{track.album}</em>}
-    </span>
-  </div>;
+const MUSIC_PROVIDER_OPTIONS = [
+  ["local", "This PC (free)"],
+  ["youtube", "YouTube Music (free)"],
+  ["listenbrainz", "ListenBrainz (free)"],
+  ["librefm", "Libre.fm (free)"],
+  ["spotify", "Spotify (Premium)"],
+  ["lastfm", "Last.fm"],
+];
+
+const SCROBBLER_HELP = "Send your plays from YouTube Music, Spotify Free or any browser player with the Web Scrobbler extension (web-scrobbler.com)";
+
+function MusicConnection({ options, onChange, onMusicOptionsChange }) {
+  const provider = musicProvider(options);
+  const local = isLocalMusicProvider(provider);
+  const userField = (key, placeholder) => <label><span>Username</span><input value={options[key] || ""} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(event) => onChange({ [key]: event.target.value })} /></label>;
+  return <>
+    <label><span>Provider</span><select value={provider} onChange={(event) => onChange({ provider: event.target.value })}>{MUSIC_PROVIDER_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    {provider === "spotify" && <SpotifyConnection options={options} onOptionsChange={onMusicOptionsChange} />}
+    {provider === "listenbrainz" && userField("listenBrainzUsername", "ListenBrainz username")}
+    {provider === "librefm" && userField("libreFmUsername", "Libre.fm username")}
+    {provider === "lastfm" && <>
+      <label><span>Username</span><SensitiveInput value={options.lastFmUsername || ""} placeholder="Last.fm username" autoComplete="off" onChange={(event) => onChange({ lastFmUsername: event.target.value })} /></label>
+      <label><span>API key</span><SensitiveInput value={options.lastFmApiKey || ""} placeholder="Last.fm API key" autoComplete="off" onChange={(event) => onChange({ lastFmApiKey: event.target.value })} /></label>
+    </>}
+    {!local && <RangeNumber label="Refresh" value={options.refreshSeconds || 15} min={10} max={120} step={5} suffix="s" onChange={(refreshSeconds) => onChange({ refreshSeconds })} />}
+    <OptionToggle label="Album artwork" checked={options.showArtwork !== false} onChange={(showArtwork) => onChange({ showArtwork })} />
+    <OptionToggle label="Album name" checked={options.showAlbum !== false} onChange={(showAlbum) => onChange({ showAlbum })} />
+    {!local && <OptionToggle label="Last played" checked={options.showLastPlayed !== false} onChange={(showLastPlayed) => onChange({ showLastPlayed })} />}
+    {provider === "local" && <p>Shows what is playing on this PC: the Spotify app (free accounts work), YouTube in a browser and other players that appear in the Windows volume flyout. No account or key needed.</p>}
+    {provider === "youtube" && <p>Shows YouTube Music playing on this PC, in the YouTube Music desktop app or in your browser (music.youtube.com). Google has no public API for what you are listening to, so this reads the Windows media controls. No account needed.</p>}
+    {provider === "listenbrainz" && <>
+      <p>Free and open. {SCROBBLER_HELP}, connected to ListenBrainz, then enter your username here. Your listens must be public.</p>
+      <a href="https://listenbrainz.org/login/" target="_blank" rel="noreferrer">Create a ListenBrainz account</a>
+    </>}
+    {provider === "librefm" && <>
+      <p>Free Last.fm alternative, no API key needed. {SCROBBLER_HELP}, connected to Libre.fm, then enter your username here.</p>
+      <a href="https://libre.fm/register.php" target="_blank" rel="noreferrer">Create a Libre.fm account</a>
+    </>}
+    {provider === "spotify" && <p>Spotify only allows its Web API for accounts with Premium. Without Premium, use "This PC".</p>}
+    {provider === "lastfm" && <>
+      <p>Connect YouTube Music or another player to Last.fm, then enter your Last.fm username and API key here. Last.fm may require a Pro subscription for API access.</p>
+      <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">Create a Last.fm API key</a>
+    </>}
+  </>;
 }
 
-function HudElementList({ hud, onToggle }) {
-  const activeCount = Object.values(hud.widgets).filter((widget) => widget.visible).length;
-  return <details className="hud-editor-elements" open>
-    <summary>Elements <span>{activeCount}/{Object.keys(HUD_WIDGET_DEFINITIONS).length} active</span></summary>
-    <div className="hud-editor-elements__list">{Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => {
-      const active = hud.widgets[id]?.visible ?? false;
-      return <button key={id} type="button" className={`hud-editor-element${active ? " active" : ""}`} data-hud-toggle={id} aria-pressed={active} onClick={() => onToggle(id, !active)}><span className="hud-editor-element__copy"><strong>{definition.label}</strong><small>{definition.description}</small></span><span className="hud-editor-element__state" aria-hidden="true">{active ? "ON" : "OFF"}</span></button>;
-    })}</div>
-  </details>;
+function SpotifyConnection({ options = {}, onOptionsChange }) {
+  const [status, setStatus] = useState({ busy: false, message: "" });
+  const connected = Boolean(options.spotifyRefreshToken);
+  const connect = async () => {
+    setStatus({ busy: true, message: "Waiting for Spotify in your browser…" });
+    try {
+      const tokens = await connectSpotify(options.spotifyClientId);
+      onOptionsChange({ spotifyRefreshToken: tokens.refreshToken });
+      setStatus({ busy: false, message: "Connected" });
+    } catch (error) {
+      if (error?.detail) console.warn("[Music HUD] Spotify sign-in:", error.detail);
+      setStatus({ busy: false, message: error?.message || "Spotify sign-in failed" });
+    }
+  };
+  const copyRedirect = () => navigator.clipboard?.writeText(SPOTIFY_REDIRECT_URI).then(() => setStatus((current) => ({ ...current, message: "Redirect URI copied" }))).catch(() => {});
+  return <>
+    <label><span>Client ID</span><SensitiveInput value={options.spotifyClientId || ""} placeholder="Spotify app Client ID" autoComplete="off" onChange={(event) => onOptionsChange({ spotifyClientId: event.target.value.trim(), spotifyRefreshToken: "" })} /></label>
+    <div className="hud-editor-spotify">
+      <span className={`hud-editor-spotify__state${connected ? " connected" : ""}`}>{connected ? "● Connected" : "○ Not connected"}</span>
+      <span>
+        <button type="button" disabled={status.busy || !options.spotifyClientId} onClick={connect}>{connected ? "Reconnect" : "Connect Spotify"}</button>
+        {connected && <button type="button" disabled={status.busy} onClick={() => { onOptionsChange({ spotifyRefreshToken: "" }); setStatus({ busy: false, message: "Disconnected" }); }}>Disconnect</button>}
+      </span>
+    </div>
+    {status.message && <p className="hud-editor-spotify__message">{status.message}</p>}
+    <p>Create an app at developer.spotify.com (Web API), add this Redirect URI, paste its Client ID and press Connect:</p>
+    <button type="button" className="hud-editor-spotify__redirect" title="Copy redirect URI" onClick={copyRedirect}>{SPOTIFY_REDIRECT_URI}</button>
+    <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Open Spotify developer dashboard</a>
+  </>;
 }
 
-function HudInspector({ hud, selectedIds, onChange, onToggle, onClose, keys }) {
+function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEdit, editRequest, onClose, keys, onMusicOptionsChange, profiles }) {
   const [minimized, setMinimized] = useState(false);
+  const [tab, setTab] = useState("elements");
+  // Picking an element on screen (or its ✎ in the list) jumps to its settings.
+  useEffect(() => { if (editRequest) setTab("edit"); }, [editRequest]);
   const primaryId = selectedIds[0];
   const widget = hud.widgets[primaryId];
   const kickKeys = [...new Set(keys?.kick?.length ? keys.kick : ["KeyX"])];
   const displayedKickKey = kickKeys.includes(widget?.options?.kickKey) ? widget.options.kickKey : kickKeys[0] || "KeyX";
   if (minimized) return <button className="hud-editor-panel--minimized" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMinimized(false)}>HUD editor ▣</button>;
+  const selectionLabel = selectedIds.length > 1 ? `${selectedIds.length} elements` : HUD_WIDGET_DEFINITIONS[primaryId]?.label || "Nothing selected";
   const change = (patch) => onChange(updateHudWidgets(hud, selectedIds, patch));
   const changeOptions = (patch) => change({ options: { ...widget.options, ...patch } });
   const changeSystemMetric = (id, enabled) => onChange({ ...hud, systemMetrics: { ...hud.systemMetrics, [id]: enabled } });
   const group = () => change({ groupId: `group-${Date.now()}` });
   const ungroup = () => change({ groupId: null });
   return <aside className="hud-editor-panel" onPointerDown={(event) => event.stopPropagation()}>
-    <div className="hud-editor-panel__title"><strong>{selectedIds.length > 1 ? `${selectedIds.length} elements` : HUD_WIDGET_DEFINITIONS[primaryId]?.label || "HUD editor"}</strong><span><button className="hud-editor-panel__minimize" title="Minimize editor" onClick={() => setMinimized(true)}>—</button><button onClick={onClose}>Done</button></span></div>
-    <HudElementList hud={hud} onToggle={onToggle} />
-    {widget && <>
+    <div className="hud-editor-panel__title"><strong>HUD editor</strong><span><button className="hud-editor-panel__minimize" title="Minimize editor" onClick={() => setMinimized(true)}>—</button><button onClick={onClose}>Done</button></span></div>
+    {profiles && <HudProfileBar profiles={profiles} variant="compact" />}
+    <div className="hud-editor-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === "elements"} className={tab === "elements" ? "active" : ""} onClick={() => setTab("elements")}>Elements<span>{Object.values(hud.widgets).filter((item) => item.visible).length}</span></button>
+      <button type="button" role="tab" aria-selected={tab === "edit"} className={tab === "edit" ? "active" : ""} onClick={() => setTab("edit")}>Edit<span className="hud-editor-tabs__selection">{selectionLabel}</span></button>
+    </div>
+    {tab === "elements" && <>
+      <HudElementPicker hud={hud} onToggle={onToggle} onToggleMany={onToggleMany} selectedIds={selectedIds} onEdit={onEdit} />
+      <p className="hud-editor-panel__hint">Click a tile to show or hide it. ✎ or clicking it on screen opens its settings.</p>
+    </>}
+    {tab === "edit" && !widget && <p className="hud-editor-panel__hint">Turn on an element in the Elements tab, then click it on screen to edit it.</p>}
+    {tab === "edit" && widget && <>
+    <h5 className="hud-editor-section">Position</h5>
     <RangeNumber label="X" value={Math.round(widget.x * 10) / 10} min={0} max={96} step={0.1} suffix="%" onChange={(x) => change({ x })} />
     <RangeNumber label="Y" value={Math.round(widget.y * 10) / 10} min={0} max={92} step={0.1} suffix="%" onChange={(y) => change({ y })} />
     <RangeNumber label="Size" value={Math.round((widget.scale || 1) * 100)} min={40} max={300} step={1} suffix="%" onChange={(value) => change({ scale: value / 100 })} />
+    <RangeNumber label="Layer" value={widget.zIndex ?? 10} min={1} max={100} step={1} onChange={(zIndex) => change({ zIndex })} />
+    <h5 className="hud-editor-section">Look</h5>
     <RangeNumber label="Content" value={Math.round((widget.contentOpacity ?? 1) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ contentOpacity: value / 100 })} />
     <label className="hud-editor-checkbox"><span>Background</span><input type="checkbox" checked={selectedIds.every((id) => hud.widgets[id]?.backgroundEnabled !== false)} onChange={(event) => change({ backgroundEnabled: event.target.checked })} /></label>
     <RangeNumber label="BG opacity" value={Math.round((widget.backgroundOpacity ?? widget.opacity ?? .82) * 100)} min={0} max={100} step={1} suffix="%" onChange={(value) => change({ backgroundOpacity: value / 100 })} />
-    <RangeNumber label="Layer" value={widget.zIndex ?? 10} min={1} max={100} step={1} onChange={(zIndex) => change({ zIndex })} />
     <label><span>Text color</span><input type="color" value={widget.textColor} onChange={(e) => change({ textColor: e.target.value })} /></label>
     <label><span>Background color</span><input type="color" value={widget.backgroundColor} onChange={(e) => change({ backgroundColor: e.target.value })} /></label>
     {selectedIds.length === 1 && primaryId === "keystrokes" && <fieldset className="hud-editor-advanced">
@@ -180,42 +437,63 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onClose, keys }) {
     </fieldset>}
     {selectedIds.length === 1 && primaryId === "music" && <fieldset className="hud-editor-advanced hud-editor-music">
       <legend>Music connection</legend>
-      <label><span>Provider</span><select value="lastfm" disabled><option value="lastfm">Last.fm</option></select></label>
-      <label><span>Username</span><SensitiveInput value={widget.options?.lastFmUsername || ""} placeholder="Last.fm username" autoComplete="off" onChange={(event) => changeOptions({ lastFmUsername: event.target.value })} /></label>
-      <label><span>API key</span><SensitiveInput value={widget.options?.lastFmApiKey || ""} placeholder="Last.fm API key" autoComplete="off" onChange={(event) => changeOptions({ lastFmApiKey: event.target.value })} /></label>
-      <RangeNumber label="Refresh" value={widget.options?.refreshSeconds || 15} min={10} max={120} step={5} suffix="s" onChange={(refreshSeconds) => changeOptions({ refreshSeconds })} />
-      <OptionToggle label="Album artwork" checked={widget.options?.showArtwork !== false} onChange={(showArtwork) => changeOptions({ showArtwork })} />
-      <OptionToggle label="Album name" checked={widget.options?.showAlbum !== false} onChange={(showAlbum) => changeOptions({ showAlbum })} />
-      <OptionToggle label="Last played" checked={widget.options?.showLastPlayed !== false} onChange={(showLastPlayed) => changeOptions({ showLastPlayed })} />
-      <p>Connect Spotify, YouTube Music, or another player to Last.fm, then enter your Last.fm username and API key here.</p>
-      <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">Create a Last.fm API key</a>
+      <MusicConnection options={widget.options || {}} onChange={changeOptions} onMusicOptionsChange={onMusicOptionsChange} />
     </fieldset>}
+    <h5 className="hud-editor-section">Group</h5>
     <div className="hud-editor-panel__actions"><button disabled={selectedIds.length < 2} onClick={group}>Group</button><button onClick={ungroup}>Ungroup</button></div>
+    <p className="hud-editor-panel__hint">Shift/Ctrl + click selects several elements. Arrow keys move them (Shift = faster). Drag the corner to resize.</p>
     </>}
-    <button className="hud-editor-panel__reset" onClick={() => onChange(cloneDefaultHud())}>Reset all HUD</button>
-    <p>Shift/Ctrl + click selects several elements. Use arrow keys to move them (Shift = faster). Drag the corner to resize.</p>
+    {tab === "elements" && <button className="hud-editor-panel__reset" title="Reset this profile to the default layout" onClick={() => onChange(hudFromSnapshot(null, hud))}>Reset profile</button>}
   </aside>;
 }
 
-function SystemWidget({ values, enabled, options = {} }) {
-  const labels = { cpu: "CPU", gpu: "GPU", memory: "RAM", processMemory: "APP", vram: "VRAM", temperature: "TEMP", battery: "BAT" };
-  const suffix = { cpu: "%", gpu: "%", memory: "%", processMemory: " MB", vram: " MB", temperature: "°C", battery: "%" };
-  const metrics = Object.keys(labels).filter((id) => enabled?.[id] && (options.showUnavailable !== false || values[id] != null));
-  return <div className={`hud-system${options.layout === "grid" ? " hud-system--grid" : ""}`}>{options.showTitle !== false && <strong className="hud-system__title">SYSTEM</strong>}{metrics.map((id) => <Metric key={id} label={labels[id]} value={values[id] == null ? null : Math.round(values[id])} suffix={suffix[id]} />)}</div>;
-}
+/* ------------------------------------------------------------------ overlay */
 
-export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats }) {
+const EMPTY_STATS = { shots: { red: 0, blue: 0 }, streak: { teamId: 0, count: 0 }, goals: [], ballSpeed: 0 };
+const EMPTY_PREVIEW = {};
+const NO_GUIDES = { x: null, y: null };
+
+const sameGroupBounds = (a, b) => a.length === b.length && a.every((group, index) => {
+  const other = b[index];
+  return group.groupId === other.groupId && Math.abs(group.left - other.left) < .5 && Math.abs(group.top - other.top) < .5
+    && Math.abs(group.width - other.width) < .5 && Math.abs(group.height - other.height) < .5 && group.backgroundEnabled === other.backgroundEnabled
+    && group.color === other.color && group.opacity === other.opacity && group.zIndex === other.zIndex;
+});
+
+function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats, profiles }) {
   const overlayRef = useRef(null); const actionRef = useRef(null); const widgetRefs = useRef({});
   const [groupBounds, setGroupBounds] = useState([]);
-  const [selectedIds, setSelectedIds] = useState(["keystrokes"]); const [preview, setPreview] = useState({}); const [guides, setGuides] = useState({ x: null, y: null }); const [clock, setClock] = useState(() => new Date());
-  const activeWidgetIds = Object.keys(HUD_WIDGET_DEFINITIONS).filter((id) => hud.widgets[id]?.visible);
+  const [selectedIds, setSelectedIds] = useState(["keystrokes"]);
+  const [editRequest, setEditRequest] = useState(0);
+  const [preview, setPreview] = useState(EMPTY_PREVIEW);
+  const [guides, setGuides] = useState(NO_GUIDES);
+  const active = hud.enabled || editMode;
+  const activeWidgetIds = WIDGET_IDS.filter((id) => hud.widgets[id]?.visible);
   const activeWidgetKey = activeWidgetIds.join("|");
-  const telemetry = useHudTelemetry(roomRef, latency, hud.enabled || editMode, hud.widgets.system?.visible);
-  const pressed = usePressedInputs(keys, hud.widgets.keystrokes?.visible);
-  const weather = useWeather(geo, hud.widgets.weather?.visible);
-  const music = useMusicNowPlaying(hud.widgets.music?.options, (hud.enabled || editMode) && hud.widgets.music?.visible);
-  useEffect(() => { const interval = setInterval(() => setClock(new Date()), 1000); return () => clearInterval(interval); }, []);
-  useEffect(() => { if (!editMode) { setPreview({}); setGuides({ x: null, y: null }); } }, [editMode]);
+  const store = useHudTelemetry(roomRef, latency, active, active && hud.widgets.system?.visible);
+
+  // Latest values for stable callbacks.
+  const hudRef = useRef(hud); hudRef.current = hud;
+  const selectedRef = useRef(selectedIds); selectedRef.current = selectedIds;
+  const onHudChangeRef = useRef(onHudChange); onHudChangeRef.current = onHudChange;
+
+  const stats = matchStats || EMPTY_STATS;
+  // Always patches the latest HUD (async callers such as Spotify sign-in would otherwise use a stale copy).
+  const updateMusicOptions = useCallback((patch) => {
+    const latest = hudRef.current;
+    const music = latest.widgets.music;
+    if (!music || Object.entries(patch).every(([key, value]) => music.options?.[key] === value)) return;
+    onHudChangeRef.current(updateHudWidgets(latest, ["music"], { options: { ...music.options, ...patch } }));
+  }, []);
+  const context = useMemo(() => ({ store, keys, roomName, extrapolation, handicap, systemMetrics: hud.systemMetrics, stats, geo, updateMusicOptions }),
+    [store, keys, roomName, extrapolation, handicap, hud.systemMetrics, stats, geo, updateMusicOptions]);
+
+  // Stable picker callbacks (its tiles are memoized).
+  const toggleWidgets = useCallback((ids, visible) => onHudChangeRef.current(updateHudWidgets(hudRef.current, ids, { visible })), []);
+  const toggleWidget = useCallback((id, visible) => toggleWidgets([id], visible), [toggleWidgets]);
+  const editWidget = useCallback((id) => { setSelectedIds([id]); setEditRequest((value) => value + 1); }, []);
+
+  useEffect(() => { if (!editMode) { setPreview(EMPTY_PREVIEW); setGuides(NO_GUIDES); } }, [editMode]);
   useEffect(() => {
     if (!editMode) return;
     setSelectedIds((current) => {
@@ -225,32 +503,48 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
   // activeWidgetKey intentionally represents the visibility set.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWidgetKey, editMode]);
+
+  const registerElement = useCallback((id, element) => {
+    if (element) widgetRefs.current[id] = element; else delete widgetRefs.current[id];
+  }, []);
+
+  // Group backgrounds: only grouped widgets are observed, and state is committed only when a
+  // rectangle actually moved (previously every text change in any widget re-rendered the HUD).
+  const groupedIdsKey = WIDGET_IDS.filter((id) => { const widget = preview[id] || hud.widgets[id]; return widget?.visible && widget.groupId; }).join("|");
   useLayoutEffect(() => {
-    const updateGroupBounds = () => {
+    const groupedIds = groupedIdsKey ? groupedIdsKey.split("|") : [];
+    if (!groupedIds.length) { setGroupBounds((current) => current.length ? [] : current); return undefined; }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
       const overlayBounds = overlayRef.current?.getBoundingClientRect();
       if (!overlayBounds) return;
+      const currentHud = hudRef.current;
       const groups = {};
-      Object.keys(HUD_WIDGET_DEFINITIONS).forEach((id) => {
-        const widget = preview[id] || hud.widgets[id];
+      groupedIds.forEach((id) => {
+        const widget = preview[id] || currentHud.widgets[id];
         const element = widgetRefs.current[id];
-        if (!widget?.visible || !widget.groupId || !element) return;
-        (groups[widget.groupId] ||= []).push({ id, widget, bounds: element.getBoundingClientRect() });
+        if (!widget || !element) return;
+        (groups[widget.groupId] ||= []).push({ widget, bounds: element.getBoundingClientRect() });
       });
-      setGroupBounds(Object.entries(groups).filter(([, items]) => items.length > 1).map(([groupId, items]) => {
+      const next = Object.entries(groups).filter(([, items]) => items.length > 1).map(([groupId, items]) => {
         const left = Math.min(...items.map((item) => item.bounds.left)) - overlayBounds.left - 4;
         const top = Math.min(...items.map((item) => item.bounds.top)) - overlayBounds.top - 4;
         const right = Math.max(...items.map((item) => item.bounds.right)) - overlayBounds.left + 4;
         const bottom = Math.max(...items.map((item) => item.bounds.bottom)) - overlayBounds.top + 4;
         const backgroundWidget = items.find((item) => item.widget.backgroundEnabled !== false)?.widget || items[0].widget;
         return { groupId, left, top, width: right - left, height: bottom - top, backgroundEnabled: items.some((item) => item.widget.backgroundEnabled !== false), color: backgroundWidget.backgroundColor, opacity: backgroundWidget.backgroundOpacity ?? backgroundWidget.opacity ?? .82, zIndex: Math.max(0, Math.min(...items.map((item) => item.widget.zIndex ?? 10)) - 1) };
-      }));
+      });
+      setGroupBounds((current) => sameGroupBounds(current, next) ? current : next);
     };
-    updateGroupBounds();
-    const observer = new ResizeObserver(updateGroupBounds);
-    Object.values(widgetRefs.current).forEach((element) => element && observer.observe(element));
-    window.addEventListener("resize", updateGroupBounds);
-    return () => { observer.disconnect(); window.removeEventListener("resize", updateGroupBounds); };
-  }, [hud.widgets, preview]);
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    measure();
+    const observer = new ResizeObserver(schedule);
+    groupedIds.forEach((id) => widgetRefs.current[id] && observer.observe(widgetRefs.current[id]));
+    window.addEventListener("resize", schedule);
+    return () => { observer.disconnect(); window.removeEventListener("resize", schedule); if (frame) cancelAnimationFrame(frame); };
+  }, [groupedIdsKey, hud.widgets, preview]);
+
   useEffect(() => {
     if (!editMode) return undefined;
     const moveSelection = (event) => {
@@ -271,75 +565,72 @@ export default function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, 
     return () => window.removeEventListener("keydown", moveSelection);
   }, [editMode, hud, onHudChange, selectedIds]);
 
-  const select = (event, id) => {
-    const groupId = hud.widgets[id]?.groupId;
-    const ids = groupId ? Object.keys(hud.widgets).filter((key) => hud.widgets[key].visible && hud.widgets[key].groupId === groupId) : [id];
-    setSelectedIds((current) => event.shiftKey || event.ctrlKey || event.metaKey ? [...new Set([...current, ...ids])] : ids);
-  };
-
-  const startAction = (event, id, mode = "move") => {
-    if (!editMode || !overlayRef.current) return;
-    event.preventDefault(); event.stopPropagation(); select(event, id);
+  const startAction = useCallback((event, id, mode = "move") => {
+    const currentHud = hudRef.current;
+    if (!overlayRef.current) return;
+    event.preventDefault(); event.stopPropagation();
+    const groupId = currentHud.widgets[id]?.groupId;
+    const groupIds = groupId ? Object.keys(currentHud.widgets).filter((key) => currentHud.widgets[key].visible && currentHud.widgets[key].groupId === groupId) : null;
+    const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+    setSelectedIds((current) => additive ? [...new Set([...current, ...(groupIds || [id])])] : (groupIds || [id]));
+    setEditRequest((value) => value + 1);
     if (mode === "move") event.currentTarget.focus({ preventScroll: true });
-    const groupId = hud.widgets[id]?.groupId;
-    const ids = groupId ? Object.keys(hud.widgets).filter((key) => hud.widgets[key].visible && hud.widgets[key].groupId === groupId) : (selectedIds.includes(id) ? selectedIds : [id]);
-    const initial = Object.fromEntries(ids.map((key) => [key, { ...hud.widgets[key] }]));
-    actionRef.current = { mode, id, ids, initial, startX: event.clientX, startY: event.clientY };
+    const ids = groupIds || (selectedRef.current.includes(id) ? selectedRef.current : [id]);
+    const initial = Object.fromEntries(ids.map((key) => [key, { ...currentHud.widgets[key] }]));
+    actionRef.current = { mode, id, ids, initial, startX: event.clientX, startY: event.clientY, frame: 0 };
+
+    const flush = () => {
+      const action = actionRef.current; if (!action) return;
+      action.frame = 0;
+      setPreview(action.latest);
+      setGuides((current) => current.x === action.guides.x && current.y === action.guides.y ? current : action.guides);
+    };
     const move = (moveEvent) => {
       const action = actionRef.current; const bounds = overlayRef.current?.getBoundingClientRect(); if (!action || !bounds) return;
       if (action.mode === "resize") {
         const delta = (moveEvent.clientX - action.startX) / 140;
         const scale = Math.min(3, Math.max(.4, action.initial[action.id].scale + delta));
         action.latest = Object.fromEntries(action.ids.map((key) => [key, { ...action.initial[key], scale }]));
-        setPreview(action.latest); return;
+        action.guides = NO_GUIDES;
+      } else {
+        let dx = (moveEvent.clientX - action.startX) / bounds.width * 100; let dy = (moveEvent.clientY - action.startY) / bounds.height * 100;
+        const x = Math.min(96, Math.max(0, action.initial[action.id].x + dx)); const y = Math.min(92, Math.max(0, action.initial[action.id].y + dy));
+        let guideX = null; let guideY = null;
+        const latestHud = hudRef.current;
+        if (latestHud.snapping !== false) {
+          const others = Object.entries(latestHud.widgets).filter(([key, item]) => item.visible && !action.ids.includes(key));
+          const xs = [...SNAP_POINTS, ...others.map(([, item]) => item.x)]; const ys = [...SNAP_POINTS, ...others.map(([, item]) => item.y)];
+          const nearX = xs.find((point) => Math.abs(point - x) < .8); const nearY = ys.find((point) => Math.abs(point - y) < .8);
+          if (nearX != null) { dx += nearX - x; guideX = nearX; } if (nearY != null) { dy += nearY - y; guideY = nearY; }
+        }
+        action.guides = guideX == null && guideY == null ? NO_GUIDES : { x: guideX, y: guideY };
+        action.latest = Object.fromEntries(action.ids.map((key) => [key, { ...action.initial[key], x: Math.min(96, Math.max(0, action.initial[key].x + dx)), y: Math.min(92, Math.max(0, action.initial[key].y + dy)) }]));
       }
-      let dx = (moveEvent.clientX - action.startX) / bounds.width * 100; let dy = (moveEvent.clientY - action.startY) / bounds.height * 100;
-      let x = Math.min(96, Math.max(0, action.initial[action.id].x + dx)); let y = Math.min(92, Math.max(0, action.initial[action.id].y + dy));
-      let guideX = null; let guideY = null;
-      if (hud.snapping !== false) {
-        const others = Object.entries(hud.widgets).filter(([key, item]) => item.visible && !action.ids.includes(key));
-        const xs = [...SNAP_POINTS, ...others.map(([, item]) => item.x)]; const ys = [...SNAP_POINTS, ...others.map(([, item]) => item.y)];
-        const nearX = xs.find((point) => Math.abs(point - x) < .8); const nearY = ys.find((point) => Math.abs(point - y) < .8);
-        if (nearX != null) { dx += nearX - x; x = nearX; guideX = nearX; } if (nearY != null) { dy += nearY - y; y = nearY; guideY = nearY; }
-      }
-      setGuides({ x: guideX, y: guideY });
-      action.latest = Object.fromEntries(action.ids.map((key) => [key, { ...action.initial[key], x: Math.min(96, Math.max(0, action.initial[key].x + dx)), y: Math.min(92, Math.max(0, action.initial[key].y + dy)) }]));
-      setPreview(action.latest);
+      if (!action.frame) action.frame = requestAnimationFrame(flush);
     };
-    const end = () => { const action = actionRef.current; if (action?.latest) onHudChange(updateHudWidgets(hud, action.ids, (_, key) => action.latest[key])); actionRef.current = null; setPreview({}); setGuides({ x: null, y: null }); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); };
+    const end = () => {
+      const action = actionRef.current;
+      if (action?.frame) cancelAnimationFrame(action.frame);
+      if (action?.latest) onHudChangeRef.current(updateHudWidgets(hudRef.current, action.ids, (_, key) => action.latest[key]));
+      actionRef.current = null; setPreview(EMPTY_PREVIEW); setGuides(NO_GUIDES);
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end);
+    };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", end, { once: true });
-  };
+  }, []);
 
-  const ms = (value, digits = 0) => Number.isFinite(value) ? value.toFixed(digits) : "N/D";
-  const stats = matchStats || { shots: { red: 0, blue: 0 }, streak: { teamId: 0, count: 0 }, goals: [], ballSpeed: 0 };
-  const content = {
-    keystrokes: <KeystrokesWidget keys={keys} active={pressed} options={hud.widgets.keystrokes?.options} />,
-    nick: <><span className="hud-widget__label">NICK</span><strong>{telemetry.player?.name || "--"}</strong></>,
-    avatar: <><span className="hud-avatar">{telemetry.player?.avatar || telemetry.player?.avatarNumber || "?"}</span><strong>Avatar</strong></>,
-    room: <><span className="hud-widget__label">ROOM</span><strong>{roomName || "--"}</strong></>,
-    map: <><span className="hud-widget__label">MAP</span><strong>{telemetry.map}</strong></>,
-    teamColors: <TeamColorsWidget teamColors={telemetry.teamColors} />,
-    latency: <><Metric label="TRANSPORT" value={ms(telemetry.transportPing)} suffix=" ms" /><Metric label="PLAYER" value={latency ?? telemetry.player?.ping} suffix=" ms" /><Metric label="HOST" value={telemetry.hostPing} suffix=" ms" /></>,
-    network: <><Metric label="LOSS" value={ms(telemetry.packetLoss, 1)} suffix="%" /><Metric label="CHOKE" value={ms(telemetry.choke, 1)} suffix="%" /><Metric label="JITTER" value={ms(telemetry.jitter, 1)} suffix=" ms" /></>,
-    extrapolation: <Metric label="EXTRAP" value={extrapolation ?? 0} suffix=" ms" />, handicap: <Metric label="HANDICAP" value={handicap ?? 0} suffix=" ms" />,
-    fps: <Metric label="FPS" value={telemetry.fps} />, inputLag: <Metric label="INPUT" value={ms(telemetry.inputLag, 1)} suffix=" ms" />, render: <Metric label="RENDER" value={ms(telemetry.renderTime, 2)} suffix=" ms" />,
-    system: <SystemWidget values={telemetry.system} enabled={hud.systemMetrics} options={hud.widgets.system?.options} />,
-    match: <><strong className="hud-match-red">{telemetry.match.red}</strong><span>—</span><strong className="hud-match-blue">{telemetry.match.blue}</strong><span>{formatMatchTime(telemetry.match.time)}</span></>,
-    possession: <><Metric label="RED POS" value={Math.round(telemetry.possession.red)} suffix="%" /><Metric label="BLUE POS" value={Math.round(telemetry.possession.blue)} suffix="%" /></>,
-    shots: <><Metric label="RED SHOTS" value={stats.shots.red} /><Metric label="BLUE SHOTS" value={stats.shots.blue} /></>,
-    streak: <><span className="hud-widget__label">STREAK</span><strong className={stats.streak.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{stats.streak.count ? `${stats.streak.teamId === 1 ? "RED" : "BLUE"} ×${stats.streak.count}` : "--"}</strong></>,
-    goalFeed: <div className="hud-goal-feed"><strong>GOALS</strong>{stats.goals.length ? stats.goals.slice(-4).reverse().map((goal) => <span key={goal.id} className={goal.teamId === 1 ? "hud-match-red" : "hud-match-blue"}>{goal.name}{goal.ownGoal ? " (OG)" : ""}</span>) : <span>--</span>}</div>,
-    ballSpeed: <Metric label="BALL SPEED" value={Math.round(stats.ballSpeed || 0)} suffix=" px/s" />,
-    clock: <><span className="hud-widget__icon">◷</span><strong>{clock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong></>,
-    weather: weather?.temperature_2m != null ? <><span>{weatherIcons[weather.weather_code] || "🌡"}</span><strong>{Math.round(weather.temperature_2m)}°C</strong></> : <><span>🌡</span><strong>{weather?.error || "Loading"}</strong></>,
-    music: <MusicWidget music={music} options={hud.widgets.music?.options} />,
-  };
-
-  if (!hud.enabled && !editMode) return null;
-  return <div ref={overlayRef} className={`hud-overlay${editMode ? " hud-overlay--editing" : ""}`} onPointerDown={() => editMode && setSelectedIds([selectedIds[0]])}>
+  if (!active) return null;
+  const groupedIds = new Set(groupBounds.map((group) => group.groupId));
+  return <div ref={overlayRef} className={`hud-overlay${editMode ? " hud-overlay--editing" : ""}`} onPointerDown={editMode ? () => setSelectedIds((current) => [current[0]]) : undefined}>
     {guides.x != null && <i className="hud-snap-guide hud-snap-guide--vertical" style={{ left: `${guides.x}%` }} />}{guides.y != null && <i className="hud-snap-guide hud-snap-guide--horizontal" style={{ top: `${guides.y}%` }} />}
     {groupBounds.filter((group) => group.backgroundEnabled).map((group) => <div key={group.groupId} className="hud-widget-group-background" style={{ left: group.left, top: group.top, width: group.width, height: group.height, backgroundColor: colorWithOpacity(group.color, group.opacity), zIndex: group.zIndex }} />)}
-    {Object.entries(HUD_WIDGET_DEFINITIONS).map(([id, definition]) => { const widget = preview[id] || hud.widgets[id]; if (!widget?.visible) return null; const selected = selectedIds.includes(id) && editMode; const grouped = groupBounds.some((group) => group.groupId === widget.groupId); const backgroundEnabled = widget.backgroundEnabled !== false; return <div ref={(element) => { widgetRefs.current[id] = element; }} key={id} tabIndex={editMode ? 0 : undefined} aria-label={editMode ? `${definition.label} HUD widget` : undefined} data-hud-widget={id} title={editMode ? definition.description : undefined} className={`hud-widget hud-widget--${id}${selected ? " selected" : ""}${grouped ? " hud-widget--grouped" : ""}${backgroundEnabled ? "" : " hud-widget--no-background"}`} onPointerDown={(event) => startAction(event, id)} style={{ left: `${widget.x}%`, top: `${widget.y}%`, color: widget.textColor, backgroundColor: grouped || !backgroundEnabled ? "transparent" : colorWithOpacity(widget.backgroundColor, widget.backgroundOpacity ?? widget.opacity ?? .82), transform: `scale(${widget.scale})`, zIndex: widget.zIndex ?? 10 }}><div className="hud-widget__content" style={{ opacity: widget.contentOpacity ?? 1 }}>{content[id]}</div>{selected && <button aria-label="Resize widget" className="hud-resize-handle" onPointerDown={(event) => startAction(event, id, "resize")} />}</div>; })}
-    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={(id, visible) => onHudChange(updateHudWidgets(hud, [id], { visible }))} onClose={onCloseEditor} keys={keys} /></>}
+    {WIDGET_IDS.map((id) => {
+      const widget = preview[id] || hud.widgets[id];
+      if (!widget?.visible) return null;
+      return <HudWidgetFrame key={id} id={id} widget={widget} selected={editMode && selectedIds.includes(id)} grouped={Boolean(widget.groupId) && groupedIds.has(widget.groupId)}
+        editMode={editMode} context={context} onStartAction={startAction} registerElement={registerElement} />;
+    })}
+    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={toggleWidget} onToggleMany={toggleWidgets} onEdit={editWidget} editRequest={editRequest} onClose={onCloseEditor} keys={keys} onMusicOptionsChange={updateMusicOptions} profiles={profiles} /></>}
   </div>;
 }
+
+export default memo(HudOverlay);
