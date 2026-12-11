@@ -9,16 +9,19 @@ import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { useHudProfiles } from "../game/hud/hudProfiles.js";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
 import HudOverlay from "../game/hud/HudOverlay.jsx";
+import { copyText, getRoomLink } from "./roomLink.js";
 
-const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
+const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick, onContextMenu }) => {
   const flagClass = "flagico " + "f-" + room.data.flag;
   const click = useCallback(()=>onClick(room.id), [onClick, room.id]);
   const doubleClick = useCallback(()=>onDoubleClick(room.id), [onDoubleClick, room.id]);
+  const contextMenu = useCallback((event)=>onContextMenu(event, room.id), [onContextMenu, room.id]);
 
   return (
     <tr
       onClick={click}
       onDoubleClick={doubleClick}
+      onContextMenu={contextMenu}
       className={isSelected ? "selected" : ""}
     >
       <td>
@@ -47,6 +50,8 @@ function RoomList() {
   const [popupComponent, setPopupComponent] = useState(null);
   const [popupProps, setPopupProps] = useState({});
   const [hudEditing, setHudEditing] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const hudPreviewRoomRef = useRef(null);
   const navigate = useNavigate();
   //const join = useCallback((roomId) => navigate(`/JoinRoom/${roomId}`), [navigate]);
@@ -179,6 +184,34 @@ function RoomList() {
 
     navigate(`/JoinRoom/${roomId}`, { state: { password: password || null } });
   }, [navigate, promptUser]);
+
+  const showToast = useCallback((message) => {
+    clearTimeout(toastTimerRef.current);
+    setToast(message);
+    toastTimerRef.current = setTimeout(() => setToast(null), 1800);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
+
+  const copyAndNotify = useCallback(async (text, label) => {
+    const ok = await copyText(text);
+    if (isMountedRef.current) showToast(ok ? `${label} copied` : "Could not copy to clipboard");
+  }, [showToast]);
+
+  // Native (system) context menu provided by NW.js.
+  const handleRowContextMenu = useCallback((event, roomId) => {
+    const room = rooms.find((r) => r.id === roomId);
+    const nw = window.nw;
+    if (!room || !nw?.Menu) return;
+    event.preventDefault();
+    setRoomSelected(roomId);
+    const menu = new nw.Menu();
+    menu.append(new nw.MenuItem({ label: "Copy room link", click: () => copyAndNotify(getRoomLink(room.id), "Room link") }));
+    menu.append(new nw.MenuItem({ label: "Copy room name", click: () => copyAndNotify(room.data.name, "Room name") }));
+    menu.append(new nw.MenuItem({ type: "separator" }));
+    menu.append(new nw.MenuItem({ label: "Join", click: () => handleRowDoubleClick(room.id) }));
+    menu.popup(event.clientX, event.clientY);
+  }, [rooms, copyAndNotify, handleRowDoubleClick]);
 
   const showCreateRoom = useCallback(() => navigate("/CreateRoom"), [navigate]);
   const openHudEditor = useCallback(() => {
@@ -340,6 +373,7 @@ function RoomList() {
               </div>
             </div>
             <p>Tip: Join rooms near you to reduce lag.</p>
+            <p>Tip: Right-click a room to copy its link.</p>
             <div className="splitter">
               <div className="list">
                 <table className="header">
@@ -386,6 +420,7 @@ function RoomList() {
                             isSelected={roomSelected === room.id}
                             onClick={handleRowClick}
                             onDoubleClick={handleRowDoubleClick}
+                            onContextMenu={handleRowContextMenu}
                           />
                         ))
                       )}
@@ -465,6 +500,7 @@ function RoomList() {
               </div>
             </div>
             <p>{/* count all players of rooms */}</p>
+            {toast && <div className="room-list-toast" role="status">{toast}</div>}
           </div>
         </div>
       </div>

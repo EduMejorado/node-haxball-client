@@ -234,7 +234,7 @@ function openMainWindow() {
 function showUpdatePrompt(remoteManifest) {
   nw.Window.open("updater/update-prompt.html", {
     width: 440,
-    height: 200,
+    height: Array.isArray(remoteManifest.notes) && remoteManifest.notes.length ? 230 + 20 * remoteManifest.notes.length : 200,
     resizable: false,
     show: true,
     position: 'center'
@@ -248,7 +248,7 @@ function showUpdatePrompt(remoteManifest) {
         openMainWindow();
         promptWin.close();
       };
-      promptWin.window.setVersionInfo(nw.App.manifest.version, remoteManifest.version);
+      promptWin.window.setVersionInfo(nw.App.manifest.version, remoteManifest.version, remoteManifest.notes);
     })
   });
 }

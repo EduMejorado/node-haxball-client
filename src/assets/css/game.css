@@ -5866,3 +5866,20 @@ a:hover {
         flex: 1
     }
 }
+
+/* Room list "copied" notice */
+.room-list-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 1001;
+    padding: 8px 14px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--bg-selected);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    pointer-events: none
+}

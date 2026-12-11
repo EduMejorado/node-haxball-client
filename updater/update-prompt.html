@@ -75,6 +75,16 @@
     color: var(--text-muted);
   }
 
+  .notes {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .notes[hidden] { display: none; }
+
   .actions {
     margin-top: auto;
     padding-top: 18px;
@@ -130,6 +140,7 @@
       </div>
     </div>
     <p class="msg" id="msg">A new version is ready to install. This will only take a minute.</p>
+    <ul class="notes" id="notes" hidden></ul>
     <div class="actions">
       <button id="decline">Not now</button>
       <button id="accept">Update now</button>
@@ -137,9 +148,19 @@
   </div>
 
   <script>
-    function setVersionInfo(current, latest) {
+    function setVersionInfo(current, latest, notes) {
       document.getElementById("currentVersion").textContent = current;
       document.getElementById("latestVersion").textContent = latest;
+      if (Array.isArray(notes) && notes.length) {
+        document.getElementById("msg").textContent = "What's new:";
+        const list = document.getElementById("notes");
+        list.replaceChildren(...notes.map((note) => {
+          const item = document.createElement("li");
+          item.textContent = String(note);
+          return item;
+        }));
+        list.hidden = false;
+      }
     }
     document.getElementById("accept").onclick = () => window.onAccept && window.onAccept();
     document.getElementById("decline").onclick = () => window.onDecline && window.onDecline();
