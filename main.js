@@ -306,8 +306,10 @@ if (updateInstallArg) {
       return;
     }
 
-    const installedExecPath = updater.getAppExecAt(targetPath);
-    updater.run(installedExecPath, [], {}, (runErr) => {
+    // The folder (and, from package-win.mjs, the exe) carry the version in their names.
+    const installedPath = updater.renameAppDirForVersion(targetPath, nw.App.manifest.version);
+    const installedExecPath = updater.getAppExecAt(installedPath);
+    updater.run(installedExecPath, [], { cwd: installedPath }, (runErr) => {
       if (runErr) {
         console.error("Could not relaunch installed app:", runErr.message);
         openMainWindow();

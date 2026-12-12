@@ -209,6 +209,43 @@ class Updater {
   }
 
   /**
+   * After an install, renames the app folder so its name carries the new version, e.g.
+   * "node-haxball-client-win" or "node-haxball-client-1.3.1-win" -> "node-haxball-client-1.3.2-win".
+   * Only folders already named after the app are renamed; any other name the user chose is kept.
+   * Returns the folder the app now lives in (the original one if nothing was renamed).
+   *
+   * @param {string} appDir
+   * @param {string} version
+   * @returns {string}
+   */
+  renameAppDirForVersion(appDir, version) {
+    const name = this.#manifest.name;
+    if (!name || !version || platform === 'mac') return appDir;
+    const base = path.basename(appDir);
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = base.match(new RegExp(`^${escaped}(?:-\\d+\\.\\d+\\.\\d+)?(-(?:win|linux))?$`, 'i'));
+    if (!match) return appDir;
+    const target = path.join(path.dirname(appDir), `${name}-${version}${match[1] || ''}`);
+    if (path.resolve(target).toLowerCase() === path.resolve(appDir).toLowerCase() || fs.existsSync(target)) return appDir;
+    // This process inherited the old app's working directory (the folder being renamed), and the
+    // old app may still be closing: step out of the folder and retry for a few seconds.
+    try { process.chdir(path.dirname(appDir)); } catch { /* keep the current directory */ }
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(appDir, target);
+        return target;
+      } catch (err) {
+        if (attempt >= 20 || !['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) {
+          console.warn(`Could not rename ${appDir} to ${target}: ${err.message}`);
+          return appDir;
+        }
+        const until = Date.now() + 250;
+        try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); } catch { while (Date.now() < until) { /* wait */ } }
+      }
+    }
+  }
+
+  /**
      * Will unpack the `filename` in temporary folder.
      * For Windows, [unzip](https://www.mkssoftware.com/docs/man1/unzip.1.asp) is used (which is [not signed](https://github.com/nwutils/updater/issues/68)).
      *

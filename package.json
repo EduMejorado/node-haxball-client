@@ -20,10 +20,10 @@
     "start": "node scripts/launch.mjs",
     "shortcut": "node scripts/create-shortcut.mjs",
     "preview": "cross-env vite build && cross-env node scripts/run-nw.js production",
-    "dist:win": "vite build && nwbuild --platform=win --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/win --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
+    "dist:win": "node scripts/package-win.mjs",
     "dist:linux": "vite build && nwbuild --platform=linux --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
     "dist:all": "npm run dist:win && npm run dist:linux",
-    "zip:win": "npm run dist:win && powershell -Command \"Compress-Archive -Path '../node-haxball-client-out/win/*' -DestinationPath '../node-haxball-client-out/node-haxball-client-win.zip' -Force\"",
+    "zip:win": "node scripts/package-win.mjs",
     "zip:linux": "npm run dist:linux && cd ../node-haxball-client-out/linux && rm -f ../node-haxball-client-linux.zip && zip -r ../node-haxball-client-linux.zip .",
     "lint": "eslint ."
   },
