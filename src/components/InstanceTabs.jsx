@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-function createInstance(id, number) {
+function createInstance(id, number, route = '/') {
   const url = new URL('./instance.html', window.location.href);
   url.search = '';
   url.searchParams.set('instance', id);
-  url.hash = '/';
+  url.hash = route;
   return { id, number, name: `Instance ${number}`, src: url.toString() };
 }
 
@@ -64,7 +64,9 @@ export default function InstanceTabs() {
   useEffect(() => {
     const handleInstanceMessage = (event) => {
       const isKnownInstance = instances.some((instance) => document.getElementById(`instance-panel-${instance.id}`)?.contentWindow === event.source);
-      if (!isKnownInstance) return;
+      // Native menu items run in this window's context, so their messages come from here.
+      const fromNativeMenu = event.source === window && event.data?.type === 'node-haxball:open-instance';
+      if (!isKnownInstance && !fromNativeMenu) return;
 
       if (event.data?.type === 'node-haxball:fullscreen-state') {
         sessionStorage.setItem('hc_fullscreen_active', event.data.fullscreen ? '1' : '0');
@@ -78,6 +80,12 @@ export default function InstanceTabs() {
         if (event.data.action === 'next') activateRelativeInstance(1);
         if (event.data.action === 'previous') activateRelativeInstance(-1);
         if (event.data.action === 'select') activateInstanceAt(event.data.index);
+        return;
+      }
+
+      if (event.data?.type === 'node-haxball:open-instance') {
+        const route = String(event.data.route || '');
+        if (/^\/JoinRoom\/[^/?#]+$/.test(route)) openInstanceRef.current?.(route);
         return;
       }
 
@@ -134,13 +142,16 @@ export default function InstanceTabs() {
     };
   }, []);
 
-  const addInstance = () => {
+  const addInstance = (route = '/') => {
     keepBarVisibleUntilRef.current = Date.now() + 3000;
     const number = getAvailableInstanceNumber(instances);
-    const instance = createInstance(nextInstanceId.current++, number);
+    const instance = createInstance(nextInstanceId.current++, number, route);
     setInstances((current) => [...current, instance]);
     setActiveInstanceId(instance.id);
   };
+  // "Open in new instance" from a room list arrives as a message, handled in an effect above.
+  const openInstanceRef = useRef(null);
+  useEffect(() => { openInstanceRef.current = addInstance; });
 
   const closeInstance = (instanceId) => {
     if (instances.length === 1) return;
@@ -207,7 +218,7 @@ export default function InstanceTabs() {
           })}
         </div>
         <div className="instance-tabs__actions">
-          <button className="instance-tabs__add" aria-label="Open another game instance" title="Open another game instance" onClick={addInstance}><span aria-hidden="true">+</span></button>
+          <button className="instance-tabs__add" aria-label="Open another game instance" title="Open another game instance" onClick={() => addInstance()}><span aria-hidden="true">+</span></button>
           <button className="instance-tabs__collapse" aria-label="Hide instance bar" title="Hide instance bar" onClick={() => setIsBarCollapsed(true)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>

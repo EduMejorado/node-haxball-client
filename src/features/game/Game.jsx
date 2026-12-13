@@ -8,6 +8,8 @@ import { loadImage } from "../../utils/loadImage.js";
 import setGameInputs from "./gameInput.js";
 import { usePlayerData } from '../../hooks/usePlayerData.jsx';
 import { useHudProfiles } from "./hud/hudProfiles.js";
+import useMediaShortcuts from "./hud/useMediaShortcuts.js";
+import RoomsPanel from "../rooms/RoomsPanel.jsx";
 import LeaveRoomPopup from "./components/popups/LeaveRoomPopup.jsx";
 import RoomLinkPopup from "./components/popups/RoomLinkPopup.jsx";
 import StadiumPickPopup from "./components/popups/StadiumPickPopup.jsx";
@@ -59,10 +61,13 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
   const API = useMemo(()=>(usingCustomAPI || window.API), [usingCustomAPI]);
   const { player, setPlayerField } = usePlayerData();
   const hudProfiles = useHudProfiles(player, setPlayerField);
+  useMediaShortcuts(player.mediaShortcuts);
   const [roomName, setRoomName] = useState(null);
   const [stadiumName, setStadiumName] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showRoomView, setShowRoomView] = useState(false);
+  const [roomsOpen, setRoomsOpen] = useState(false);
+  const toggleRooms = useCallback(() => setRoomsOpen((open) => !open), []);
   const chatBoxRef = useRef(null);
   const [players, setPlayers] = useState([]);
   const [maxPlayerCount, setMaxPlayerCount] = useState(0);
@@ -432,7 +437,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
     if (!room.gameState) setShowRoomView(true);
     chatApi.receiveNotice("Controls:");
     chatApi.receiveNotice("Move: WASD or Arrows");
-    chatApi.receiveNotice("Kick: X, Space, Ctrl");
+    chatApi.receiveNotice("Kick: X, Space, Ctrl, Right Shift");
     chatApi.receiveNotice("View: Numbers 1 to 7");
     chatApi.receiveNotice(`Extrapolation set to ${player.extrapolation ?? 0} msec`);
     const initialChatRows = initialChatRowsRef?.current?.splice(0) || [];
@@ -799,6 +804,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
         </div>
         <HudOverlay
           profiles={hudProfiles}
+          mediaShortcuts={player.mediaShortcuts}
           hud={player.hud}
           onHudChange={handleHudChange}
           editMode={hudEditing}
@@ -830,6 +836,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
             handleRec={handleRec}
             handleLink={handleLink}
             handleLeave={handleLeave}
+            handleRooms={toggleRooms}
             handleStadiumPick={handleStadiumPick}
             players={players}
             setPopup={setPopup}
@@ -837,7 +844,7 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
         ) : null}
       </div>
 
-      <div tabIndex={-1} className={`bottom-section ${uiClass}`} style={{zIndex:2, width:'50vw'}}>
+      <div tabIndex={-1} className={`bottom-section ${uiClass}`} style={{zIndex:2, width:'50%'}}>
 
         <ChatBox
           ref={chatBoxRef}
@@ -856,9 +863,11 @@ export default function Game({ roomRef, usingCustomAPI, initialChatRowsRef }) {
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
         {replaySettings.enabled && <button data-hook="instant-replay" disabled={!replaySupported || !replayRecording || isSavingReplay} onClick={handleSaveReplay}>{isSavingReplay ? "Saving…" : "Replay"}<span className="tooltip">Save the last {replaySettings.bufferSeconds} seconds</span></button>}
         <button data-hook="hud-editor" onClick={() => setHudEditing(true)}>HUD<span className="tooltip">Edit HUD layout [/hud]</span></button>
+        <button data-hook="rooms" className={roomsOpen ? "active" : ""} onClick={toggleRooms}>Rooms<span className="tooltip">Room list beside the game, without leaving this room</span></button>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}><i className="icon-menu" />Menu<span className="tooltip">Toggle room menu [Escape]</span></button>
         <button data-hook="settings" onClick={handleSettings}><i className="icon-cog" /></button>
       </div>
+      {roomsOpen && <RoomsPanel onClose={() => setRoomsOpen(false)} />}
       <Popup PopupComponent={popup?.component} closePopup={()=>setPopup(null)} popupComponentProps={popup?.props} ></Popup>
     </div>
   );

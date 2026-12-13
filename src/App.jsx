@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useParams } from "react-router-dom";
 import { useEffect } from "react";
 import NameForm from "./features/player-data/nameForm";
 import RoomList from "./features/rooms/RoomList";
@@ -45,11 +45,17 @@ useEffect(() => {
       <Route path="/" element={<NameForm />} />
       <Route path="/RoomList" element={<RoomList />} />
       <Route path="/CreateRoom" element={<CreateRoom />} />
-      <Route path="/JoinRoom/:id" element={<JoinRoom />} />
+      <Route path="/JoinRoom/:id" element={<JoinRoomRoute />} />
       <Route path="/CreateSandbox" element={<CreateSandbox />} />
       <Route path="/Headless" element={<Headless />} />
     </Routes>
   );
+}
+
+// A different room id mounts a fresh JoinRoom: the room being left closes with the old page.
+function JoinRoomRoute() {
+  const { id } = useParams();
+  return <JoinRoom key={id} />;
 }
 
 export default App;

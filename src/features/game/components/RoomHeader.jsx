@@ -15,6 +15,7 @@ export default React.memo(function RoomHeader({
   handleRec,
   handleLink,
   handleLeave,
+  handleRooms,
   handleStadiumPick,
   players,
   setPopup
@@ -34,6 +35,7 @@ export default React.memo(function RoomHeader({
         <div className="header-btns">
           <button data-hook="rec-btn" onClick={handleRec} className={safeRoom && safeRoom.isRecording() ? 'active' : ''}><i className="icon-circle"></i>Rec</button>
           <button data-hook="link-btn" onClick={handleLink}><i className="icon-link"></i>Link</button>
+          {handleRooms && <button data-hook="rooms-btn" onClick={handleRooms} title="Room list beside the game, without leaving this room">Rooms</button>}
           <button data-hook="leave-btn" onClick={handleLeave}><i className="icon-logout"></i>Leave</button>
         </div>
         <div className="teams">

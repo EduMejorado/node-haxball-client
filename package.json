@@ -21,7 +21,7 @@
     "shortcut": "node scripts/create-shortcut.mjs",
     "preview": "cross-env vite build && cross-env node scripts/run-nw.js production",
     "dist:win": "node scripts/package-win.mjs",
-    "dist:linux": "vite build && nwbuild --platform=linux --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
+    "dist:linux": "vite build && nwbuild --platform=linux --mode=build --flavor=normal --ffmpeg=true --cacheDir=../nw-cache --outDir=../node-haxball-client-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
     "dist:all": "npm run dist:win && npm run dist:linux",
     "zip:win": "node scripts/package-win.mjs",
     "zip:linux": "npm run dist:linux && cd ../node-haxball-client-out/linux && rm -f ../node-haxball-client-linux.zip && zip -r ../node-haxball-client-linux.zip .",
@@ -33,7 +33,7 @@
     "frame": true
   },
   "chromium-args": "--allow-file-access-from-files --disable-web-security --disable-frame-rate-limit --disable-gpu-vsync --force-gpu-rasterization --ignore-gpu-blocklist --enable-zero-copy --force_high_performance_gpu",
-  "node-remote": "<all_urls>",
+  "node-remote": ["http://localhost/*", "http://127.0.0.1/*"],
   "dependencies": {
     "@xhayper/discord-rpc": "^1.3.4",
     "adm-zip": "^0.6.0",

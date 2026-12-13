@@ -32,6 +32,8 @@ const SAMPLES = {
   ballSpeed: <Stat label="BALL" value="720 px/s" />,
   clock: <Stat label="🕒" value="20:19" />,
   weather: <Stat label="☀" value="27°C" />,
+  radar: <span className="hud-picker-sample__radar"><i className="r" style={{ left: "28%", top: "40%" }} /><i className="r" style={{ left: "38%", top: "68%" }} /><i className="b" style={{ left: "66%", top: "35%" }} /><i className="b" style={{ left: "72%", top: "62%" }} /><i className="ball" style={{ left: "52%", top: "52%" }} /></span>,
+  shorts: <span className="hud-picker-sample__shorts"><i>▶</i></span>,
   music: <span className="hud-picker-sample__music"><i>♫</i><span><b>Track</b><small>Artist</small></span></span>,
 };
 

@@ -48,6 +48,8 @@ run("npx", [
   "--platform=win",
   "--mode=build",
   "--flavor=normal",
+  // Community ffmpeg with AAC/H.264: the stock one has no AAC, so Instagram videos fail to play.
+  "--ffmpeg=true",
   "--cacheDir=../nw-cache",
   `--outDir="${appDir}"`,
   "--managedManifest=true",

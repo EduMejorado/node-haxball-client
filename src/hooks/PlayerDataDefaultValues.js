@@ -49,7 +49,7 @@ export default {
       showChatIndicators: true,
       showFPS: false,
       showInputLag: false,
-      showNetGraph: true,
+      showNetGraph: false,
       targetFPS: 80,
       backgroundFPS: 15,
       displayMode: 'windowed',
@@ -63,7 +63,7 @@ export default {
       down: ["KeyS", "ArrowDown"],
       left: ["KeyA", "ArrowLeft"],
       right: ["KeyD", "ArrowRight"],
-      kick: ["Space", "KeyX", "CtrlLeft"],
+      kick: ["Space", "KeyX", "CtrlLeft", "ShiftRight"],
     },
     hud: DEFAULT_HUD,
 }

@@ -9,7 +9,7 @@ import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { useHudProfiles } from "../game/hud/hudProfiles.js";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
 import HudOverlay from "../game/hud/HudOverlay.jsx";
-import { copyText, getRoomLink } from "./roomLink.js";
+import { copyText, getRoomLink, openRoomInNewInstance } from "./roomLink.js";
 
 const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick, onContextMenu }) => {
   const flagClass = "flagico " + "f-" + room.data.flag;
@@ -210,8 +210,9 @@ function RoomList() {
     menu.append(new nw.MenuItem({ label: "Copy room name", click: () => copyAndNotify(room.data.name, "Room name") }));
     menu.append(new nw.MenuItem({ type: "separator" }));
     menu.append(new nw.MenuItem({ label: "Join", click: () => handleRowDoubleClick(room.id) }));
+    menu.append(new nw.MenuItem({ label: "Open in new instance", click: () => { if (!openRoomInNewInstance(room.id)) showToast("New instances need the tabs window"); } }));
     menu.popup(event.clientX, event.clientY);
-  }, [rooms, copyAndNotify, handleRowDoubleClick]);
+  }, [rooms, copyAndNotify, handleRowDoubleClick, showToast]);
 
   const showCreateRoom = useCallback(() => navigate("/CreateRoom"), [navigate]);
   const openHudEditor = useCallback(() => {
@@ -338,6 +339,7 @@ function RoomList() {
         <div className="hud-standalone-editor__note">Preview data · changes are saved to the active profile</div>
         <HudOverlay
           profiles={hudProfiles}
+          mediaShortcuts={player.mediaShortcuts}
           hud={player.hud}
           onHudChange={(hud) => setPlayerField("hud", hud)}
           editMode

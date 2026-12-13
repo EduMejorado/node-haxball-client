@@ -2405,6 +2405,718 @@ th {
     font-style: normal
 }
 
+.hud-widget--shorts .hud-widget__content {
+    padding: 0
+}
+
+.hud-shorts {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #000
+}
+
+.hud-shorts__body {
+    position: relative;
+    width: 100%;
+    height: 100%
+}
+
+.hud-shorts iframe,
+.hud-shorts-split iframe,
+.hud-shorts-login iframe {
+    display: block;
+    border: 0;
+    transform-origin: 0 0;
+    pointer-events: auto;
+    background: #000
+}
+
+.hud-overlay--editing .hud-shorts iframe,
+.hud-overlay--editing .hud-shorts-card {
+    pointer-events: none
+}
+
+.hud-shorts--hidden {
+    background: rgba(0, 0, 0, .55)
+}
+
+.hud-shorts__hidden {
+    display: block;
+    padding: 6px 10px;
+    font-size: 11px;
+    opacity: .8
+}
+
+.hud-shorts-card {
+    pointer-events: auto;
+    white-space: normal;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    min-height: 120px;
+    padding: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #fff;
+    background: #0b0d0f
+}
+
+.hud-shorts-card strong {
+    font-size: 15px
+}
+
+.hud-shorts-card button,
+.hud-shorts-login__head button {
+    border: 0;
+    border-radius: 6px;
+    background: var(--text-notice, #8ed2ab);
+    color: #111;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-shorts-card button {
+    padding: 7px 22px
+}
+
+/* Split screen: the game view leaves room for the column (see .hud-shorts-split). */
+.game-view {
+    left: var(--shorts-split-left, 0px);
+    width: calc(100vw - var(--shorts-split-width, 0px))
+}
+
+.hud-shorts-split {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 5;
+    overflow: hidden;
+    background: #000
+}
+
+.hud-shorts-split--right,
+.split-panel--right {
+    right: 0
+}
+
+.hud-shorts-split--left,
+.split-panel--left {
+    left: 0
+}
+
+.split-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 6;
+    box-sizing: border-box
+}
+
+.rooms-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 12px 10px 16px;
+    background: var(--bg-primary, #1a2125);
+    color: var(--text-primary, #fff);
+    border-left: 1px solid rgba(255, 255, 255, .08);
+    font-size: 13px
+}
+
+.rooms-panel__head {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.rooms-panel__head strong {
+    font-size: 16px
+}
+
+.rooms-panel__head span {
+    flex: 1;
+    opacity: .6
+}
+
+.rooms-panel button {
+    border: 0;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .08);
+    color: inherit;
+    cursor: pointer;
+    padding: 5px 9px
+}
+
+.rooms-panel button:hover {
+    background: rgba(255, 255, 255, .16)
+}
+
+.rooms-panel__search,
+.rooms-panel__password input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .25);
+    color: inherit;
+    outline: none
+}
+
+.rooms-panel__list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto
+}
+
+.rooms-panel__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: default
+}
+
+.rooms-panel__row:nth-child(odd) {
+    background: rgba(255, 255, 255, .03)
+}
+
+.rooms-panel__row:hover {
+    background: rgba(255, 255, 255, .08)
+}
+
+.rooms-panel__row.selected {
+    background: rgba(142, 210, 171, .18)
+}
+
+.rooms-panel__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.rooms-panel__name i {
+    margin-right: 4px;
+    opacity: .7
+}
+
+.rooms-panel__players {
+    width: 44px;
+    text-align: right;
+    opacity: .85
+}
+
+.rooms-panel__dist {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 76px;
+    justify-content: flex-end;
+    opacity: .7;
+    font-size: 12px
+}
+
+.rooms-panel .rooms-panel__join {
+    visibility: hidden;
+    padding: 3px 9px;
+    background: var(--text-notice, #8ed2ab);
+    color: #111;
+    font-weight: 700
+}
+
+.rooms-panel__row:hover .rooms-panel__join,
+.rooms-panel__row.selected .rooms-panel__join {
+    visibility: visible
+}
+
+.rooms-panel__empty {
+    padding: 20px;
+    text-align: center;
+    opacity: .6
+}
+
+.rooms-panel__password {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .25)
+}
+
+.rooms-panel__password span {
+    flex-basis: 100%
+}
+
+.rooms-panel__password input {
+    flex: 1;
+    width: auto
+}
+
+.rooms-panel__foot {
+    font-size: 11px;
+    opacity: .55
+}
+
+.rooms-panel__toast {
+    position: absolute;
+    left: 50%;
+    bottom: 40px;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .8);
+    font-size: 12px
+}
+
+/* Resize handle on the column's inner edge. */
+.split-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 8px;
+    cursor: ew-resize;
+    background: transparent;
+    transition: background .15s
+}
+
+.split-edge:hover,
+.dragging>.split-edge {
+    background: rgba(142, 210, 171, .45)
+}
+
+.hud-shorts-split--right>.split-edge,
+.split-panel--right>.split-edge {
+    left: 0
+}
+
+.hud-shorts-split--left>.split-edge,
+.split-panel--left>.split-edge {
+    right: 0
+}
+
+/* While dragging, the page inside must not swallow the mouse. */
+.dragging iframe {
+    pointer-events: none !important
+}
+
+.hud-shorts-chip {
+    display: none;
+    padding: 6px 10px;
+    font-size: 11px;
+    white-space: nowrap
+}
+
+.hud-overlay--editing .hud-shorts-chip {
+    display: block
+}
+
+.hud-shorts-login {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .6)
+}
+
+.hud-shorts-login__box--small {
+    height: auto
+}
+
+.hud-shorts-login__box--small .hud-shorts-login__head {
+    height: auto
+}
+
+.hud-shorts-login__actions {
+    padding: 0 12px 14px
+}
+
+.hud-shorts-login__actions button {
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--text-notice, #8ed2ab);
+    color: #111;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-shorts-login__box {
+    display: flex;
+    flex-direction: column;
+    width: 460px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #111619;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .6)
+}
+
+.hud-shorts-login__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    height: 74px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    color: #fff
+}
+
+.hud-shorts-login__head div {
+    flex: 1;
+    min-width: 0
+}
+
+.hud-shorts-login__head small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.3;
+    opacity: .75
+}
+
+.hud-shorts-login__head button {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+    line-height: 1
+}
+
+.hud-shorts-login__frame {
+    flex: 1;
+    overflow: hidden;
+    background: #fff
+}
+
+.hud-picker-sample__shorts i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 36px;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    font-style: normal;
+    font-size: 11px;
+    text-shadow: -1px -1px 0 #25f4ee, 1px 1px 0 #fe2c55
+}
+
+.media-shortcuts__group {
+    display: block;
+    margin-top: 12px
+}
+
+.hud-radar {
+    display: block
+}
+
+.hud-widget--radar .hud-widget__content {
+    padding: 0
+}
+
+.hud-picker-sample__radar {
+    position: relative;
+    display: block;
+    width: 64px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% + .5px), transparent calc(50% + .5px)), rgba(70, 120, 70, .45)
+}
+
+.hud-picker-sample__radar i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%
+}
+
+.hud-picker-sample__radar .r {
+    background: #E56E56
+}
+
+.hud-picker-sample__radar .b {
+    background: #5689E5
+}
+
+.hud-picker-sample__radar .ball {
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    background: #fff
+}
+
+.hud-music-wrap {
+    display: grid;
+    min-width: 0;
+    width: 100%;
+    gap: 6px
+}
+
+/* Bottom bar: flat icons spread across the widget, under a thin separator. */
+.hud-music__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, .12)
+}
+
+/* The overlay ignores the mouse so the game gets it; only the media buttons take clicks. */
+.hud-overlay .hud-music__control {
+    pointer-events: auto;
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: 700 13px/1 "Open Sans", Arial, sans-serif;
+    cursor: pointer
+}
+
+.hud-overlay .hud-music__control:hover {
+    background: rgba(255, 255, 255, .12)
+}
+
+.hud-overlay .hud-music__control--main {
+    color: var(--text-notice);
+    font-size: 16px
+}
+
+.hud-overlay .hud-music__control.active {
+    color: #ff8b7d
+}
+
+.hud-overlay--editing .hud-music__control {
+    pointer-events: none
+}
+
+.hud-music__divider {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
+    background: rgba(255, 255, 255, .22)
+}
+
+.hud-music__volume {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 4px;
+    overflow: hidden;
+    font-size: 10px;
+    opacity: .75;
+    white-space: nowrap;
+    text-overflow: ellipsis
+}
+
+.hud-overlay .hud-music__control--search {
+    font-size: 15px
+}
+
+.hud-music-search {
+    pointer-events: auto;
+    display: grid;
+    gap: 6px;
+    min-width: 0
+}
+
+.hud-overlay--editing .hud-music-search {
+    pointer-events: none
+}
+
+.hud-music-search__services {
+    display: flex;
+    gap: 4px
+}
+
+.hud-music-search button {
+    border: 0;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .1);
+    color: inherit;
+    font: 600 10px "Open Sans", Arial, sans-serif;
+    cursor: pointer
+}
+
+.hud-music-search__services button {
+    padding: 3px 7px
+}
+
+.hud-music-search__services button.active {
+    background: var(--text-notice);
+    color: var(--text-dark, #111)
+}
+
+.hud-music-search .hud-music-search__close {
+    margin-left: auto;
+    padding: 3px 6px
+}
+
+.hud-music-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 6px;
+    outline: none;
+    background: rgba(0, 0, 0, .35);
+    color: inherit;
+    font: 12px "Open Sans", Arial, sans-serif
+}
+
+.hud-music-search input:focus {
+    border-color: var(--text-notice)
+}
+
+.hud-music-search p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.35;
+    opacity: .75;
+    white-space: normal
+}
+
+.hud-music-search .hud-music-search__error {
+    color: #ff8b7d;
+    opacity: 1
+}
+
+.hud-music-search__results {
+    display: grid;
+    gap: 3px;
+    max-height: 210px;
+    overflow-y: auto
+}
+
+.hud-music-search__results button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px;
+    background: transparent;
+    text-align: left
+}
+
+.hud-music-search__results button.active {
+    background: rgba(255, 255, 255, .16)
+}
+
+.hud-music-search__results img,
+.hud-music-search__art {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 4px;
+    object-fit: cover;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .08)
+}
+
+.hud-music-search__results span {
+    display: grid;
+    min-width: 0
+}
+
+.hud-music-search__results strong,
+.hud-music-search__results small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.hud-music-search__results strong {
+    font-size: 11px
+}
+
+.hud-music-search__results small {
+    font-size: 10px;
+    opacity: .7
+}
+
+.hud-music-guide {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    font-size: 11px;
+    line-height: 1.4
+}
+
+.hud-music-guide summary {
+    cursor: pointer;
+    font-weight: 700
+}
+
+.hud-music-guide h4 {
+    margin: 10px 0 4px;
+    color: var(--text-notice);
+    font-size: 11px
+}
+
+.hud-music-guide ul {
+    margin: 0;
+    padding-left: 16px
+}
+
+.hud-music-guide li {
+    margin-bottom: 4px;
+    color: var(--text-secondary)
+}
+
+.hud-music-guide b {
+    color: var(--text-primary)
+}
+
+.hud-media-shortcuts {
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 6px;
+    background: var(--bg-secondary)
+}
+
+.hud-media-shortcuts>span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px
+}
+
+.hud-media-shortcuts kbd {
+    font: 700 10px "Open Sans", Arial, sans-serif;
+    color: var(--text-notice)
+}
+
+.hud-media-shortcuts small {
+    color: var(--text-muted);
+    font-size: 10px
+}
+
 .hud-avatar,
 .hud-shirt {
     display: inline-flex;
@@ -3926,6 +4638,38 @@ th {
     max-height: none;
     position: relative;
     display: flex
+}
+
+.settings-view .media-shortcuts {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--bg-hover)
+}
+
+.settings-view .media-shortcuts__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px
+}
+
+.settings-view .media-shortcuts p {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 12px
+}
+
+.settings-view .media-shortcuts__recording,
+.settings-view .media-shortcuts__conflict {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--bg-selected);
+    font-size: 12px
+}
+
+.settings-view .media-shortcuts__conflict {
+    background: var(--btn-danger)
 }
 
 .settings-view [data-hook=close] {
@@ -5882,4 +6626,19 @@ a:hover {
     font-size: 13px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     pointer-events: none
+}
+
+.hud-shorts-readout {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .75);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2
 }
