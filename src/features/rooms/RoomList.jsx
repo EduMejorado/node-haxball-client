@@ -9,7 +9,7 @@ import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { useHudProfiles } from "../game/hud/hudProfiles.js";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
 import HudOverlay from "../game/hud/HudOverlay.jsx";
-import { copyText, getRoomLink, openRoomInNewInstance } from "./roomLink.js";
+import { copyText, getRoomLink, openRoomInNewInstance, parseRoomInput, roomMatchesSearch } from "./roomLink.js";
 
 const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick, onContextMenu }) => {
   const flagClass = "flagico " + "f-" + room.data.flag;
@@ -44,6 +44,9 @@ function RoomList() {
   const hudProfiles = useHudProfiles(player, setPlayerField);
   const [rooms, setRooms] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  // The native menu must stay referenced while it is open: if it is garbage-collected (which happens
+  // quickly while a game runs), choosing an item does nothing.
+  const menuRef = useRef(null);
   const containerRef = useRef(null);
   const psRef = useRef(null);
   const [roomSelected, setRoomSelected] = useState(null);
@@ -91,9 +94,8 @@ function RoomList() {
   const handleSearchChange = useCallback((e) => setSearchTerm(e.target.value), []);
 
   const filteredRooms = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    if (!term) return rooms;
-    return rooms.filter((room) => room.data.name.toLowerCase().includes(term));
+    if (!searchTerm.trim()) return rooms;
+    return rooms.filter((room) => roomMatchesSearch(room, searchTerm));
   }, [rooms, searchTerm]);
 
   const handleRowClick = useCallback((roomId) => setRoomSelected(roomId), [setRoomSelected]);
@@ -157,22 +159,14 @@ function RoomList() {
     });
   }, [navigate, promptUser, roomSelected, rooms]);
 
-  const handleJoinHidden = useCallback(async () => {
-    const input = await promptUser({
-      title: "Join hidden room",
-      message: "Enter the room link or ID:",
-      placeholder: "https://www.haxball.com/play?c=… or ID",
-      submitText: "Next",
-    });
-    if (!input) return;
-    const trimmed = input.trim();
-    const idMatch = trimmed.match(/\?c=([^&]+)/);
-    const passwordMatch = trimmed.match(/&p=([^&]+)/);
-    const roomId = idMatch ? idMatch[1] : trimmed;
+  // A link or ID typed in Link Join, or pasted in the search box for a room the list does not show.
+  const joinByInput = useCallback(async (input) => {
+    const parsed = parseRoomInput(input);
+    const roomId = parsed?.id || String(input || "").trim();
     if (!roomId) return;
-    
+
     let password = null;
-    if (passwordMatch && passwordMatch.length > 0 &&passwordMatch[1]) {
+    if (parsed?.hasPassword) {
       password = await promptUser({
         title: "Room password",
         message: "Enter password below.\nLeave empty if none.",
@@ -183,7 +177,17 @@ function RoomList() {
     }
 
     navigate(`/JoinRoom/${roomId}`, { state: { password: password || null } });
-  }, [navigate, promptUser]);
+  }, [promptUser, navigate]);
+
+  const handleJoinHidden = useCallback(async () => {
+    const input = await promptUser({
+      title: "Join hidden room",
+      message: "Enter the room link or ID:",
+      placeholder: "https://www.haxball.com/play?c=… or ID",
+      submitText: "Next",
+    });
+    if (input) joinByInput(input);
+  }, [promptUser, joinByInput]);
 
   const showToast = useCallback((message) => {
     clearTimeout(toastTimerRef.current);
@@ -206,6 +210,7 @@ function RoomList() {
     event.preventDefault();
     setRoomSelected(roomId);
     const menu = new nw.Menu();
+    menuRef.current = menu;
     menu.append(new nw.MenuItem({ label: "Copy room link", click: () => copyAndNotify(getRoomLink(room.id), "Room link") }));
     menu.append(new nw.MenuItem({ label: "Copy room name", click: () => copyAndNotify(room.data.name, "Room name") }));
     menu.append(new nw.MenuItem({ type: "separator" }));
@@ -368,7 +373,7 @@ function RoomList() {
               <div className="room-search">
                 <input
                   type="text"
-                  placeholder="Search room..."
+                  placeholder="Search by name, ID or link..."
                   value={searchTerm}
                   onChange={handleSearchChange}
                 />
@@ -412,6 +417,9 @@ function RoomList() {
                         <tr>
                           <td colSpan={4} data-hook="no-results">
                             No rooms match "{searchTerm}"
+                            {parseRoomInput(searchTerm) && <button type="button" className="room-search__join" onClick={() => joinByInput(searchTerm)}>
+                              Join room {parseRoomInput(searchTerm).id} by link
+                            </button>}
                           </td>
                         </tr>
                       ) : (
