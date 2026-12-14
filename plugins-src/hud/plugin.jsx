@@ -299,7 +299,8 @@ function SettingsTab({ app, settings, close }) {
 const mount = (container, element) => {
   const root = createRoot(container);
   root.render(element);
-  return () => root.unmount();
+  // The client removes the container while it renders: unmount right after, not during it.
+  return () => setTimeout(() => root.unmount(), 0);
 };
 
 Hud.client = function (app) {
@@ -330,7 +331,9 @@ Hud.client = function (app) {
     if (stored && JSON.stringify(stored) !== JSON.stringify(settings.store.get())) settings.reload();
   });
   app.on("ping", ({ ping }) => latencyStore.set(Number.isFinite(ping) ? Math.round(ping) : null));
-  app.on("roomJoined", () => {
+  app.on("roomJoined", ({ isHost }) => {
+    // The host (and the sandbox) has no ping to anyone: 0, as in 1.3.
+    latencyStore.set(isHost ? 0 : null);
     matchStats.set(EMPTY_STATS);
     handicap.set(0);
   });

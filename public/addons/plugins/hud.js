@@ -6466,7 +6466,7 @@ function SettingsTab({ app, settings, close }) {
 var mount = (container, element) => {
   const root = createRoot(container);
   root.render(element);
-  return () => root.unmount();
+  return () => setTimeout(() => root.unmount(), 0);
 };
 Hud.client = function(app) {
   const removeStyle = addStyle("hud", hud_default);
@@ -6497,7 +6497,8 @@ Hud.client = function(app) {
     if (stored && JSON.stringify(stored) !== JSON.stringify(settings.store.get())) settings.reload();
   });
   app.on("ping", ({ ping }) => latencyStore.set(Number.isFinite(ping) ? Math.round(ping) : null));
-  app.on("roomJoined", () => {
+  app.on("roomJoined", ({ isHost }) => {
+    latencyStore.set(isHost ? 0 : null);
     matchStats.set(EMPTY_STATS2);
     handicap.set(0);
   });

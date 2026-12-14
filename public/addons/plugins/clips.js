@@ -833,6 +833,13 @@ function createBoundedWebmClipOffThread(headerBlob, chunks, mimeType, durationMs
 }
 
 // plugins-src/clips/videoBuffer.js
+var CLUSTER_ID2 = [31, 67, 182, 117];
+function hasCluster(bytes) {
+  for (let i = 0; i + CLUSTER_ID2.length <= bytes.length; i++) {
+    if (CLUSTER_ID2.every((value, j) => bytes[i + j] === value)) return true;
+  }
+  return false;
+}
 function selectMimeType() {
   const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
@@ -840,29 +847,63 @@ function selectMimeType() {
 var isVideoSupported = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement !== "undefined" && Boolean(HTMLCanvasElement.prototype.captureStream);
 function startVideoBuffer(canvas, audio, seconds) {
   const canvasStream = canvas.captureStream(30);
-  const stream = new MediaStream([...canvasStream.getVideoTracks(), ...audio?.getAudioTracks?.() ?? []]);
-  const mimeType = selectMimeType();
-  const recorder = new MediaRecorder(stream, {
-    ...mimeType ? { mimeType } : {},
-    videoBitsPerSecond: 25e5,
-    videoKeyFrameIntervalDuration: 2e3
-  });
-  const type = recorder.mimeType || mimeType || "video/webm";
   let chunks = [];
   let header = null;
-  recorder.ondataavailable = (event) => {
-    if (!event.data?.size) return;
-    const now = Date.now();
-    const chunk = { blob: event.data, time: now };
-    if (!header) header = chunk;
-    chunks.push(chunk);
-    const cutoff = now - (Math.max(5, Number(seconds()) || 15) + 3) * 1e3;
-    chunks = chunks.filter((item) => item.time >= cutoff);
+  let recorder = null;
+  let type = "video/webm";
+  let watchdog = null;
+  let headerTimer = null;
+  const record = (withAudio2) => {
+    const tracks = [...canvasStream.getVideoTracks(), ...withAudio2 ? audio?.getAudioTracks?.() ?? [] : []];
+    const mimeType = selectMimeType();
+    const next = new MediaRecorder(new MediaStream(tracks), {
+      ...mimeType ? { mimeType } : {},
+      videoBitsPerSecond: 25e5,
+      videoKeyFrameIntervalDuration: 2e3
+    });
+    type = next.mimeType || mimeType || "video/webm";
+    chunks = [];
+    header = null;
+    const headParts = [];
+    const readHeader = async () => {
+      const blob = new Blob(headParts, { type });
+      if (!header && recorder === next && hasCluster(new Uint8Array(await blob.arrayBuffer()))) header = { blob, time: Date.now() };
+    };
+    next.ondataavailable = (event) => {
+      if (!event.data?.size || recorder !== next) return;
+      const now = Date.now();
+      const chunk = { blob: event.data, time: now };
+      if (!header) {
+        headParts.push(event.data);
+        readHeader();
+      }
+      chunks.push(chunk);
+      const cutoff = now - (Math.max(5, Number(seconds()) || 15) + 3) * 1e3;
+      chunks = chunks.filter((item) => item.time >= cutoff);
+    };
+    recorder = next;
+    next.start(1e3);
+    clearTimeout(headerTimer);
+    headerTimer = setTimeout(() => {
+      if (next.state === "recording") next.requestData();
+    }, 60);
   };
-  recorder.start(1e3);
-  const headerTimer = setTimeout(() => {
-    if (recorder.state === "recording") recorder.requestData();
-  }, 60);
+  const stopRecorder = () => {
+    if (!recorder) return;
+    recorder.ondataavailable = null;
+    if (recorder.state !== "inactive") recorder.stop();
+    recorder = null;
+  };
+  const withAudio = Boolean(audio?.getAudioTracks?.().length);
+  record(withAudio);
+  if (withAudio) {
+    watchdog = setTimeout(() => {
+      if (chunks.length > 1) return;
+      console.warn("clips: the video with sound is not recording; recording it without sound");
+      stopRecorder();
+      record(false);
+    }, 3e3);
+  }
   return {
     async save(wantedSeconds = seconds()) {
       const durationMs = Math.max(1, Number(wantedSeconds) || 15) * 1e3;
@@ -875,8 +916,8 @@ function startVideoBuffer(canvas, audio, seconds) {
     },
     stop() {
       clearTimeout(headerTimer);
-      recorder.ondataavailable = null;
-      if (recorder.state !== "inactive") recorder.stop();
+      clearTimeout(watchdog);
+      stopRecorder();
       canvasStream.getTracks().forEach((track) => track.stop());
       chunks = [];
       header = null;
