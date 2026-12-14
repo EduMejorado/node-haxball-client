@@ -6,7 +6,7 @@ import typing from '../../assets/images/typing.png';
 import { loadImage } from "../../utils/loadImage.js";
 
 // Player renderer settings copied onto every new renderer (rooms and replays).
-const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "displayMode", "resolution", "playerAvatarTexturePath"];
+const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "backgroundFPS", "displayMode", "resolution", "playerAvatarTexturePath"];
 
 // Builds the default renderer with the player's settings and zoom applied.
 // It is not initialized: hand it to room.setRenderer(), or set .room and call initialize().

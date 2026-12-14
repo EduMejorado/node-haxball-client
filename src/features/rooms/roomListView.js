@@ -1,4 +1,5 @@
 // Search, distance filter and sorting of the room list.
+import { roomMatchesSearch } from "./roomLink.js";
 
 // Distance filter choices in km; 0 means no limit.
 export const DISTANCE_LIMITS = [0, 100, 200, 500, 1000, 2000, 5000];
@@ -22,7 +23,8 @@ export function filterAndSortRooms(rooms, { search = "", maxDistance = 0, sortBy
   const compare = COMPARE[sortBy] ?? COMPARE.distance;
   const direction = descending ? -1 : 1;
   return rooms
-    .filter((room) => (!term || room.data.name.toLowerCase().includes(term))
+    // The search matches the room name, its ID (whole or part) or a pasted room link.
+    .filter((room) => roomMatchesSearch(room, search)
       && (!(maxDistance > 0) || room.dist <= maxDistance))
     // Rooms that tie stay ordered by distance, nearest first.
     .sort((a, b) => direction * compare(a, b) || a.dist - b.dist);

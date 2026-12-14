@@ -8,6 +8,12 @@ function createInstance(id, number, route = '/') {
   return { id, number, name: `Instance ${number}`, src: url.toString() };
 }
 
+// Tells a tab whether it is the one on screen (plugins read it as app.instance.active).
+function postActiveState(instanceId, active) {
+  const frame = document.getElementById(`instance-panel-${instanceId}`);
+  frame?.contentWindow?.postMessage({ type: 'node-haxball:instance-active', active }, '*');
+}
+
 function getAvailableInstanceNumber(instances) {
   const usedNumbers = new Set(instances.map((instance) => instance.number));
   let number = 1;
@@ -43,8 +49,8 @@ export default function InstanceTabs() {
 
   useEffect(() => {
     tabRefs.current[activeInstanceId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-    window.discordPresence?.setActive(activeInstanceId);
-  }, [activeInstanceId]);
+    instances.forEach((instance) => postActiveState(instance.id, instance.id === activeInstanceId));
+  }, [activeInstanceId, instances]);
 
   useEffect(() => {
     if (!isInfoOpen) return undefined;
@@ -155,7 +161,6 @@ export default function InstanceTabs() {
 
   const closeInstance = (instanceId) => {
     if (instances.length === 1) return;
-    window.discordPresence?.remove(instanceId);
     const closingIndex = instances.findIndex((instance) => instance.id === instanceId);
     const remainingInstances = instances.filter((instance) => instance.id !== instanceId);
     setInstances(remainingInstances);
@@ -180,7 +185,7 @@ export default function InstanceTabs() {
               <strong>node haxball client</strong>
               <p>A desktop HaxBall client built with React, Vite, NW.js, and node-haxball, with multiple instances and extended game tools.</p>
               <dl>
-                <div><dt>Version</dt><dd>{window.nw?.App?.manifest?.version || '1.1.6'}</dd></div>
+                <div><dt>Version</dt><dd>{window.nw?.App?.manifest?.version || '-'}</dd></div>
                 <div><dt>Author</dt><dd>wxyz-abcd</dd></div>
                 <div><dt>License</dt><dd>MIT</dd></div>
               </dl>
@@ -238,6 +243,7 @@ export default function InstanceTabs() {
             title={instance.name}
             aria-labelledby={`instance-tab-${instance.id}`}
             aria-hidden={instance.id !== activeInstance.id}
+            onLoad={() => postActiveState(instance.id, instance.id === activeInstance.id)}
           />
         ))}
       </main>

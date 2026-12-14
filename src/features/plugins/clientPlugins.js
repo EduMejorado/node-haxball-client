@@ -12,14 +12,19 @@
 
 import { normalizeKeys } from "./keyNames.js";
 
-export const CLIENT_API_VERSION = 2;
+export const CLIENT_API_VERSION = 3;
 
 export const EVENTS = [
   "roomListLoaded", "beforeJoin", "joinFailed", "roomJoined", "roomLeft", "languageChanged",
   "screenChanged", "ping",
+  // v3 (this fork)
+  "instanceChanged", "dataChanged",
 ];
 export const SCREENS = { roomList: "/RoomList", createRoom: "/CreateRoom", sandbox: "/CreateSandbox", nickname: "/" };
 export const BUTTON_PLACES = ["roomList", "game"];
+// app.addPanel places: over the game field ("game"), over the room list ("roomList") or over
+// every screen ("app").
+export const PANEL_PLACES = ["game", "roomList", "app"];
 
 // Route of each screen the player can be on (app.screen); "game" while in a room.
 const ROUTE_SCREENS = [
@@ -39,9 +44,15 @@ const commands = new Map(); // name -> { name, description, run, plugin }
 const overlays = new Set();
 const hotkeys = new Set(); // { plugin, codes(), run, block, repeat }
 const hudHiders = new Set();
+const scoreboardHiders = new Set();
+const panels = new Set(); // { id, plugin, place, render, order }
+const settingsTabs = new Set(); // { id, plugin, label, render }
 const running = new Map(); // plugin name -> { stop }
 const uiListeners = new Set();
 let buttonsSnapshot = [];
+let panelsSnapshot = [];
+let settingsTabsSnapshot = [];
+let scoreboardHidden = false;
 let toasts = []; // { id, plugin, text }, oldest first
 let toastId = 0;
 
@@ -49,10 +60,19 @@ let toastId = 0;
 const host = {
   navigate: () => {},
   getLanguage: () => "english",
+  // v3: the player's data (active account) and a way to save a plugin's own data in it.
+  getPlayer: () => ({}),
+  setPluginData: () => {},
+  // v3: an input dialog; resolves to the text, or null when cancelled.
+  prompt: async () => null,
 };
 let lastRoomList = [];
 let currentRoom = null;
 let gameCanvas = null;
+let gameAudio = null;
+let selectedRoom = null;
+// This window's game tab (instance.html): its id and whether it is the tab on screen.
+const instance = { id: null, active: true };
 let routeScreen = "nickname";
 let screen = "nickname";
 
@@ -70,9 +90,10 @@ function updateScreen() {
 }
 
 // The room the player is in (set by the game screen), or null. `canvas` is the game's canvas.
-export function setCurrentRoom(room, canvas = null) {
+export function setCurrentRoom(room, canvas = null, audio = null) {
   currentRoom = room ?? null;
   gameCanvas = currentRoom ? canvas : null;
+  gameAudio = currentRoom ? audio : null;
   if (!currentRoom) {
     stats = emptyStats();
     Object.assign(statsCounters, { frames: 0, since: null, lagSum: 0, lagCount: 0, lastInput: null });
@@ -124,6 +145,28 @@ export function pingChanged(ping, median, max) {
 
 export function isHudHidden() {
   return hudHiders.size > 0;
+}
+
+export function isScoreboardHidden() {
+  return scoreboardHidden;
+}
+
+// The room selected in the room list (or null), for app.selectedRoom and roomList buttons.
+export function setSelectedRoom(room) {
+  selectedRoom = room ?? null;
+}
+
+// Called by the tab window's messages (see InstanceTabs.jsx) and once at start.
+export function setInstance({ id = instance.id, active = instance.active } = {}) {
+  const changed = id !== instance.id || active !== instance.active;
+  instance.id = id;
+  instance.active = !!active;
+  if (changed) emit("instanceChanged", { ...instance });
+}
+
+// The player's saved data changed (account switch, settings): plugins reading app.data get told.
+export function playerDataChanged() {
+  emit("dataChanged", {});
 }
 
 // ── Hotkeys ────────────────────────────────────────────────────────────────────
@@ -180,7 +223,35 @@ function notifyUI() {
 
 function changedUI() {
   buttonsSnapshot = [...buttons];
+  panelsSnapshot = [...panels].sort((a, b) => a.order - b.order);
+  settingsTabsSnapshot = [...settingsTabs];
+  scoreboardHidden = scoreboardHiders.size > 0;
   notifyUI();
+}
+
+export function getPanelsSnapshot() {
+  return panelsSnapshot;
+}
+
+export function getSettingsTabsSnapshot() {
+  return settingsTabsSnapshot;
+}
+
+// Mounts a panel or settings tab in `container`; returns what unmounts it. Errors are logged.
+export function mountPluginView(view, container, context = {}) {
+  let cleanup = null;
+  try {
+    cleanup = view.render(container, context);
+  } catch (error) {
+    report(view.plugin, `"${view.id}" failed to render`, error);
+  }
+  return () => {
+    try {
+      if (typeof cleanup === "function") cleanup();
+    } catch (error) {
+      report(view.plugin, `"${view.id}" failed to unmount`, error);
+    }
+  };
 }
 
 export function getToastsSnapshot() {
@@ -250,6 +321,12 @@ export function getButtonsSnapshot() {
 
 export function isRunning(name) {
   return running.has(name);
+}
+
+// Shared with plugins built with React (app.ui): they must use the client's own copy.
+const ui = { React: null, ReactDOM: null, jsxRuntime: null, split: null };
+export function setUiLibraries(libraries) {
+  Object.assign(ui, libraries);
 }
 
 // ── The API a plugin gets ──────────────────────────────────────────────────────
@@ -388,7 +465,7 @@ function createApp(name, getVariables) {
         title: String(title),
         onClick: () => {
           try {
-            onClick();
+            onClick({ selectedRoom });
           } catch (error) {
             report(name, `button "${label}" failed`, error);
           }
@@ -417,6 +494,100 @@ function createApp(name, getVariables) {
 
     // draw({ ctx, width, height, room, state, toScreen }) runs on every rendered game frame, on a
     // transparent canvas over the field. toScreen(x, y) turns map coordinates into canvas pixels.
+    // ── v3 (this fork) ──
+
+    // Hides the client's scoreboard (score and timer bar) while the plugin wants it hidden, e.g. to
+    // draw its own. Returns a function that shows it again.
+    hideScoreboard() {
+      const token = {};
+      scoreboardHiders.add(token);
+      changedUI();
+      return track(() => {
+        scoreboardHiders.delete(token);
+        changedUI();
+      });
+    },
+
+    // A layer the plugin draws into with the DOM (or React, see app.ui): render(container) is called
+    // when the place is shown and may return a cleanup function. place: "game" (over the field, while
+    // in a room), "roomList" or "app" (every screen). The container lets clicks through to what is
+    // below it; give pointer-events: auto to the elements that take clicks. Returns a function that
+    // removes it.
+    addPanel({ id = "panel", place, render, order = 0 }) {
+      if (!PANEL_PLACES.includes(place)) throw new Error(`addPanel: place must be one of ${PANEL_PLACES.join(", ")}`);
+      if (typeof render !== "function") throw new Error("addPanel: render must be a function");
+      const panel = { id: `${name}:${id}`, plugin: name, place, render, order: Number(order) || 0 };
+      panels.add(panel);
+      changedUI();
+      return track(() => {
+        panels.delete(panel);
+        changedUI();
+      });
+    },
+
+    // A tab in Settings. render(container, { close }) fills it while it is open and may return a
+    // cleanup function; close() closes the settings. Returns a function that removes the tab.
+    addSettingsTab({ id = "settings", label, render }) {
+      if (typeof render !== "function") throw new Error("addSettingsTab: render must be a function");
+      const tab = { id: `${name}:${id}`, plugin: name, label: String(label ?? name), render };
+      settingsTabs.add(tab);
+      changedUI();
+      return track(() => {
+        settingsTabs.delete(tab);
+        changedUI();
+      });
+    },
+
+    // The plugin's own saved data (any JSON), kept with the player's settings of the active account.
+    // set(value) replaces it; the "dataChanged" event tells when it may have changed (account switch).
+    get data() {
+      return host.getPlayer()?.addons?.plugins?.[name]?.data ?? null;
+    },
+    setData(value) {
+      host.setPluginData(name, value === undefined ? null : JSON.parse(JSON.stringify(value)));
+    },
+
+    // A read-only copy of the player's settings (name, keys, extrapolation, geo...).
+    get player() {
+      return structuredCloneSafe(host.getPlayer());
+    },
+
+    // Asks for a text, as the client does for room passwords. Resolves to the text or null.
+    // { title, message, placeholder, inputType ("text" or "password"), submitText }
+    prompt(options = {}) {
+      return host.prompt(options);
+    },
+
+    // The room selected in the room list ({ id, data: { name, players, maxPlayers, password... } }).
+    get selectedRoom() {
+      return selectedRoom;
+    },
+
+    // A MediaStream with the game's sounds while in a room (for recording), or null.
+    get gameAudio() {
+      return (typeof gameAudio === "function" ? gameAudio() : gameAudio) ?? null;
+    },
+
+    // WebRTC transport stats of the current room: { transportRtt, packetLoss, choke } (null when
+    // unknown), or null outside the desktop app.
+    async getNetworkStats() {
+      return typeof window !== "undefined" && typeof window.getHaxNetworkStats === "function"
+        ? window.getHaxNetworkStats()
+        : null;
+    },
+
+    // This window's game tab: { id, active }. Each tab runs its own copy of every plugin; use
+    // "instanceChanged" to know when this one comes to the front (e.g. to show its state only once).
+    get instance() {
+      return { ...instance };
+    },
+
+    // The client's React (React, ReactDOM with createRoot, jsxRuntime) and split-screen helpers
+    // (split: claimSplit, releaseSplit, useActiveSplit...), for plugins that draw panels with them.
+    get ui() {
+      return ui;
+    },
+
     addOverlay(draw) {
       if (typeof draw !== "function") throw new Error("addOverlay: draw must be a function");
       const overlay = { plugin: name, draw };
@@ -427,6 +598,14 @@ function createApp(name, getVariables) {
 
   const dispose = () => [...cleanups].forEach((remove) => remove());
   return { app, dispose };
+}
+
+function structuredCloneSafe(value) {
+  try {
+    return JSON.parse(JSON.stringify(value ?? {}));
+  } catch {
+    return {};
+  }
 }
 
 // Starts a plugin's client part. Returns false (and logs) if it throws while starting.

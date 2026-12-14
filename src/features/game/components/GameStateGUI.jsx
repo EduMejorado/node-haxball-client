@@ -67,7 +67,6 @@ export default function GameStateGUI({ roomRef }) {
         <div className="score">{roomScore.blue}</div>
         <div className="teamicon blue" />
       </div>
-      <div className="fps-limit-fix" />
       <div ref={timerView} className={`game-timer-view`}>
         <span className={`overtime ${overtime ? 'on' : ''}`}>{t("OVERTIME!")}</span>
         <span className="digit" data-value={m1}>{m1}</span>

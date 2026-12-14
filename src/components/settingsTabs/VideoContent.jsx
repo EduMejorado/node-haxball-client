@@ -210,6 +210,14 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         onChange={(value) => rendererChanged("targetFPS", value)}
       />
       <NumericInput
+        title={t("Background FPS")}
+        min={1}
+        max={240}
+        value={playerCopy.renderer.backgroundFPS ?? playerDefaultValues.renderer.backgroundFPS}
+        defaultValue={playerDefaultValues.renderer.backgroundFPS}
+        onChange={(value) => rendererChanged("backgroundFPS", value)}
+      />
+      <NumericInput
         title={t("Disc line width")}
         min={0}
         max={100}

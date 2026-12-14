@@ -4,6 +4,7 @@ import { expandThemeVariables } from './themeUtils.js';
 import { parseThemeFile, planThemeImport, uniqueThemeId } from './themeIds.js';
 
 const ThemeContext = createContext(null);
+const INSTANCE_THEME_KEYS = ['--instance-bar-bg', '--instance-tab-bg', '--instance-tab-active', '--instance-accent', '--instance-text', '--instance-muted', '--instance-border'];
 
 // ── File-based storage helpers (NW.js) ──
 
@@ -100,8 +101,15 @@ function deleteCustomThemeFromDisk(themeId) {
 
 function applyThemeToDOM(variables) {
   const root = document.documentElement;
+  clearThemeFromDOM();
   for (const [key, value] of Object.entries(variables)) {
     root.style.setProperty(key, value);
+  }
+  if (window.parent !== window) {
+    const resolvedVariables = { ...variables };
+    const computed = getComputedStyle(root);
+    INSTANCE_THEME_KEYS.forEach((key) => { resolvedVariables[key] = computed.getPropertyValue(key).trim(); });
+    window.parent.postMessage({ type: 'node-haxball:theme-variables', variables: resolvedVariables }, '*');
   }
 }
 

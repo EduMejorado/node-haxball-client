@@ -10,19 +10,24 @@ import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { setPendingReplay } from "../replay/replayStore.js";
 import { DISTANCE_LIMITS, defaultDescending, filterAndSortRooms } from "./roomListView.js";
 import PluginButtons from "../plugins/PluginButtons.jsx";
-import { emit as emitClientEvent } from "../plugins/clientPlugins.js";
+import { emit as emitClientEvent, setSelectedRoom } from "../plugins/clientPlugins.js";
+import { PluginPanels } from "../plugins/PluginViews.jsx";
 import { t, useT } from "../../i18n/index.js";
+import AccountsPopup from "../accounts/AccountsPopup.jsx";
+import { copyText, getRoomLink, openRoomInNewInstance, parseRoomInput } from "./roomLink.js";
 
-const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
+const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick, onContextMenu }) => {
   useT();
   const flagClass = "flagico " + "f-" + room.data.flag;
   const click = useCallback(()=>onClick(room.id), [onClick, room.id]);
   const doubleClick = useCallback(()=>onDoubleClick(room.id), [onDoubleClick, room.id]);
+  const contextMenu = useCallback((event)=>onContextMenu(event, room.id), [onContextMenu, room.id]);
 
   return (
     <tr
       onClick={click}
       onDoubleClick={doubleClick}
+      onContextMenu={contextMenu}
       className={isSelected ? "selected" : ""}
     >
       <td>
@@ -42,14 +47,19 @@ const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
 
 function RoomList() {
   useT();
-  const { player, setPlayerField } = usePlayerData();
+  const { player, setPlayerField, activeAccount, switchAccount } = usePlayerData();
   const [rooms, setRooms] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  // The native menu must stay referenced while it is open: if it is garbage-collected (which happens
+  // quickly while a game runs), choosing an item does nothing.
+  const menuRef = useRef(null);
   const containerRef = useRef(null);
   const psRef = useRef(null);
   const [roomSelected, setRoomSelected] = useState(null);
   const [popupComponent, setPopupComponent] = useState(null);
   const [popupProps, setPopupProps] = useState({});
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const navigate = useNavigate();
   //const join = useCallback((roomId) => navigate(`/JoinRoom/${roomId}`), [navigate]);
   const closePopup = useCallback(()=>{
@@ -128,9 +138,9 @@ function RoomList() {
         submitText: t("Join"),
       });
       if (password === null) return;
-      navigate(`/JoinRoom/${roomId}`, { state: { password } });
+      navigate(`/JoinRoom/${roomId}`, { state: { password, roomName: room?.data?.name } });
     } else {
-      navigate(`/JoinRoom/${roomId}`);
+      navigate(`/JoinRoom/${roomId}`, { state: { roomName: room?.data?.name } });
     }
   }, [navigate, rooms, promptUser]);
 
@@ -145,28 +155,20 @@ function RoomList() {
         submitText: t("Join"),
       });
       if (password === null) return;
-      navigate(`/JoinRoom/${roomSelected}`, { state: { password } });
+      navigate(`/JoinRoom/${roomSelected}`, { state: { password, roomName: room?.data?.name } });
     } else {
-      navigate(`/JoinRoom/${roomSelected}`);
+      navigate(`/JoinRoom/${roomSelected}`, { state: { roomName: room?.data?.name } });
     }
   }, [navigate, roomSelected, rooms, promptUser]);
 
-  const handleJoinHidden = useCallback(async () => {
-    const input = await promptUser({
-      title: t("Join hidden room"),
-      message: t("Enter the room link or ID:"),
-      placeholder: "https://www.haxball.com/play?c=… or ID",
-      submitText: t("Next"),
-    });
-    if (!input) return;
-    const trimmed = input.trim();
-    const idMatch = trimmed.match(/\?c=([^&]+)/);
-    const passwordMatch = trimmed.match(/&p=([^&]+)/);
-    const roomId = idMatch ? idMatch[1] : trimmed;
+  // A link or ID typed in Link Join, or pasted in the search box for a room the list does not show.
+  const joinByInput = useCallback(async (input) => {
+    const parsed = parseRoomInput(input);
+    const roomId = parsed?.id || String(input || "").trim();
     if (!roomId) return;
-    
+
     let password = null;
-    if (passwordMatch && passwordMatch.length > 0 &&passwordMatch[1]) {
+    if (parsed?.hasPassword) {
       password = await promptUser({
         title: t("Room password"),
         message: t("Enter password below.\nLeave empty if none."),
@@ -177,13 +179,62 @@ function RoomList() {
     }
 
     navigate(`/JoinRoom/${roomId}`, { state: { password: password || null } });
-  }, [navigate, promptUser]);
+  }, [promptUser, navigate]);
+
+  const handleJoinHidden = useCallback(async () => {
+    const input = await promptUser({
+      title: t("Join hidden room"),
+      message: t("Enter the room link or ID:"),
+      placeholder: "https://www.haxball.com/play?c=… or ID",
+      submitText: t("Next"),
+    });
+    if (input) joinByInput(input);
+  }, [promptUser, joinByInput]);
+
+  const showToast = useCallback((message) => {
+    clearTimeout(toastTimerRef.current);
+    setToast(message);
+    toastTimerRef.current = setTimeout(() => setToast(null), 1800);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
+
+  const copyAndNotify = useCallback(async (text, label) => {
+    const ok = await copyText(text);
+    if (isMountedRef.current) showToast(ok ? t("{what} copied", { what: label }) : t("Could not copy to clipboard"));
+  }, [showToast]);
+
+  // Native (system) context menu provided by NW.js.
+  const handleRowContextMenu = useCallback((event, roomId) => {
+    const room = rooms.find((r) => r.id === roomId);
+    const nw = window.nw;
+    if (!room || !nw?.Menu) return;
+    event.preventDefault();
+    setRoomSelected(roomId);
+    const menu = new nw.Menu();
+    menuRef.current = menu;
+    menu.append(new nw.MenuItem({ label: t("Copy room link"), click: () => copyAndNotify(getRoomLink(room.id), t("Room link")) }));
+    menu.append(new nw.MenuItem({ label: t("Copy room name"), click: () => copyAndNotify(room.data.name, t("Room name")) }));
+    menu.append(new nw.MenuItem({ type: "separator" }));
+    menu.append(new nw.MenuItem({ label: t("Join"), click: () => handleRowDoubleClick(room.id) }));
+    menu.append(new nw.MenuItem({ label: t("Open in new instance"), click: () => { if (!openRoomInNewInstance(room.id)) showToast(t("New instances need the tabs window")); } }));
+    menu.popup(event.clientX, event.clientY);
+  }, [rooms, copyAndNotify, handleRowDoubleClick, showToast]);
 
   const showCreateRoom = useCallback(() => navigate("/CreateRoom"), [navigate]);
   const handleSettings = useCallback(() => {
     setPopupProps({});
     setPopupComponent(()=>SettingsPopup);
   }, []);
+  const handleAccountSettings = useCallback((accountId) => {
+    switchAccount(accountId);
+    setPopupProps({});
+    setPopupComponent(() => SettingsPopup);
+  }, [switchAccount]);
+  const handleAccounts = useCallback(() => {
+    setPopupProps({ onConfigure: handleAccountSettings });
+    setPopupComponent(() => AccountsPopup);
+  }, [handleAccountSettings]);
   const refresh = useCallback(() => {
     setRooms([]);
     if (player.geo) {
@@ -218,6 +269,12 @@ function RoomList() {
     refresh();
   }, [refresh]);
 
+  // Plugins read it as app.selectedRoom (and roomList buttons get it in onClick).
+  useEffect(() => {
+    setSelectedRoom(rooms.find((r) => r.id === roomSelected) ?? null);
+    return () => setSelectedRoom(null);
+  }, [rooms, roomSelected]);
+
   useEffect(() => {
     if (roomSelected && !filteredRooms.some((r) => r.id === roomSelected)) {
       setRoomSelected(null);
@@ -239,6 +296,7 @@ function RoomList() {
       }
     };
   }, []);
+
   
   useEffect(() => {
     psRef.current?.update();
@@ -264,6 +322,7 @@ function RoomList() {
     <div className="container flexRow">
       <div className="flexCol flexGrow">
         <div className="roomlist-view">
+          <PluginPanels place="roomList" />
           <Popup
             PopupComponent={popupComponent}
             popupComponentProps={popupProps}
@@ -280,10 +339,11 @@ function RoomList() {
           <div className="dialog">
             <div>
               <h1>{t("Room list")}</h1>
+              <p className="room-list-account">{t("Account: {name}", { name: activeAccount?.name ?? "" })}</p>
               <div className="room-search">
                 <input
                   type="text"
-                  placeholder={t("Search room...")}
+                  placeholder={t("Search by name, ID or link...")}
                   value={searchTerm}
                   onChange={handleSearchChange}
                 />
@@ -299,6 +359,7 @@ function RoomList() {
               </div>
             </div>
             <p>{t("Tip: Join rooms near you to reduce lag.")}</p>
+            <p>{t("Tip: Right-click a room to copy its link.")}</p>
             <div className="splitter">
               <div className="list">
                 <table className="header">
@@ -335,6 +396,9 @@ function RoomList() {
                         <tr>
                           <td colSpan={4} data-hook="no-results">
                             {t("No rooms match the search or the distance filter.")}
+                            {parseRoomInput(searchTerm) && <button type="button" className="room-search__join" onClick={() => joinByInput(searchTerm)}>
+                              {t("Join room {id} by link", { id: parseRoomInput(searchTerm).id })}
+                            </button>}
                           </td>
                         </tr>
                       ) : (
@@ -345,6 +409,7 @@ function RoomList() {
                             isSelected={roomSelected === room.id}
                             onClick={handleRowClick}
                             onDoubleClick={handleRowDoubleClick}
+                            onContextMenu={handleRowContextMenu}
                           />
                         ))
                       )}
@@ -401,6 +466,10 @@ function RoomList() {
                   <i className="icon-cog"></i>
                   <div>{t("Settings")}</div>
                 </button>
+                <button onClick={handleAccounts} data-hook="accounts">
+                  <i className="icon-user"></i>
+                  <div>{t("Accounts")}</div>
+                </button>
                 <button onClick={goToNameForm} data-hook="changenick">
                   <i className="icon-cw"></i>
                   <div>{t("Change Nick")}</div>
@@ -408,6 +477,7 @@ function RoomList() {
               </div>
             </div>
             <p>{/* count all players of rooms */}</p>
+            {toast && <div className="room-list-toast" role="status">{toast}</div>}
           </div>
         </div>
       </div>

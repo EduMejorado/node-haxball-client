@@ -6,6 +6,7 @@ import InputContent from "./settingsTabs/InputContent.jsx";
 import MiscContent from "./settingsTabs/MiscContent.jsx";
 import ThemeContent from "./settingsTabs/ThemeContent.jsx";
 import PluginsContent from "./settingsTabs/PluginsContent.jsx";
+import { PluginView, usePluginSettingsTabs } from "../features/plugins/PluginViews.jsx";
 import { useCallback, useEffect, useRef } from "react";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { t, useT } from "../i18n/index.js";
@@ -18,6 +19,9 @@ function SettingsPopup({onClose, setCloseGuard, roomRef /*PlayerDataProvider*/})
   }, [setPlayerField]);
 
   const [activeTab, setActiveTab] = useState("sound");
+  // Tabs that enabled plugins added with app.addSettingsTab; their ids are "<plugin>:<id>".
+  const pluginTabs = usePluginSettingsTabs();
+  const pluginTab = pluginTabs.find((tab) => tab.id === activeTab);
 
   // A tab with unsaved changes (the theme editor) sets { save, discard } here.
   const unsavedRef = useRef(null);
@@ -60,7 +64,10 @@ function SettingsPopup({onClose, setCloseGuard, roomRef /*PlayerDataProvider*/})
       case "misc": return <MiscContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "theme": return <ThemeContent setUnsavedGuard={setUnsavedGuard} />;
       case "plugins": return <PluginsContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
-      default: return null;
+      default:
+        return pluginTab
+          ? <PluginView key={pluginTab.id} view={pluginTab} className="section selected plugin-settings-tab" context={{ close: () => onClose?.() }} />
+          : null;
     }
   };
 
@@ -112,6 +119,17 @@ function SettingsPopup({onClose, setCloseGuard, roomRef /*PlayerDataProvider*/})
           >
           {t("Plugins")}
           </button>
+          {pluginTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => selectTab(tab.id)}
+              data-hook="plugintabbtn"
+              data-plugin={tab.plugin}
+              className={activeTab === tab.id ? "active" : ""}
+            >
+            {tab.label}
+            </button>
+          ))}
         </div>
         <div className="tabcontents">
           {renderContent()}

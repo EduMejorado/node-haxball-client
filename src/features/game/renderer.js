@@ -130,6 +130,18 @@ export default function(API, params){
   });
 
   this.defineVariable({
+    name: "backgroundFPS",
+    description: "FPS limit while the application is in the background",
+    type: VariableType.Integer,
+    value: 15,
+    range: {
+      min: 1,
+      max: 240,
+      step: 1
+    }
+  });
+
+  this.defineVariable({
     name: "showNetGraph",
     description: "Show network stats (ping/jitter/packet loss) graph?",
     type: VariableType.Boolean,
@@ -290,7 +302,7 @@ export default function(API, params){
     ]
   };
 
-  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, netGraphGfx = null, netPingText = null, netLossText = null, netHistory = [], netMedianPing = 0, netMaxPingValue = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
+  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, inputLagDisplay = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, renderTimeDisplay = null, renderTimeRollingSum = 0, renderTimeRollingCount = 0, netGraphGfx = null, netPingText = null, netLossText = null, netHistory = [], netMedianPing = 0, netMaxPingValue = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
   var maxFramesInFlight = 2;
   var avatarImage = null;
 
@@ -1848,6 +1860,7 @@ export default function(API, params){
       renderBlockedByGPU = true;
       return RenderResult.blocked;
     }
+    const renderStartedAt = window.performance.now();
     var extrapolatedRoomState = thisRenderer.room.extrapolate(thisRenderer.extrapolation, true);
     if (!extrapolatedRoomState.gameState)
       return RenderResult.skipped;
@@ -1879,32 +1892,40 @@ export default function(API, params){
       updateText(spf);
       renderText();
     }
-    if (thisRenderer.showFPS && fpsText) {
-      fpsFrameCount++;
-      if (time - fpsLastSecond >= 1000) {
-        fpsDisplay = fpsFrameCount;
-        fpsFrameCount = 0;
-        fpsLastSecond = time;
-        fpsText.text = "FPS: " + fpsDisplay;
-      }
+    // Counted every frame (not only when the on-canvas counter is shown) so the HUD gets a
+    // stable frames-per-second value instead of the instantaneous 1/frame-time.
+    fpsFrameCount++;
+    if (time - fpsLastSecond >= 1000) {
+      fpsDisplay = fpsLastSecond ? Math.round(fpsFrameCount * 1000 / (time - fpsLastSecond)) : fpsFrameCount;
+      fpsFrameCount = 0;
+      fpsLastSecond = time;
+      if (thisRenderer.showFPS && fpsText) fpsText.text = "FPS: " + fpsDisplay;
     }
-    if (thisRenderer.showInputLag && inputLagText && thisRenderer.room._lastInputTime) {
+    if (thisRenderer.room._lastInputTime) {
       const currentInputTime = thisRenderer.room._lastInputTime;
       if (currentInputTime !== lastProcessedInputTime) {
         const lag = time - currentInputTime;
         inputLagRollingSum += lag;
         inputLagRollingCount++;
         lastProcessedInputTime = currentInputTime;
+        // Show the running average from the first input instead of waiting for 10 of them.
+        inputLagDisplay = inputLagRollingSum / inputLagRollingCount;
       }
       
       if (inputLagRollingCount >= 10) {
-        const avgLag = inputLagRollingSum / inputLagRollingCount;
-        inputLagText.text = "Input Lag: " + avgLag.toFixed(2) + "ms";
+        if (inputLagText) inputLagText.text = "Input Lag: " + inputLagDisplay.toFixed(2) + "ms";
         inputLagRollingSum = 0;
         inputLagRollingCount = 0;
       }
     }
     rendererObj.render({container: stage});
+    renderTimeRollingSum += window.performance.now() - renderStartedAt;
+    renderTimeRollingCount++;
+    if (renderTimeRollingCount >= 30) {
+      renderTimeDisplay = renderTimeRollingSum / renderTimeRollingCount;
+      renderTimeRollingSum = 0;
+      renderTimeRollingCount = 0;
+    }
     if (queue?.onSubmittedWorkDone) {
       renderBlockedByGPU = false;
       _trackSubmittedFrame(queue);
@@ -1924,6 +1945,11 @@ export default function(API, params){
     messageChannel.port2.postMessage(null);
   }
 
+  function _getFrameLimit() {
+    const isInBackground = typeof document !== "undefined" && (document.hidden || !document.hasFocus());
+    return isInBackground ? thisRenderer.backgroundFPS : thisRenderer.targetFPS;
+  }
+
   function _onLoopMessage() {
     messagePending = false;
     if (!isLoopRunning) return;
@@ -1934,9 +1960,10 @@ export default function(API, params){
 
     var now = performance.now();
     const bypassFrameLimit = forceImmediateRender;
+    const frameLimit = _getFrameLimit();
 
-    // If targetFPS > 0, we prioritize that. 
-    if (thisRenderer.targetFPS > 0 && !bypassFrameLimit) {
+    // If frameLimit > 0, we prioritize that.
+    if (frameLimit > 0 && !bypassFrameLimit) {
       if (now < targetFrameTime) {
         // Not time yet? Use a hybrid approach to save CPU
         var remaining = targetFrameTime - now;
@@ -1952,7 +1979,7 @@ export default function(API, params){
         return;
       }
       // TIME TO RENDER
-      targetFrameTime = Math.max(now, targetFrameTime + 1000 / thisRenderer.targetFPS);
+      targetFrameTime = Math.max(now, targetFrameTime + 1000 / frameLimit);
     }
 
     renderFromCustomLoop = true;
@@ -1961,8 +1988,8 @@ export default function(API, params){
     renderFromCustomLoop = false;
     if (renderResult === RenderResult.rendered) {
       forceImmediateRender = false;
-      if (thisRenderer.targetFPS > 0 && bypassFrameLimit)
-        targetFrameTime = now + 1000 / thisRenderer.targetFPS;
+      if (frameLimit > 0 && bypassFrameLimit)
+        targetFrameTime = now + 1000 / frameLimit;
     }
     if (renderResult === RenderResult.blocked)
       return;
@@ -2044,7 +2071,15 @@ export default function(API, params){
   };
 
   this.fps = function(){
-    return 1/spf;
+    return fpsDisplay || (spf ? 1/spf : null);
+  };
+
+  this.inputLag = function(){
+    return inputLagDisplay;
+  };
+
+  this.renderTime = function(){
+    return renderTimeDisplay;
   };
 
   // Which graphics backend actually ended up running (used by the benchmark report).

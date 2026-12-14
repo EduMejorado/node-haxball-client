@@ -32,9 +32,12 @@ export default function JoinRoom() {
   const [joined, setJoined] = useState(false);
   const [cancel, setCancel] = useState(null);
   const [disconnectedMessage, setDisconnectedMessage] = useState(null);
+  // Lines a plugin shows while it keeps the player on this screen after a failed join (hold()).
+  const [holdMessages, setHoldMessages] = useState(null);
   const [popup, setPopup] = useState(null);
   const cancelRef = useRef(null);
-  const { roomRef, loading, connInfo, joinRoom } = useRoomJoin();
+  const { roomRef, initialChatRowsRef, loading, connInfo, joinRoom } = useRoomJoin();
+  const roomName = location.state?.roomName || null;
 
   const closePopup = useCallback(() => {
     setPopup(null);
@@ -72,6 +75,7 @@ export default function JoinRoom() {
     cancelRef.current = null;
     setCancel(null);
     setDisconnectedMessage(null);
+    setHoldMessages(null);
     emitClientEvent("beforeJoin", { roomId });
 
     joinRoom({
@@ -112,11 +116,14 @@ export default function JoinRoom() {
         });
       },
       onOpen: () => {
+        setHoldMessages(null);
         setJoined(true)
       },
       onClose: async (err) => {
         const msg = err?.toString?.() ?? String(err);
         // Plugins may retry (e.g. wait for a free spot); ignored once the player left this screen.
+        // hold(lines) keeps the player on the connecting screen, showing `lines`, instead of the error.
+        let held = false;
         emitClientEvent("joinFailed", {
           roomId,
           reason: failureReason(err),
@@ -125,7 +132,13 @@ export default function JoinRoom() {
           retry: () => {
             if (mountedRef.current) attemptJoin(roomId, password, null);
           },
+          hold: (lines) => {
+            if (!mountedRef.current) return;
+            held = true;
+            setHoldMessages((Array.isArray(lines) ? lines : [lines]).map(String));
+          },
         });
+        if (held) return;
         const isPasswordError =
           /password/i.test(msg) || /wrong/i.test(msg) || /incorrect/i.test(msg);
 
@@ -162,7 +175,7 @@ export default function JoinRoom() {
     if (!id) return;
     attemptJoin(id, location.state?.password || null, null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [id]);
 
   const popupModal = (
     <Popup
@@ -173,9 +186,11 @@ export default function JoinRoom() {
   );
 
   // Use early returns (same pattern as original) so only one view shows at a time
-  if (loading && connInfo) return (<>{popupModal}<ConnectingState cancel={cancel} connInfo={connInfo} /></>);
+  const title = roomName ? t("Connecting to {room}", { room: roomName }) : undefined;
+  const leave = () => { setHoldMessages(null); cancel?.(); navigate('/RoomList'); window.API.Callback.remove("Wheel"); };
+  if ((loading && !joined && !disconnectedMessage) || holdMessages) return (<>{popupModal}<ConnectingState title={title} cancel={cancel} onCancel={leave} connInfo={connInfo} messages={holdMessages ?? undefined} /></>);
   if (disconnectedMessage) return (<>{popupModal}<ErrorConnection message={disconnectedMessage} /></>);
-  if (joined) return <>{popupModal}<Game roomRef={roomRef} /></>;
+  if (joined) return <>{popupModal}<Game roomRef={roomRef} initialChatRowsRef={initialChatRowsRef} /></>;
 
   // Still loading but no connInfo yet, or password popup is showing
   return popupModal;

@@ -187,7 +187,6 @@ export default function ThemeContent({ setUnsavedGuard }) {
   // ── Background image toggle ──
   const handleBgImageToggle = useCallback(() => {
     setEditVars(prev => {
-      const current = prev['--bg-body-image'] || 'none';
       const updated = {
         ...prev,
         '--bg-body-image': 'none',
@@ -253,7 +252,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
       a.download = themeExportFileName(getTheme(activeThemeId));
       a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
+    } catch {
       // Fallback: copy to clipboard
       navigator.clipboard?.writeText(json);
     }
@@ -462,6 +461,8 @@ export default function ThemeContent({ setUnsavedGuard }) {
           ))}
         </select>
       </div>
+
+      <p className="theme-instance-hint">Customize a theme to edit the instance bar background, tabs, active indicator, text, icons, and borders.</p>
 
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo, useSyncExternalStore } from "react";
 import { createGameRenderer } from './createGameRenderer.js';
 import setGameInputs from "./gameInput.js";
 import { createBenchmark } from "./benchmark.js";
 import { installExtrapolationCache } from "./extrapolationCache.js";
 import { usePlayerData } from '../../hooks/usePlayerData.jsx';
+import RoomsPanel from "../rooms/RoomsPanel.jsx";
 import LeaveRoomPopup from "./components/popups/LeaveRoomPopup.jsx";
 import RoomLinkPopup from "./components/popups/RoomLinkPopup.jsx";
 import { HEADLESS_TOKEN_URL, applyRoomToken, roomLinkFor } from "../rooms/haxballCaptcha.js";
@@ -28,7 +29,8 @@ import TouchControls from "./components/TouchControls.jsx";
 import ChatIcon from "./components/ChatIcon.jsx";
 import { nearestZoomLevel } from "./zoom.js";
 import PluginButtons from "../plugins/PluginButtons.jsx";
-import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, pingChanged, runChatCommand, setCurrentRoom } from "../plugins/clientPlugins.js";
+import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, isScoreboardHidden, pingChanged, runChatCommand, setCurrentRoom, subscribeUI } from "../plugins/clientPlugins.js";
+import { PluginPanels } from "../plugins/PluginViews.jsx";
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
 import { t, useT } from "../../i18n/index.js";
@@ -38,6 +40,8 @@ function Sound(volume) {
   this.gain = this.audio.createGain();
   this.gain.gain.value = volume;
   this.gain.connect(this.audio.destination);
+  this.recordingDestination = this.audio.createMediaStreamDestination();
+  this.gain.connect(this.recordingDestination);
   this.loadSound = (path) => {
     return fetch(path).then(res => {
       if (!res.ok) throw new Error("failed load");
@@ -64,6 +68,9 @@ export default function Game({ roomRef, usingCustomAPI }) {
   const [stadiumName, setStadiumName] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showRoomView, setShowRoomView] = useState(false);
+  const scoreboardHidden = useSyncExternalStore(subscribeUI, isScoreboardHidden, isScoreboardHidden);
+  const [roomsOpen, setRoomsOpen] = useState(false);
+  const toggleRooms = useCallback(() => setRoomsOpen((open) => !open), []);
   const [players, setPlayers] = useState([]);
   const [teamsLocked, setTeamsLocked] = useState(true);
   const [gameStarted, setGameStarted] = useState(false);
@@ -256,6 +263,16 @@ export default function Game({ roomRef, usingCustomAPI }) {
         else
           chatApi.receiveNotice(t("Ping handicap requires a value in milliseconds."));
         break;
+      case "ping": {
+        const room = roomRef.current;
+        const ping = room?.isHost ? 0 : room?.currentPlayer?.ping;
+        chatApi.receiveNotice(
+          Number.isFinite(ping)
+            ? t("Latency to host: {value} ms", { value: Math.round(ping) })
+            : t("Latency to host is not available yet")
+        );
+        break;
+      }
       case "kick_ratelimit":
         if (tokens.length < 4)
           chatApi.receiveNotice(t("Usage: {usage}", { usage: "/kick_ratelimit <min> <rate> <burst>" }));
@@ -432,7 +449,8 @@ export default function Game({ roomRef, usingCustomAPI }) {
   // Client plugins: they know which room the player is in, and can draw over the field.
   useEffect(() => {
     const room = roomRef.current;
-    setCurrentRoom(room, canvasRef.current);
+    // The game's sounds, for plugins that record (the Sound is created a bit later, so it is read on use).
+    setCurrentRoom(room, canvasRef.current, () => soundRef.current?.recordingDestination?.stream ?? null);
     emitClientEvent("roomJoined", { room, isHost: !!room?.isHost });
     return () => {
       setCurrentRoom(null);
@@ -692,12 +710,17 @@ export default function Game({ roomRef, usingCustomAPI }) {
     <div tabIndex={-1} className={viewClass} style={{ "--chat-opacity": `${player.chat.opacity}`}}>
       <div className="gameplay-section">
         <div className="game-state-view" style={{visibility: !gameStarted ? 'hidden' : 'visible'}}>
-          <div className="bar-container" style={{pointerEvents:'none'}}>
+          <div className="bar-container" style={{pointerEvents:'none', visibility: scoreboardHidden ? 'hidden' : 'visible'}}>
             <GameStateGUI roomRef={roomRef} />
           </div>
+          {/* Keeps Chromium producing frames uncapped. It must stay visible even when the default
+              scoreboard is hidden: an animation on a hidden element no longer drives frames, which
+              capped the game at ~80 FPS with 36 ms hitches whenever "show default scoreboard" was off. */}
+          <div className="fps-limit-fix" aria-hidden="true" />
           <GameCanvas canvasRef={canvasRef} />
           <canvas ref={overlayRef} className="plugin-overlay" />
         </div>
+        <PluginPanels place="game" />
       </div>
 
       {touchControls && gameStarted && !showRoomView ? (
@@ -728,6 +751,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
             isRecording={isRecording}
             handleLink={handleLink}
             handleLeave={handleLeave}
+            handleRooms={toggleRooms}
             handleStadiumPick={handleStadiumPick}
             players={players}
             setPopup={setPopup}
@@ -735,7 +759,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
         ) : null}
       </div>
 
-      <div tabIndex={-1} className={`bottom-section ${uiClass}`} style={{zIndex:2, width:'50vw'}}>
+      <div tabIndex={-1} className={`bottom-section ${uiClass}`} style={{zIndex:2, width:'50%'}}>
 
         <ChatBox
           session={session}
@@ -756,10 +780,12 @@ export default function Game({ roomRef, usingCustomAPI }) {
           <button data-hook="chat" onClick={onTouchChat} aria-label={t("Chat")}><ChatIcon /></button>
         )}
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
+        <button data-hook="rooms" className={roomsOpen ? "active" : ""} onClick={toggleRooms}>{t("Rooms")}<span className="tooltip">{t("Room list beside the game, without leaving this room")}</span></button>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}><i className="icon-menu" />{t("Menu")}<span className="tooltip">{t("Toggle room view")} [Escape]</span></button>
         <PluginButtons place="game" />
         <button data-hook="settings" onClick={handleSettings}><i className="icon-cog" /></button>
       </div>
+      {roomsOpen && <RoomsPanel onClose={() => setRoomsOpen(false)} />}
       <Popup PopupComponent={popup?.component} closePopup={()=>setPopup(null)} popupComponentProps={popup?.props} ></Popup>
     </div>
   );

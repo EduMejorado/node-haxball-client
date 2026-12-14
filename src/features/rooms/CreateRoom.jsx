@@ -6,6 +6,7 @@ import Recaptcha from "./Recaptcha.jsx";
 import Popup from "../../components/Popup.jsx";
 import { isAndroid, solveCaptcha } from "../../platform/index.js";
 import { t, useT } from "../../i18n/index.js";
+import SensitiveInput from "../../components/SensitiveInput.jsx";
 
 export default function CreateRoom() {
   useT();
@@ -102,7 +103,7 @@ export default function CreateRoom() {
 
         <div className="label-input">
           <label>{t("Password:")}</label>
-          <input value={password} onChange={(e) => setPassword(e.target.value)} />
+          <SensitiveInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </div>
 
         <div className="label-input">
@@ -116,7 +117,7 @@ export default function CreateRoom() {
 
         <div className="label-input">
           <label>{t("Token:")} <a href="https://www.haxball.com/headlesstoken" onClick={openExternal('https://www.haxball.com/headlesstoken')}>{t("get")}</a></label>
-          <input value={token} onChange={(e) => setToken(e.target.value)} />
+          <SensitiveInput value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
         </div>
 
         <button onClick={() => setShowInRoomList(p => !p)}>

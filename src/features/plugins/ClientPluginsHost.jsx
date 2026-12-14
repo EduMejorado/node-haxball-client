@@ -1,10 +1,42 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import * as React from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import * as ReactDOM from "react-dom/client";
+import * as jsxRuntime from "react/jsx-runtime";
 import { useLocation, useNavigate } from "react-router-dom";
+import Popup from "../../components/Popup.jsx";
+import InputDialog from "../../components/InputDialog.jsx";
+import * as split from "../game/splitScreen.js";
+import { PluginPanels } from "./PluginViews.jsx";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { getLanguage, subscribeLanguage } from "../../i18n/index.js";
 import { getCachedAddons, loadAddons, subscribeAddons } from "./addonStore.js";
 import { getSessionFile, isPersistable } from "./addons.js";
-import { emit, getToastsSnapshot, setHost, setRoute, subscribeUI, syncClientPlugins } from "./clientPlugins.js";
+import {
+  emit, getToastsSnapshot, playerDataChanged, setHost, setInstance, setRoute, setUiLibraries, subscribeUI, syncClientPlugins,
+} from "./clientPlugins.js";
+
+setUiLibraries({ React, ReactDOM, jsxRuntime, split });
+
+// This window's game tab: instance.html?instance=<id>; the tab window tells it when it is on screen.
+function useInstanceState() {
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("instance");
+    // Same-origin frame: whether its <iframe> is the shown one ("active"), until the tabs window says otherwise.
+    let active = true;
+    try {
+      if (window.frameElement) active = window.frameElement.classList.contains("active");
+    } catch {
+      // not reachable: keep it active
+    }
+    setInstance({ id: id ?? "main", active });
+    const onMessage = (event) => {
+      if (event.source !== window.parent || event.data?.type !== "node-haxball:instance-active") return;
+      setInstance({ active: !!event.data.active });
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+}
 
 // Values of a plugin's variables: what the user saved in Settings → Plugins, or the defaults.
 function variablesOf(entry, saved) {
@@ -41,14 +73,49 @@ function PluginToasts() {
 export default function ClientPluginsHost() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { player } = usePlayerData();
+  const { player, setPlayerField } = usePlayerData();
   const savedRef = useRef(player.addons?.plugins);
   savedRef.current = player.addons?.plugins;
+  const playerRef = useRef(player);
+  playerRef.current = player;
   const [registry, setRegistry] = useState(getCachedAddons);
+  const [prompt, setPrompt] = useState(null); // props of the InputDialog of app.prompt
+  useInstanceState();
+
+  // app.data / app.setData: kept in player.addons.plugins[name].data, next to its settings.
+  const setPluginData = useCallback((name, data) => {
+    const addons = playerRef.current.addons ?? { plugins: {}, libraries: {} };
+    const plugins = addons.plugins ?? {};
+    const next = { ...addons, plugins: { ...plugins, [name]: { ...plugins[name], data } } };
+    playerRef.current = { ...playerRef.current, addons: next };
+    setPlayerField("addons", next);
+  }, [setPlayerField]);
+
+  const askText = useCallback((options) => new Promise((resolve) => {
+    const finish = (value) => {
+      setPrompt(null);
+      resolve(value);
+    };
+    setPrompt({
+      title: options.title,
+      message: options.message,
+      placeholder: options.placeholder,
+      inputType: options.inputType === "password" ? "password" : "text",
+      submitText: options.submitText,
+      cancelText: options.cancelText,
+      onSubmit: (value) => finish(value),
+      onCancel: () => finish(null),
+    });
+  }), []);
 
   useEffect(() => {
-    setHost({ navigate, getLanguage });
-  }, [navigate]);
+    setHost({ navigate, getLanguage, getPlayer: () => playerRef.current, setPluginData, prompt: askText });
+  }, [navigate, setPluginData, askText]);
+
+  // Plugins reading app.data or app.player hear about changes (an account switch, settings...).
+  useEffect(() => {
+    playerDataChanged();
+  }, [player]);
 
   useEffect(() => setRoute(pathname), [pathname]);
 
@@ -70,5 +137,11 @@ export default function ClientPluginsHost() {
     );
   }, [registry, saved]);
 
-  return <PluginToasts />;
+  return (
+    <>
+      <PluginToasts />
+      <PluginPanels place="app" />
+      <Popup PopupComponent={prompt ? InputDialog : null} popupComponentProps={prompt ?? {}} closePopup={() => prompt?.onCancel()} />
+    </>
+  );
 }

@@ -34,6 +34,7 @@ export default {
       showInputLag: true,
       showNetGraph: true,
       targetFPS: 80,
+      backgroundFPS: 15,
       displayMode: 'windowed',
       resolution: 'native',
       zoomCoeff: 1.0,
@@ -46,7 +47,7 @@ export default {
       down: ["KeyS", "ArrowDown"],
       left: ["KeyA", "ArrowLeft"],
       right: ["KeyD", "ArrowRight"],
-      kick: ["Space", "KeyX", "CtrlLeft"],
+      kick: ["Space", "KeyX", "CtrlLeft", "ShiftRight"],
     },
     // On-screen controls (Android). movement: "joystick" (appears where the thumb lands),
     // "fixedJoystick" (stays in the bottom-left corner) or "dpad" (a fixed cross).
