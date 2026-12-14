@@ -5,9 +5,14 @@
 // Volume changes only that app's audio session (as in the Windows volume mixer), never the game
 // or the system volume. One idle-priority PowerShell process takes one JSON command per line on
 // stdin and answers one JSON line; it starts on the first command and exits when idle.
+// When a player is not in the Windows media session (or Windows has none), play/pause and
+// previous/next fall back to the keyboard's media keys.
 
 const IDLE_EXIT_MS = 5 * 60 * 1000;
 const COMMAND_TIMEOUT_MS = 4000;
+// Starting PowerShell and compiling its helpers takes a few seconds on slow computers: the first
+// command waits for that before its own timeout counts.
+const STARTUP_TIMEOUT_MS = 20000;
 export const VOLUME_STEP = 0.05;
 
 const SCRIPT = String.raw`
@@ -53,9 +58,23 @@ public static class Audio {
   }
 }}
 "@
+# Media keys: a separate type, so play/pause still works if the audio helper above cannot compile.
+Add-Type -Language CSharp -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+namespace HaxKeys { public static class Keys {
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  public static bool Press(byte vk) { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); return true; }
+}}
+"@
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask=[System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation${"`"}1'}|select -First 1
 function Wait-Op($op,[Type]$t){$task=$asTask.MakeGenericMethod($t).Invoke($null,@($op));[void]$task.Wait(3000);$task.Result}
+# The player's own command; when there is no player session or it refuses, the media key.
+function Invoke-Media($ses,[scriptblock]$call,[byte]$vk){
+  if($ses){try{if([bool](Wait-Op (& $call $ses) ([bool]))){return @{ok=$true}}}catch{}}
+  try{if([HaxKeys.Keys]::Press($vk)){return @{ok=$true;key=$true}}}catch{}
+  return @{ok=$false;error='no-player'}
+}
 $mgr=$null
 try{$TM=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime];$mgr=Wait-Op ($TM::RequestAsync()) $TM}catch{}
 [Console]::Out.WriteLine('{"ready":true}');[Console]::Out.Flush()
@@ -70,15 +89,16 @@ while($null -ne ($line=[Console]::In.ReadLine())){
     }
     $names=@($c.processes|?{$_})
     if(-not $names.Count -and $ses){$names=@((([string]$ses.SourceAppUserModelId) -replace '\.exe$','' -split '[.!]')[0].ToLower())}
-    $v=$null
+    $v=$null;$m=$null
     switch([string]$c.cmd){
-      'toggle'{ if($ses){$r.ok=[bool](Wait-Op ($ses.TryTogglePlayPauseAsync()) ([bool]))}else{$r.error='no-player'} }
-      'next'{ if($ses){$r.ok=[bool](Wait-Op ($ses.TrySkipNextAsync()) ([bool]))}else{$r.error='no-player'} }
-      'previous'{ if($ses){$r.ok=[bool](Wait-Op ($ses.TrySkipPreviousAsync()) ([bool]))}else{$r.error='no-player'} }
+      'toggle'{ $m=Invoke-Media $ses {param($s) $s.TryTogglePlayPauseAsync()} 0xB3 }
+      'next'{ $m=Invoke-Media $ses {param($s) $s.TrySkipNextAsync()} 0xB0 }
+      'previous'{ $m=Invoke-Media $ses {param($s) $s.TrySkipPreviousAsync()} 0xB1 }
       'volume'{ $v=[HaxMedia.Audio]::Change($names,[float]$c.delta,-1) }
       'mute'{ $v=[HaxMedia.Audio]::Change($names,[float]::NaN,2) }
       'status'{ $v=[HaxMedia.Audio]::Change($names,[float]::NaN,-1) }
     }
+    if($m){$r.ok=$m.ok;if($m.error){$r.error=$m.error};if($m.key){$r.key=$true}}
     if($null -ne $v){ if($v){$p=$v -split '\|';$r.volume=[int]$p[0];$r.muted=($p[1] -eq '1');$r.ok=$true}else{$r.error='no-audio'} }
   }catch{ $r.error='failed' }
   [Console]::Out.WriteLine((ConvertTo-Json $r -Compress));[Console]::Out.Flush()
@@ -125,6 +145,7 @@ export function processesForApp(app) {
 }
 
 let child = null;
+let ready = false; // the PowerShell process answered {"ready":true}
 let buffer = "";
 let nextId = 1;
 let idleTimer = null;
@@ -149,26 +170,52 @@ function settle(id, result) {
   entry.resolve(result);
 }
 
-function stop() {
+function stop(error = "stopped") {
   const process = child;
   child = null;
+  ready = false;
   buffer = "";
   clearTimeout(idleTimer);
-  for (const id of [...pending.keys()]) settle(id, { ok: false, error: "stopped" });
+  for (const id of [...pending.keys()]) settle(id, { ok: false, error });
   try { process?.stdin?.end(); process?.kill(); } catch { /* already gone */ }
+}
+
+// A new file for each version of the script (djb2 of its text).
+function scriptHash() {
+  let hash = 5381;
+  for (let i = 0; i < SCRIPT.length; i++) hash = ((hash << 5) + hash + SCRIPT.charCodeAt(i)) >>> 0;
+  return hash.toString(36);
+}
+
+// The script as a file in the temp folder, run with -File: antivirus programs often stop
+// PowerShell started with -EncodedCommand. Without a writable temp folder, -EncodedCommand.
+function scriptArgs(require) {
+  try {
+    const fs = require("fs");
+    const path = require("path");
+    const file = path.join(require("os").tmpdir(), `haxballcito-media-${scriptHash()}.ps1`);
+    // UTF-8 with BOM: Windows PowerShell 5 reads a file without BOM as the ANSI code page.
+    if (!fs.existsSync(file)) fs.writeFileSync(file, `\ufeff${SCRIPT}`, "utf8");
+    return ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file];
+  } catch {
+    const encoded = require("buffer").Buffer.from(SCRIPT, "utf16le").toString("base64");
+    return ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded];
+  }
 }
 
 function start() {
   const require = nodeRequire();
   if (!require) return false;
   try {
-    const encoded = require("buffer").Buffer.from(SCRIPT, "utf16le").toString("base64");
-    child = require("child_process").spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+    child = require("child_process").spawn("powershell.exe", scriptArgs(require), { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
   } catch {
     child = null;
     return false;
   }
   const process = child;
+  ready = false;
+  process.stderr.setEncoding("utf8");
+  process.stderr.on("data", (text) => console.warn("[hud media]", String(text).trim().slice(0, 300)));
   process.stdout.setEncoding("utf8");
   process.stdout.on("data", (chunk) => {
     buffer += chunk;
@@ -177,10 +224,21 @@ function start() {
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
       if (!line) continue;
-      try { const result = JSON.parse(line); if (result.id) settle(result.id, result); } catch { /* noisy line */ }
+      try {
+        const result = JSON.parse(line);
+        if (result.ready) {
+          ready = true;
+          // The commands sent while it started get their normal time from now.
+          for (const [id, entry] of pending) {
+            clearTimeout(entry.timer);
+            entry.timer = setTimeout(() => settle(id, { ok: false, error: "timeout" }), COMMAND_TIMEOUT_MS);
+          }
+        } else if (result.id) settle(result.id, result);
+      } catch { /* noisy line */ }
     }
   });
-  const onExit = () => { if (child === process) stop(); };
+  // Ended before it was ready: something (often an antivirus) stopped PowerShell.
+  const onExit = () => { if (child === process) stop(ready ? "stopped" : "blocked"); };
   process.on("exit", onExit);
   process.on("error", onExit);
   process.stdin.on("error", onExit);
@@ -199,7 +257,7 @@ export function sendMediaCommand(action, app = target?.app) {
   const cmd = action === "volumeUp" || action === "volumeDown" ? "volume" : action;
   const delta = action === "volumeUp" ? VOLUME_STEP : action === "volumeDown" ? -VOLUME_STEP : undefined;
   const result = new Promise((resolve) => {
-    pending.set(id, { resolve, timer: setTimeout(() => settle(id, { ok: false, error: "timeout" }), COMMAND_TIMEOUT_MS) });
+    pending.set(id, { resolve, timer: setTimeout(() => settle(id, { ok: false, error: "timeout" }), ready ? COMMAND_TIMEOUT_MS : STARTUP_TIMEOUT_MS) });
   });
   try {
     child.stdin.write(`${JSON.stringify({ id, cmd, delta, app: app || "", processes: processesForApp(app) })}\n`);

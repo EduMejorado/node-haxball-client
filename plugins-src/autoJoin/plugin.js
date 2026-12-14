@@ -2,6 +2,8 @@
 // "Auto Join" in the room list (or any join while "allRooms" is on) keeps you on the connecting
 // screen, checks the room list every few seconds and joins when there is a free spot.
 
+import { withCompat } from "../_shared/compat.js";
+
 const TEXT = {
   english: { button: "Auto Join", title: "Join the selected room as soon as it has a free spot", select: "Select a room first", password: "Password required", passwordMessage: "This room requires a password:", waiting: "Waiting for an open slot...", retrying: "Retrying in {s} seconds...", gone: "The room is not in the list right now. Retrying in {s} seconds..." },
   spanish: { button: "Auto Join", title: "Entra a la sala seleccionada en cuanto tenga un lugar libre", select: "Primero elige una sala", password: "Contraseña requerida", passwordMessage: "Esta sala requiere contraseña:", waiting: "Esperando un cupo...", retrying: "Reintentando en {s} segundos...", gone: "La sala no aparece en la lista ahora. Reintentando en {s} segundos..." },
@@ -34,6 +36,7 @@ function AutoJoin(API) {
 }
 
 AutoJoin.client = function (app) {
+  app = withCompat(app, "autoJoin"); // the official client: selected room, prompt, hold
   const text = (key, values = {}) => (TEXT[app.language] ?? TEXT.english)[key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
   let target = null; // { roomId, password } of the "Auto Join" in progress
   let timer = null;
@@ -115,7 +118,10 @@ AutoJoin.client = function (app) {
   addButton();
   app.on("languageChanged", addButton);
 
-  return stop;
+  return () => {
+    stop();
+    app.disposeCompat?.();
+  };
 };
 
 export default AutoJoin;

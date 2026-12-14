@@ -41,7 +41,10 @@ const aliases = {
 const clientShims = {
   name: "client-shims",
   setup(b) {
-    b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (args) => (aliases[args.path] ? { path: aliases[args.path] } : undefined));
+    // Only the plugins' own imports: _shared/fallbackUi.js (the copy for clients without app.ui) and
+    // React's own packages get the real React.
+    const ownReact = (importer) => /[\\/]node_modules[\\/]/.test(importer) || path.basename(importer) === "fallbackUi.js";
+    b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (args) => (aliases[args.path] && !ownReact(args.importer) ? { path: aliases[args.path] } : undefined));
     const nodeModules = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`), ...NODE_PACKAGES]);
     b.onResolve({ filter: /.*/ }, (args) => (nodeModules.has(args.path) ? { path: args.path, external: true } : undefined));
     // import source from "./x.worker.js": the worker, bundled on its own, as text.
@@ -76,10 +79,11 @@ for (const name of plugins) {
     loader: { ".css": "text" },
     plugins: [clientShims],
     legalComments: "none",
+    minifySyntax: true, // drops React's development branches
     banner: { js: `// ${name}: built from plugins-src/${name} of ${pkg.name} ${pkg.version} (npm run build:plugins). Edit the sources, not this file.` },
     // evaluateAddon reads module.exports.default (the room part); its client part hangs on it.
     footer: { js: "module.exports = module.exports.default;" },
-    define: { "import.meta.env.VITE_DISCORD_APPLICATION_ID": '""' },
+    define: { "import.meta.env.VITE_DISCORD_APPLICATION_ID": '""', "process.env.NODE_ENV": '"production"' },
     logLevel: "warning",
   });
   console.log(`built ${path.relative(root, outfile)}`);

@@ -4,7 +4,11 @@
     "Los accesos directos al cliente (escritorio, menú Inicio, barra de tareas) se actualizan solos al nuevo exe en cada actualización.",
     "Plugins desde el HUD: en el editor del HUD (pestaña Plugins) y en Ajustes → HUD, cada plugin tiene su tarjeta para activarlo y sus opciones con los controles del HUD (Discord, clips, Auto Join...).",
     "Discord Rich Presence ya no necesita librerías: habla directo con Discord, y el plugin también funciona en el cliente oficial (copia discordPresence.js a su carpeta addons/plugins).",
-    "Cada botón de la lista de salas tiene su propio ícono (Entypo): Link Join, Auto Join, HUD, Sandbox, Replays, Accounts y Change Nick."
+    "Cada botón de la lista de salas tiene su propio ícono (Entypo): Link Join, Auto Join, HUD, Sandbox, Replays, Accounts y Change Nick.",
+    "Clips ahora también guarda GIF (GifClip de PAPURRI y Claudio): con el marcador de Haxball y el chat, zoom y cámara que sigue la pelota. Se elige la carpeta con un selector, el nombre del archivo en el chat se abre con un clic y hay botones Clip / Clips folder en la barra de arriba (con desplegable »).",
+    "Los plugins funcionan en los dos clientes: HUD, Clips, Auto Join y Discord andan en el cliente oficial, y los plugins del oficial (o de cualquiera) cargan en Haxballcito. En el HUD los plugins de otros aparecen con un ícono ⚙ y sus opciones sin tanto texto (la descripción queda al pasar el mouse).",
+    "Editor del HUD: «Look of all elements» cambia de una vez el color de texto, el color y la transparencia del fondo y la opacidad de todos los elementos.",
+    "Botones de música del HUD más confiables: esperan a que PowerShell arranque en PCs lentas, evitan el modo que bloquean algunos antivirus, usan las teclas multimedia si el reproductor no responde y avisan la causa si fallan."
   ],
   "2.0.1": [
     "Basado en node-haxball-client 2.0.0 (oficial): sistema de plugins, clips, notificaciones del chat y todo lo nuevo de upstream, con tus pestañas, cuentas, links de sala, panel Rooms y FPS en segundo plano.",

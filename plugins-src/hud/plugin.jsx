@@ -19,6 +19,7 @@ import { cloneDefaultHud, importHud } from "./hudConfig.js";
 import { useHudProfiles } from "./hudProfiles.js";
 import useMediaShortcuts from "./useMediaShortcuts.js";
 import HudPlugins from "./HudPlugins.jsx";
+import { withCompat } from "../_shared/compat.js";
 
 // ---- Stores shared by the room part and the client part (one copy per game tab) ----
 
@@ -313,6 +314,7 @@ const mount = (container, element) => {
 };
 
 Hud.client = function (app) {
+  app = withCompat(app, "hud"); // the official client (API 2): panels, data and React of its own
   const removeStyle = addStyle("hud", css);
   const settings = createSettings(app);
   const playerStore = createStore(app.player);
@@ -368,6 +370,7 @@ Hud.client = function (app) {
     restoreScoreboard?.();
     restoreClientHud?.();
     removeStyle();
+    app.disposeCompat?.();
   };
 };
 

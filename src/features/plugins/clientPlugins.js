@@ -576,7 +576,12 @@ function createApp(name, getVariables) {
       const key = String(commandName ?? "").replace(/^\//, "").toLowerCase();
       if (!/^[a-z0-9_-]+$/.test(key)) throw new Error("addChatCommand: use letters, digits, _ or - for the name");
       if (typeof run !== "function") throw new Error("addChatCommand: run must be a function");
-      if (commands.has(key)) throw new Error(`The command /${key} is already registered by ${commands.get(key).plugin}`);
+      // Taken by another plugin: the first one keeps it, and this plugin goes on without it (the
+      // official client throws here, which stopped the rest of a plugin's client part).
+      if (commands.has(key)) {
+        console.warn(`[plugin ${name}] /${key} is already registered by ${commands.get(key).plugin}: not added`);
+        return () => {};
+      }
       const command = { name: key, description: String(description), run, plugin: name };
       commands.set(key, command);
       return track(() => {

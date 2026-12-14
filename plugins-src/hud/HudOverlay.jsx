@@ -7,6 +7,7 @@ import useMusicNowPlaying, { isLocalMusicProvider, musicProvider } from "./useMu
 import HudElementPicker from "./HudElementPicker.jsx";
 import { OptionToggle, RangeNumber } from "./HudControls.jsx";
 import HudPlugins from "./HudPlugins.jsx";
+import HudAllStyle from "./HudAllStyle.jsx";
 import RadarWidget from "./HudRadar.jsx";
 import ShortVideosWidget from "./HudShortVideos.jsx";
 import { SHORT_VIDEO_PROVIDERS } from "./shortVideos.js";
@@ -230,7 +231,7 @@ function WeatherWidget({ geo }) {
 }
 
 const MEDIA_SUPPORTED = isMediaControlSupported();
-const MEDIA_ERRORS = { "no-player": "No player open", "no-audio": "App is silent", timeout: "No answer", unsupported: "Desktop only", failed: "Failed" };
+const MEDIA_ERRORS = { "no-player": "No player open", "no-audio": "App is silent", timeout: "No answer", unsupported: "Windows only", blocked: "PowerShell blocked", failed: "Failed" };
 const MEDIA_FEEDBACK_MS = 1600;
 
 // Buttons must not take focus (Space would press them) or reach the game's mouse handlers.
@@ -610,6 +611,7 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
     {tab === "elements" && <>
       <HudElementPicker hud={hud} onToggle={onToggle} onToggleMany={onToggleMany} selectedIds={selectedIds} onEdit={onEdit} />
       <p className="hud-editor-panel__hint">Click a tile to show or hide it. ✎ or clicking it on screen opens its settings.</p>
+      <HudAllStyle hud={hud} onChange={onChange} />
     </>}
     {tab === "edit" && !widget && <p className="hud-editor-panel__hint">Turn on an element in the Elements tab, then click it on screen to edit it.</p>}
     {tab === "edit" && widget && <>

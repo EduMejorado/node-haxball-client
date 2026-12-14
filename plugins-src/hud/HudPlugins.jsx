@@ -6,19 +6,23 @@ import { OptionToggle, RangeNumber } from "./HudControls.jsx";
 // off, and its settings with the editor's controls, as an element of the HUD is edited. Settings →
 // Plugins keeps the client's plain list. Used by the editor's Plugins tab and by Settings → HUD.
 
-// Names and marks of the plugins that come with the client; others show their own name.
+// Names and marks of the plugins that come with the client; any other plugin (one of the official
+// client, or anyone's) shows its own name and the default mark.
 const KNOWN = {
   autoJoin: { label: "Auto Join", mark: "↻" },
   clips: { label: "Clips & replays", mark: "▶" },
   discordPresence: { label: "Discord Rich Presence", mark: "◉" },
   modifyPlayerPing: { label: "Modify ping", mark: "≋" },
 };
+const DEFAULT_MARK = "⚙";
 const SELF = "hud"; // the HUD itself: its switch is the HUD on/off of its own settings
 
-const labelOf = (plugin) => KNOWN[plugin.name]?.label ?? plugin.name;
-const markOf = (plugin) => KNOWN[plugin.name]?.mark ?? plugin.name.slice(0, 1).toUpperCase();
 // "showRoomName" -> "Show room name"
-const humanize = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])(?=[a-z])/g, (m) => m.toLowerCase());
+const humanize = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])(?=[a-z])/g, (m) => m.toLowerCase())
+  .replace(/\b(gif|fps|url|id)\b/gi, (w) => w.toUpperCase());
+
+const labelOf = (plugin) => KNOWN[plugin.name]?.label ?? humanize(plugin.name);
+const markOf = (plugin) => KNOWN[plugin.name]?.mark ?? DEFAULT_MARK;
 
 // list() builds a new array each time: keep one snapshot per change for React.
 function usePlugins(api) {
@@ -95,25 +99,24 @@ function PluginSettings({ plugin, api }) {
   // Actions (Void) last, after what is set up.
   const variables = [...plugin.variables].sort((a, b) => (a.type === "Void") - (b.type === "Void"));
   return <div className="hud-plugin-settings">
-    <h5 className="hud-editor-section">{labelOf(plugin)}{plugin.version != null && <small> v{plugin.version}</small>}</h5>
-    {plugin.description && <p className="hud-editor-panel__hint">{plugin.description}</p>}
+    <h5 className="hud-editor-section" title={plugin.description}>{labelOf(plugin)}{plugin.version != null && <small> v{plugin.version}</small>}</h5>
     {!plugin.enabled && <p className="hud-editor-panel__hint">Off: turn it on above for these settings to take effect.</p>}
+    {/* Only the controls: each description is the tooltip of its row. */}
     {variables.map((variable) => <div key={variable.name} className="hud-plugin-variable" title={variable.description}>
       <VariableControl plugin={plugin} variable={variable} api={api} />
-      {variable.description && <small className="hud-plugin-variable__hint">{variable.description}</small>}
     </div>)}
     {!variables.length && <p className="hud-editor-panel__hint">This plugin has no settings.</p>}
   </div>;
 }
 
-function PluginTile({ plugin, selected, detailed, onToggle, onSelect }) {
+function PluginTile({ plugin, selected, onToggle, onSelect }) {
   const broken = !!plugin.error;
   return <div className={`hud-picker-tile${plugin.enabled ? " hud-picker-tile--on" : ""}${selected ? " hud-picker-tile--selected" : ""}`}>
     <button type="button" className="hud-picker-tile__toggle" aria-pressed={plugin.enabled} disabled={broken} title={broken ? plugin.error : plugin.description} onClick={() => onToggle(plugin, !plugin.enabled)}>
       <span className="hud-picker-tile__preview"><span className="hud-picker-sample hud-plugin-mark">{markOf(plugin)}</span></span>
       <span className="hud-picker-tile__copy">
         <strong>{labelOf(plugin)}</strong>
-        {(detailed || broken) && <small>{broken ? "Could not be loaded" : plugin.description}</small>}
+        {broken && <small>Could not be loaded</small>}
       </span>
       <HudSwitch on={plugin.enabled} />
     </button>
@@ -124,7 +127,7 @@ function PluginTile({ plugin, selected, detailed, onToggle, onSelect }) {
 /**
  * props:
  *  api: app.plugins (null without API 3: shows nothing)
- *  detailed: tiles with descriptions (Settings → HUD); compact in the editor
+ *  detailed: the wider layout of Settings → HUD; compact in the editor
  */
 export default function HudPlugins({ api, detailed = false }) {
   const plugins = usePlugins(api).filter((plugin) => plugin.name !== SELF);
@@ -145,7 +148,7 @@ export default function HudPlugins({ api, detailed = false }) {
     <section className="hud-picker__group">
       <h4>Plugins<span>{onCount}/{plugins.length}</span></h4>
       <div className="hud-picker__grid">
-        {plugins.map((plugin) => <PluginTile key={plugin.name} plugin={plugin} detailed={detailed} selected={plugin === selected} onToggle={toggle} onSelect={setSelectedName} />)}
+        {plugins.map((plugin) => <PluginTile key={plugin.name} plugin={plugin} selected={plugin === selected} onToggle={toggle} onSelect={setSelectedName} />)}
       </div>
       {!plugins.length && <p className="hud-picker__empty">No plugins.</p>}
     </section>

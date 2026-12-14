@@ -128,7 +128,7 @@ room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
 | `app.blockKey(keys)` | Keeps `keys` (as in `addHotkey`) from reaching the game, except while typing. E.g. `app.blockKey("KeyP")` so P does not pause. Returns a function that removes it. *(v2)* |
 | `app.hideHud()` | Hides the client's FPS, input lag and network HUD (the player's settings are not changed), e.g. to draw your own with `app.stats`. Returns a function that shows it again. *(v2)* |
 | `app.addButton({ place, label, title, icon, onClick })` | Adds a button to the room list (`place: "roomList"`) or next to the in-game menu (`place: "game"`). `onClick({ selectedRoom })` gets the room selected in the room list *(v3)*. `icon` is the name of one of the client's icons (Entypo: `cw`, `login`, `link`, `plus`, `cog`, `user`, `users`, `pencil`, `popup`, `right-circled`, `target`, `fast-forward`... see `src/components/Icon.jsx`) *(v3)*. Returns a function that removes it. |
-| `app.addChatCommand(name, run, { description })` | Adds `/name` to the chat of every room. `run(args, { room })` gets the words after the command. Returns a function that removes it. The client's own commands (`/avatar`, `/extrapolation`...) cannot be replaced. |
+| `app.addChatCommand(name, run, { description })` | Adds `/name` to the chat of every room. `run(args, { room })` gets the words after the command. Returns a function that removes it. The client's own commands (`/avatar`, `/extrapolation`...) cannot be replaced. A name another plugin already took stays with that plugin: Haxballcito logs a warning and returns a function that does nothing (the official client throws). |
 | `app.addOverlay(draw)` | Calls `draw(frame)` after every rendered game frame, to draw on a transparent canvas over the field. Returns a function that removes it. |
 | `app.hideScoreboard()` | Hides the client's scoreboard (score and timer bar), e.g. to draw your own. Returns a function that shows it again. *(v3)* |
 | `app.addPanel({ id, place, render, order })` | A layer you fill with the DOM (or React, see `app.ui`): `render(container)` is called when the place is shown and may return a cleanup function. `place`: `"game"` (over the field while in a room), `"roomList"` or `"app"` (every screen). The layer lets clicks through: give `pointer-events: auto` to what takes clicks. Returns a function that removes it. *(v3)* |
@@ -243,3 +243,17 @@ export default MyPlugin;
 ```
 
 A bundled plugin the player has not edited is updated with the app; an edited one is kept.
+
+### In the official client too
+
+The bundled plugins also run in the official node-haxball-client (plugin API 2): copy their files
+from `public/addons/plugins/` to its `addons/plugins` folder. Their client part starts with
+`app = withCompat(app, name)` (`plugins-src/_shared/compat.js`), which in API 2 stands in for what
+only Haxballcito has: panels (`addPanel`, a layer over the window on its screen), the plugin's
+`data` (in localStorage), `player`, `prompt`, `hideScoreboard`, the `selectedRoom` of room list
+buttons (read from the highlighted row) and `hold` of `joinFailed`. React comes from the client
+when it lends one (`app.ui`), else from a copy bundled in the plugin (`_shared/fallbackUi.js`).
+In Haxballcito (`app.version >= 3`) `withCompat` returns the app unchanged.
+
+Plugins made for the official client load in Haxballcito as they are: drop the file in the
+`addons/plugins` folder. The HUD lists them in its Plugins tab with a default ⚙ mark.

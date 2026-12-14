@@ -1,6 +1,9 @@
-// The client's React, read when used (app.ui.React): a plugin must never bundle its own copy, or
-// hooks break. Exposed by the client before any plugin file is loaded (see clientPlugins.js).
-const R = () => globalThis.__nodeHaxballClientUi.React;
+// The client's React, read when used (app.ui.React): in Haxballcito a plugin must use it, or hooks
+// break. Exposed by the client before any plugin file is loaded (see clientPlugins.js). A client
+// without it (the official one) gets the copy of fallbackUi.js.
+import { clientUi } from "./fallbackUi.js";
+
+const R = () => clientUi().React;
 
 export const useState = (...a) => R().useState(...a);
 export const useEffect = (...a) => R().useEffect(...a);
