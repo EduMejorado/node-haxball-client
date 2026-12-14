@@ -19,7 +19,6 @@ const COMPARE = {
 };
 
 export function filterAndSortRooms(rooms, { search = "", maxDistance = 0, sortBy = "distance", descending = false } = {}) {
-  const term = search.trim().toLowerCase();
   const compare = COMPARE[sortBy] ?? COMPARE.distance;
   const direction = descending ? -1 : 1;
   return rooms

@@ -88,7 +88,7 @@ this.defineVariable({ name: "hotkey", description: "Keys that do it.", type: Var
 // later: if (this.hotkey.includes(event.code)) ...
 ```
 
-## The client API (`app`), version 2
+## The client API (`app`), version 3
 
 This is the stable API: new versions add to it but do not change what is here. `app.version` tells
 which version the client has. Everything registered through `app` is removed automatically when the
@@ -102,12 +102,14 @@ Returns a function that removes the handler.
 |---|---|---|
 | `roomListLoaded` | `{ rooms }` | The room list was loaded or refreshed. |
 | `beforeJoin` | `{ roomId }` | A join attempt starts (also on every retry). |
-| `joinFailed` | `{ roomId, reason, code, message, retry }` | A join attempt failed. `reason` is `"full"`, `"password"`, `"banned"`, `"kicked"`, `"closed"` or `"other"`; `code` is node-haxball's error code; `retry()` tries again (it does nothing once the player left the join screen). |
+| `joinFailed` | `{ roomId, reason, code, message, retry }` | A join attempt failed. `reason` is `"full"`, `"password"`, `"banned"`, `"kicked"`, `"closed"` or `"other"`; `code` is node-haxball's error code; `retry()` tries again (it does nothing once the player left the join screen). `hold(lines)` keeps the connecting screen up with `lines` (an array of texts) instead of the error, e.g. while waiting to retry; Cancel still leaves it. *(v3)* |
 | `roomJoined` | `{ room, isHost }` | The player entered a room: joined, created or the sandbox. |
 | `roomLeft` | `{ room }` | The player left that room. |
 | `languageChanged` | `{ language }` | The language changed (`"english"`, `"spanish"`, `"portuguese"`, `"turkish"`). |
 | `screenChanged` | `{ screen, previous }` | The player went to another screen (see `app.screen`). *(v2)* |
 | `ping` | `{ ping, median, max }` | A new ping measure in a room you joined (not as host), in ms. `ping` is negative for a lost packet. *(v2)* |
+| `instanceChanged` | `{ id, active }` | This game tab came to the front or went behind (see `app.instance`). *(v3)* |
+| `dataChanged` | | The player's settings changed, e.g. another account was picked: read `app.data` and `app.player` again. *(v3)* |
 
 Game events (a goal, the game starting or stopping, a stadium change, a pause...) come to the
 room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
@@ -117,7 +119,7 @@ room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
 
 | Action | What it does |
 |---|---|
-| `app.joinRoom(roomId, { password })` | Joins a room, as joining from the room list does. |
+| `app.joinRoom(roomId, { password, roomName })` | Joins a room, as joining from the room list does. `roomName` is shown on the connecting screen. *(roomName: v3)* |
 | `app.getRoomList()` | The rooms of the last `roomListLoaded` (`[]` before the list was opened). |
 | `app.navigate(screen)` | Opens `"roomList"`, `"createRoom"`, `"sandbox"` or `"nickname"`. |
 | `app.notice(text)` | Shows a message in the chat of the current room (nothing outside a room). |
@@ -125,9 +127,15 @@ room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
 | `app.addHotkey(keys, run, { block, repeat })` | Calls `run(event)` when one of `keys` is pressed, except while typing (chat, text fields) or with Ctrl/Alt/Meta held. `keys` is the name of one of the plugin's variables (`Keys` or `String`, read on every press), a `KeyboardEvent.code` such as `"F8"`, or an array of codes. `block: true` keeps those keys from the game; `repeat: true` also runs while the key is held. Returns a function that removes it. *(v2)* |
 | `app.blockKey(keys)` | Keeps `keys` (as in `addHotkey`) from reaching the game, except while typing. E.g. `app.blockKey("KeyP")` so P does not pause. Returns a function that removes it. *(v2)* |
 | `app.hideHud()` | Hides the client's FPS, input lag and network HUD (the player's settings are not changed), e.g. to draw your own with `app.stats`. Returns a function that shows it again. *(v2)* |
-| `app.addButton({ place, label, title, onClick })` | Adds a button to the room list (`place: "roomList"`) or next to the in-game menu (`place: "game"`). Returns a function that removes it. |
+| `app.addButton({ place, label, title, onClick })` | Adds a button to the room list (`place: "roomList"`) or next to the in-game menu (`place: "game"`). `onClick({ selectedRoom })` gets the room selected in the room list *(v3)*. Returns a function that removes it. |
 | `app.addChatCommand(name, run, { description })` | Adds `/name` to the chat of every room. `run(args, { room })` gets the words after the command. Returns a function that removes it. The client's own commands (`/avatar`, `/extrapolation`...) cannot be replaced. |
 | `app.addOverlay(draw)` | Calls `draw(frame)` after every rendered game frame, to draw on a transparent canvas over the field. Returns a function that removes it. |
+| `app.hideScoreboard()` | Hides the client's scoreboard (score and timer bar), e.g. to draw your own. Returns a function that shows it again. *(v3)* |
+| `app.addPanel({ id, place, render, order })` | A layer you fill with the DOM (or React, see `app.ui`): `render(container)` is called when the place is shown and may return a cleanup function. `place`: `"game"` (over the field while in a room), `"roomList"` or `"app"` (every screen). The layer lets clicks through: give `pointer-events: auto` to what takes clicks. Returns a function that removes it. *(v3)* |
+| `app.addSettingsTab({ id, label, render })` | A tab in Settings: `render(container, { close })` fills it while it is open and may return a cleanup function; `close()` closes Settings. Returns a function that removes it. *(v3)* |
+| `app.setData(value)` | Saves the plugin's own data (any JSON) with the settings of the active account. See `app.data`. *(v3)* |
+| `app.prompt({ title, message, placeholder, inputType, submitText })` | Asks for a text as the client does for room passwords (`inputType: "password"` hides it). Resolves to the text, or `null` if cancelled. *(v3)* |
+| `app.getNetworkStats()` | Resolves to the WebRTC stats of the current room, `{ transportRtt, packetLoss, choke }` (`null` when unknown), or `null` outside the desktop app. *(v3)* |
 
 ### Overlay frames
 
@@ -163,8 +171,14 @@ app.addOverlay(({ ctx, state, toScreen }) => {
 | `app.screen` | Where the player is: `"nickname"`, `"roomList"`, `"createRoom"`, `"joining"`, `"sandbox"`, `"replay"` or `"game"` (in a room). *(v2)* |
 | `app.stats` | `{ fps, inputLag, ping, maxPing }` of the current room, as the HUD shows them (ms; `null` until measured, and outside rooms). *(v2)* |
 | `app.gameCanvas` | The canvas the game is drawn on while in a room, or `null`. For plugins that place their own canvas over it: use `app.addOverlay` when a 2D canvas is enough. *(v2)* |
+| `app.data` | The plugin's data saved with `app.setData` for the active account, or `null`. *(v3)* |
+| `app.player` | A read-only copy of the player's settings (name, avatar, keys, extrapolation, geo...). *(v3)* |
+| `app.selectedRoom` | The room selected in the room list (`{ id, data: { name, players, maxPlayers, password... } }`), or `null`. *(v3)* |
+| `app.gameAudio` | A `MediaStream` with the game's sounds while in a room (to record it with `app.gameCanvas`), or `null`. *(v3)* |
+| `app.instance` | `{ id, active }`: this game tab. Each tab of the app runs its own copy of every plugin; `active` is whether this tab is the one on screen. *(v3)* |
+| `app.ui` | The client's `React`, `ReactDOM` (with `createRoot` and `createPortal`), `jsxRuntime`, and `split` (the split-screen column helpers), for panels and tabs drawn with React. A plugin must use these and not a React of its own. *(v3)* |
 | `app.name` | The plugin's name. |
-| `app.version` | The version of this API (`2`). Things marked *(v2)* need version 2. |
+| `app.version` | The version of this API (`3`). Things marked *(v2)* or *(v3)* need that version. Version 3 is this fork's (node-haxball-client by EduMejorado). |
 
 ### Example: a hotkey and a toast
 
@@ -208,3 +222,23 @@ module.exports.client = function (app) {
 
 Want something that is not here? Open an issue describing the plugin you want to write: new events
 and actions are added when a plugin needs them.
+
+## The bundled plugins of this fork
+
+`hud`, `clips`, `autoJoin` and `discordPresence` come with the app, disabled until enabled in
+**Settings → Plugins**. Their sources are in `plugins-src/<name>/` (React/JSX, several files),
+built into one file each in `public/addons/plugins/` by `npm run build:plugins` (also run by
+`dist:win` and `dist:linux`). Edit the sources and build; do not edit the built files.
+
+The build (`scripts/build-plugins.mjs`) gives a plugin the client's React (`plugins-src/_shared`),
+imports `.css` files as text (add them with `_shared/style.js`), bundles `*.worker.js` imports as
+the text of a worker, and leaves Node modules as `require` calls. The entry file exports the room
+part with the client part on it:
+
+```js
+function MyPlugin(API) { /* room part */ }
+MyPlugin.client = (app) => { /* client part */ };
+export default MyPlugin;
+```
+
+A bundled plugin the player has not edited is updated with the app; an edited one is kept.

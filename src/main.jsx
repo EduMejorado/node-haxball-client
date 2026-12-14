@@ -11,8 +11,9 @@ const start = isNW
   : initPlatform().then(() => import('./Root.jsx')).then((mod) => mod.default);
 
 start
-  .then((Component) => {
-    createRoot(document.getElementById('root')).render(<Component />);
+  .then((loaded) => {
+    const App = loaded;
+    createRoot(document.getElementById('root')).render(<App />);
   })
   .catch((err) => {
     console.error("Startup failed", err);

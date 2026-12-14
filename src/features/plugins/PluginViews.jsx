@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { getPanelsSnapshot, getSettingsTabsSnapshot, mountPluginView, subscribeUI } from "./clientPlugins.js";
+import { getPanelsSnapshot, mountPluginView, subscribeUI } from "./clientPlugins.js";
 
 // A plugin's DOM view (app.addPanel / app.addSettingsTab): an empty element the plugin fills.
 // `context` is read when it mounts; the view is mounted again only when the plugin replaces it.
@@ -21,8 +21,4 @@ export function PluginPanels({ place }) {
       {panels.map((panel) => <PluginView key={panel.id} view={panel} className="plugin-panel" />)}
     </div>
   );
-}
-
-export function usePluginSettingsTabs() {
-  return useSyncExternalStore(subscribeUI, getSettingsTabsSnapshot, getSettingsTabsSnapshot);
 }

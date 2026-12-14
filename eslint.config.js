@@ -26,4 +26,10 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // Bundled plugins (scripts/build-plugins.mjs) run in the desktop app with Node's require.
+    files: ['plugins-src/**/*.{js,jsx}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node, nw: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', caughtErrors: 'none' }] },
+  },
 ])

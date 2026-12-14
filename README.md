@@ -195,7 +195,9 @@ See `src/themes/themes.js` for the full list of available CSS variables.
 
 ### Plugins
 
-Plugins are `.js` files in the `addons/plugins` folder (**Settings → Plugins → Open folder**). Besides node-haxball's room plugins, a plugin can extend the client itself: react to the room list and to joins, add buttons and chat commands, and draw over the field. See [docs/plugins.md](docs/plugins.md).
+Plugins are `.js` files in the `addons/plugins` folder (**Settings → Plugins → Open folder**). Besides node-haxball's room plugins, a plugin can extend the client itself: react to the room list and to joins, add buttons, chat commands, panels and settings tabs, and draw over the field. See [docs/plugins.md](docs/plugins.md).
+
+This client ships four plugins, off until you enable them in **Settings → Plugins**: **HUD** (a customizable overlay with its own editor and a Settings tab), **Clips** (the last seconds as a replay, a video or both), **Auto Join** (waits for a free spot in a full room) and **Discord Rich Presence**. Updating from 1.3 enables the ones you were using.
 
 ## Contributing
 
