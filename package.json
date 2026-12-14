@@ -22,7 +22,7 @@
     "preview": "cross-env vite build && cross-env node scripts/run-nw.js production",
     "build:plugins": "node scripts/build-plugins.mjs",
     "dist:win": "node scripts/package-win.mjs",
-    "dist:linux": "node scripts/build-plugins.mjs && vite build && nwbuild --platform=linux --mode=build --flavor=normal --ffmpeg=true --cacheDir=../nw-cache --outDir=../node-haxball-client-fork-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
+    "dist:linux": "node scripts/build-plugins.mjs && vite build && nwbuild --platform=linux --mode=build --flavor=normal --ffmpeg=true --cacheDir=../nw-cache --outDir=../node-haxball-client-fork-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./icons/* ./main.js ./package.json\"",
     "dist:all": "npm run dist:win && npm run dist:linux",
     "zip:win": "node scripts/package-win.mjs",
     "zip:linux": "npm run dist:linux && cd ../node-haxball-client-fork-out/linux && rm -f ../node-haxball-client-fork-linux.zip && zip -r ../node-haxball-client-fork-linux.zip .",
@@ -36,7 +36,7 @@
     "android:open": "cap open android"
   },
   "window": {
-    "icon": "",
+    "icon": "icons/app.png",
     "transparent": true,
     "frame": true
   },

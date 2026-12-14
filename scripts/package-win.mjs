@@ -57,7 +57,9 @@ if (!manifestOnly) {
     "--cacheDir=../nw-cache",
     `--outDir="${appDir}"`,
     "--managedManifest=true",
-    '"./dist/**/* ./updater/* ./main.js ./package.json"',
+    // The exe's icon (several sizes); the windows use icons/app.png (package.json "window").
+    "--app.icon=icons/app.ico",
+    '"./dist/**/* ./updater/* ./icons/* ./main.js ./package.json"',
   ]);
 
   // nw-builder names the exe after the package; give it the version too.

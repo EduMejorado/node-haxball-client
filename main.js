@@ -118,7 +118,7 @@ function createAPIForWindow(targetWindow) {
 }
 
 function openMainWindow() {
-  nw.Window.open(openPath, {}, function(win) {
+  nw.Window.open(openPath, { icon: "icons/app.png" }, function(win) {
     const w = win.window;
     w.createAPIForWindow = createAPIForWindow;
   });
@@ -143,6 +143,7 @@ function showUpdatePrompt(remoteManifest) {
   // Rough height: about two lines per note plus a heading per version; the list scrolls past the cap.
   const lines = releases.reduce((sum, release) => sum + 1.5 + release.notes.length * 2, 0);
   nw.Window.open("updater/update-prompt.html", {
+    icon: "icons/app.png",
     width: 460,
     height: releases.length ? Math.min(560, Math.round(200 + lines * 18)) : 200,
     resizable: true,
@@ -166,6 +167,7 @@ function showUpdatePrompt(remoteManifest) {
 
 function showUpdateProgress(remoteManifest) {
   nw.Window.open("updater/update-progress.html", {
+    icon: "icons/app.png",
     width: 440,
     height: 170,
     resizable: false,

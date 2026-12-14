@@ -5,7 +5,6 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { findpath } from "nw";
 
 if (process.platform !== "win32") {
   console.error("Shortcuts are only created on Windows.");
@@ -14,7 +13,7 @@ if (process.platform !== "win32") {
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const launcher = path.join(projectRoot, "scripts", "launch.vbs");
-const icon = await findpath(); // nw.exe carries an icon; the project has no .ico of its own
+const icon = path.join(projectRoot, "icons", "app.ico");
 
 const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
 const command = `
