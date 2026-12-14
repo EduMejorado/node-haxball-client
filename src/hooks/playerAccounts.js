@@ -1,5 +1,6 @@
 import playerDataDefaultValues from "./PlayerDataDefaultValues.js";
 import { mergeDefaults } from "./useLocalStorageState.js";
+import { migrateLegacyFeatures } from "./legacyFeatures.js";
 
 export const PLAYER_ACCOUNTS_STORAGE_KEY = "playerAccounts";
 export const PLAYER_ACCOUNTS_VERSION = 1;
@@ -10,7 +11,7 @@ export function createAccountId() {
 }
 
 export function normalizePlayerData(player) {
-  return mergeDefaults(player || {}, playerDataDefaultValues);
+  return migrateLegacyFeatures(mergeDefaults(player || {}, playerDataDefaultValues));
 }
 
 export function clonePlayerData(player) {
