@@ -251,6 +251,12 @@ if (updateInstallArg) {
     });
   });
 } else {
+  // Shortcuts left pointing at an exe an earlier update moved or renamed open this one again. Only
+  // the packaged app (in development the exe is nw.exe), in the background.
+  const manifest = nw.App.manifest;
+  if (path.basename(process.execPath).toLowerCase().startsWith(manifest.name)) {
+    updater.repairShortcuts(process.execPath, [manifest.name, ...(manifest.previousNames ?? [])]);
+  }
   updater.checkNewVersion((err, newerVersionExists, remoteManifest) => {
     if (err) {
       console.error("Error checking for updates:", err.message);

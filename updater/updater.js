@@ -63,6 +63,46 @@ function fetchManifest(url) {
  */
 
 /**
+ * Points the shortcuts (desktop, Start menu, pinned to the taskbar) whose target exe passes the
+ * PowerShell function Test-Ours (defined in `test`) at `newExec`. Windows only; failures are logged.
+ */
+function retargetShortcuts(newExec, test, cb) {
+  if (platform !== 'win') return cb();
+  const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
+  const script = `
+    ${test}
+    $new = ${quote(path.resolve(newExec))}
+    $shell = New-Object -ComObject WScript.Shell
+    $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
+      [Environment]::GetFolderPath('Programs'), (Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch'))
+    $fixed = 0
+    foreach ($dir in $dirs) {
+      if (-not $dir -or -not (Test-Path $dir)) { continue }
+      foreach ($file in Get-ChildItem $dir -Filter *.lnk -Recurse -ErrorAction SilentlyContinue) {
+        try {
+          $link = $shell.CreateShortcut($file.FullName)
+          $target = $link.TargetPath
+          if (-not $target -or -not $target.ToLower().EndsWith('.exe') -or $target -eq $new) { continue }
+          if (-not (Test-Ours $target)) { continue }
+          $oldDir = (Split-Path $target).ToLower()
+          $link.TargetPath = $new
+          $link.WorkingDirectory = Split-Path $new
+          if ($link.IconLocation -and $link.IconLocation.ToLower().StartsWith($oldDir)) { $link.IconLocation = $new + ',0' }
+          $link.Save()
+          $fixed++
+        } catch { }
+      }
+    }
+    [Console]::Out.Write($fixed)`;
+  child_process.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+    { windowsHide: true, timeout: 20000 }, (err, stdout) => {
+      if (err) console.warn('Could not update the shortcuts:', err.message);
+      else if (Number(stdout) > 0) console.log(`Shortcuts pointed at ${newExec}: ${Number(stdout)}`);
+      cb(err ?? undefined);
+    });
+}
+
+/**
  * @typedef {object} UpdaterOptions
  * @property {string} temporaryDirectory - The path to a directory to download the updates to and unpack them in. Defaults to [`os.tmpdir()`](https://nodejs.org/api/os.html#os_os_tmpdir)
  */
@@ -260,33 +300,34 @@ class Updater {
    * @param {(err?: Error) => void} [cb]
    */
   fixShortcuts(oldDir, newExec, cb = () => {}) {
-    if (platform !== 'win') return cb();
     const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
-    const script = `
+    retargetShortcuts(newExec, `
       $old = ${quote(path.resolve(oldDir).toLowerCase() + path.sep)}
-      $new = ${quote(path.resolve(newExec))}
-      $shell = New-Object -ComObject WScript.Shell
-      $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
-        [Environment]::GetFolderPath('Programs'), (Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch'))
-      foreach ($dir in $dirs) {
-        if (-not $dir -or -not (Test-Path $dir)) { continue }
-        foreach ($file in Get-ChildItem $dir -Filter *.lnk -Recurse -ErrorAction SilentlyContinue) {
-          try {
-            $link = $shell.CreateShortcut($file.FullName)
-            if ($link.TargetPath -and $link.TargetPath.ToLower().StartsWith($old) -and $link.TargetPath.ToLower().EndsWith('.exe')) {
-              $link.TargetPath = $new
-              $link.WorkingDirectory = Split-Path $new
-              if ($link.IconLocation -and $link.IconLocation.ToLower().StartsWith($old)) { $link.IconLocation = $new + ',0' }
-              $link.Save()
-            }
-          } catch { }
-        }
-      }`;
-    child_process.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-      { windowsHide: true, timeout: 20000 }, (err) => {
-        if (err) console.warn('Could not update the shortcuts:', err.message);
-        cb(err ?? undefined);
-      });
+      function Test-Ours($target) { $target.ToLower().StartsWith($old) }`, cb);
+  }
+
+  /**
+   * Repairs, at every start, the shortcuts left pointing at an exe of this app that no longer exists
+   * (an update moved the app before the updater fixed shortcuts, or that fix could not run): their
+   * target is a missing exe named like this app (its name, or a previous one with a version, e.g.
+   * haxballcito-2.0.1.exe or node-haxball-client-1.3.21.exe), and they now open `currentExec`.
+   * Windows only; runs in the background and only logs failures.
+   *
+   * @param {string} currentExec  the running exe
+   * @param {string[]} names      this app's name and its previous names
+   * @param {(err?: Error) => void} [cb]
+   */
+  repairShortcuts(currentExec, names, cb = () => {}) {
+    // The current name in any form (haxballcito.exe, haxballcito-2.0.2.exe); previous names only with
+    // a version (node-haxball-client-1.3.21.exe), so the official client's shortcuts stay untouched.
+    const escape = (name) => String(name).toLowerCase().replace(/[^a-z0-9]/g, (c) => `\\${c}`);
+    const [current, ...previous] = names.filter(Boolean);
+    if (!current) return cb();
+    const pattern = [`^${escape(current)}([-.]|$)`, ...previous.map((name) => `^${escape(name)}-\\d`)].join('|');
+    retargetShortcuts(currentExec, `
+      function Test-Ours($target) {
+        (-not (Test-Path -LiteralPath $target)) -and ([IO.Path]::GetFileName($target).ToLower() -match '${pattern}')
+      }`, cb);
   }
 
   /**
