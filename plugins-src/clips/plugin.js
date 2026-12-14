@@ -23,7 +23,7 @@ function Clips(API){
     version: "0.2",
     author: "node-haxball-client, EduMejorado",
     description: `Keeps the last seconds of the game and saves them as a replay (.hbr2), a video (.webm) or both.
-Press a hotkey (F8 by default) or use "saveClip" to save one. Clips are saved in the clips folder (Documents/Haxball Clips by default).
+Press a hotkey (F8 by default) or use "saveClip" to save one. Clips are saved in the clips folder (Documents/Haxball Clips (fork) by default).
 The Rec button keeps working while this plugin is active.`,
     allowFlags: AllowFlags.CreateRoom | AllowFlags.JoinRoom
   });
@@ -68,7 +68,7 @@ The Rec button keeps working while this plugin is active.`,
   });
   this.defineVariable({
     name: "folder",
-    description: "Folder for clips. Empty: Documents/Haxball Clips.",
+    description: "Folder for clips. Empty: Documents/Haxball Clips (fork).",
     type: VariableType.String,
     value: "",
     range: { max: 300 }
@@ -262,7 +262,7 @@ The Rec button keeps working while this plugin is active.`,
   function clipsFolder(){
     var m = nodeModules();
     if (!m) return null;
-    return that.folder?.trim() || m.path.join(m.os.homedir(), "Documents", "Haxball Clips");
+    return that.folder?.trim() || m.path.join(m.os.homedir(), "Documents", "Haxball Clips (fork)");
   }
 
   function save(bytes, prefix){

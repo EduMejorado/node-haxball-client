@@ -205,6 +205,22 @@ function showUpdateProgress(remoteManifest) {
   });
 }
 
+// From 2.0 this client is "node-haxball-client-fork": its data folder and its storage are apart
+// from the official client's. The first start brings over the accounts and settings saved under
+// the previous name ("previousName" in package.json). The tabs window calls this (src/main.jsx)
+// before any game tab starts: this background page has no working localStorage (Node's stands in
+// for it here).
+// Loaded here: a require() inside the function would resolve from the page that calls it.
+const { importPreviousLocalStorage } = require("./updater/legacyLocalStorage.js");
+global.importPreviousSettings = isDev ? null : (storage) => {
+  return importPreviousLocalStorage({
+    storage,
+    dataPath: nw.App.dataPath,
+    name: nw.App.manifest.name,
+    previousName: nw.App.manifest.previousName,
+  });
+};
+
 const updater = new Updater(nw.App.manifest);
 
 if (updateInstallArg) {

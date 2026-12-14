@@ -1,5 +1,6 @@
 {
-  "name": "node-haxball-client",
+  "name": "node-haxball-client-fork",
+  "previousName": "node-haxball-client",
   "main": "main.js",
   "private": true,
   "version": "2.0.1",

@@ -199,6 +199,8 @@ Plugins are `.js` files in the `addons/plugins` folder (**Settings → Plugins �
 
 This client ships four plugins, off until you enable them in **Settings → Plugins**: **HUD** (a customizable overlay with its own editor and a Settings tab), **Clips** (the last seconds as a replay, a video or both), **Auto Join** (waits for a free spot in a full room) and **Discord Rich Presence**. Updating from 1.3 enables the ones you were using.
 
+This fork runs as **node-haxball-client-fork**: its data folder (accounts, settings, `addons`) and its clips folder (`Documents/Haxball Clips (fork)`) are its own, so it can be installed next to the official client without sharing anything. The first start after updating from 1.3 copies the accounts and settings saved under the old name (`updater/legacyLocalStorage.js`).
+
 ## Contributing
 
 ### Branch Structure

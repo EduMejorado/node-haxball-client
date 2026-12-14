@@ -1,6 +1,7 @@
 {
   "2.0.1": [
     "Basado en node-haxball-client 2.0.0 (oficial): sistema de plugins, clips, notificaciones del chat y todo lo nuevo de upstream, con tus pestañas, cuentas, links de sala, panel Rooms y FPS en segundo plano.",
+    "Ahora se llama node-haxball-client-fork: sus datos, plugins y clips van en carpetas propias, aparte del cliente oficial. Al actualizar trae solo tus cuentas y ajustes; las sesiones iniciadas en TikTok, Instagram o YouTube de los videos cortos hay que iniciarlas de nuevo.",
     "HUD, Auto Join, Discord Rich Presence y el replay ahora son plugins (Ajustes → Plugins). Si los usabas en 1.3 se activan solos, con tu configuración.",
     "Clips: guarda los últimos segundos como replay (.hbr2), como video (.webm) o ambos, con una tecla (F8) o después de cada gol.",
     "Los plugins incluidos se actualizan con la app mientras no los edites."

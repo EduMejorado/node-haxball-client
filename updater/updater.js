@@ -211,7 +211,8 @@ class Updater {
   /**
    * After an install, renames the app folder so its name carries the new version, e.g.
    * "node-haxball-client-win" or "node-haxball-client-1.3.1-win" -> "node-haxball-client-1.3.2-win".
-   * Only folders already named after the app are renamed; any other name the user chose is kept.
+   * Only folders already named after the app (or its previous name) are renamed; any other name the
+   * user chose is kept.
    * Returns the folder the app now lives in (the original one if nothing was renamed).
    *
    * @param {string} appDir
@@ -222,8 +223,11 @@ class Updater {
     const name = this.#manifest.name;
     if (!name || !version || platform === 'mac') return appDir;
     const base = path.basename(appDir);
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = base.match(new RegExp(`^${escaped}(?:-\\d+\\.\\d+\\.\\d+)?(-(?:win|linux))?$`, 'i'));
+    // Also folders named after the app's previous name (package.json "previousName"), e.g.
+    // "node-haxball-client-1.3.21-win" -> "node-haxball-client-fork-2.0.1-win".
+    const names = [name, this.#manifest.previousName].filter(Boolean)
+      .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const match = base.match(new RegExp(`^(?:${names})(?:-\\d+\\.\\d+\\.\\d+)?(-(?:win|linux))?$`, 'i'));
     if (!match) return appDir;
     const target = path.join(path.dirname(appDir), `${name}-${version}${match[1] || ''}`);
     if (path.resolve(target).toLowerCase() === path.resolve(appDir).toLowerCase() || fs.existsSync(target)) return appDir;

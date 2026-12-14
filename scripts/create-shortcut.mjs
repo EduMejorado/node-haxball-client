@@ -21,7 +21,7 @@ const command = `
 $shell = New-Object -ComObject WScript.Shell
 $targets = @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('Programs')) ''))
 foreach ($folder in $targets) {
-  $link = $shell.CreateShortcut((Join-Path $folder 'Node Haxball Client.lnk'))
+  $link = $shell.CreateShortcut((Join-Path $folder 'Node Haxball Client (fork).lnk'))
   $link.TargetPath = Join-Path $env:WINDIR 'System32\\wscript.exe'
   $link.Arguments = '"' + ${quote(launcher)} + '"'
   $link.WorkingDirectory = ${quote(projectRoot)}

@@ -1,7 +1,7 @@
 // Starts the client without a terminal: the same setup as `npm run dev:secondary` (Vite on port
 // 5174 + NW.js with the .nw-local-data profile, so accounts and settings are shared), but with no
 // visible console. Vite is stopped when the game window closes. Output goes to the system temp
-// folder (node-haxball-client-launcher.log) for troubleshooting.
+// folder (node-haxball-client-fork-launcher.log) for troubleshooting.
 //
 // Used by scripts/launch.vbs, which the desktop shortcut (npm run shortcut) points to.
 
@@ -17,7 +17,7 @@ import { findpath } from "nw";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const port = Number(process.argv[2]) || 5174;
 const devUrl = `http://localhost:${port}`;
-const log = fs.createWriteStream(path.join(os.tmpdir(), "node-haxball-client-launcher.log"), { flags: "w" });
+const log = fs.createWriteStream(path.join(os.tmpdir(), "node-haxball-client-fork-launcher.log"), { flags: "w" });
 const write = (line) => log.write(`[${new Date().toISOString()}] ${line}\n`);
 
 function isServing() {
