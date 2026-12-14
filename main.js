@@ -231,11 +231,28 @@ function openMainWindow() {
   });
 }
 
+// Notes of every version newer than this one, newest first: someone who skipped versions sees them all.
+function releasesSinceInstalled(remoteManifest) {
+  const current = nw.App.manifest.version;
+  const newer = (version) => {
+    const a = String(version).split(".").map(Number), b = String(current).split(".").map(Number);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    return false;
+  };
+  if (Array.isArray(remoteManifest.releases)) {
+    return remoteManifest.releases.filter((release) => release && newer(release.version) && Array.isArray(release.notes) && release.notes.length);
+  }
+  return Array.isArray(remoteManifest.notes) && remoteManifest.notes.length ? [{ version: remoteManifest.version, notes: remoteManifest.notes }] : [];
+}
+
 function showUpdatePrompt(remoteManifest) {
+  const releases = releasesSinceInstalled(remoteManifest);
+  // Rough height: about two lines per note plus a heading per version; the list scrolls past the cap.
+  const lines = releases.reduce((sum, release) => sum + 1.5 + release.notes.length * 2, 0);
   nw.Window.open("updater/update-prompt.html", {
-    width: 440,
-    height: Array.isArray(remoteManifest.notes) && remoteManifest.notes.length ? 230 + 20 * remoteManifest.notes.length : 200,
-    resizable: false,
+    width: 460,
+    height: releases.length ? Math.min(560, Math.round(200 + lines * 18)) : 200,
+    resizable: true,
     show: true,
     position: 'center'
   }, function (promptWin) {
@@ -248,7 +265,8 @@ function showUpdatePrompt(remoteManifest) {
         openMainWindow();
         promptWin.close();
       };
-      promptWin.window.setVersionInfo(nw.App.manifest.version, remoteManifest.version, remoteManifest.notes);
+      if (typeof promptWin.window.setReleases === "function") promptWin.window.setReleases(nw.App.manifest.version, remoteManifest.version, releases);
+      else promptWin.window.setVersionInfo(nw.App.manifest.version, remoteManifest.version, remoteManifest.notes);
     })
   });
 }
