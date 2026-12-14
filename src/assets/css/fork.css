@@ -1006,3 +1006,8 @@
 .plugin-settings-tab {
     overflow: auto;
 }
+
+/* Entypo icons drawn as SVG (components/Icon.jsx): the same side margins as the font's glyphs. */
+.svg-icon.entypo {
+    margin: 0 .2em;
+}

@@ -15,6 +15,7 @@ import { PluginPanels } from "../plugins/PluginViews.jsx";
 import { t, useT } from "../../i18n/index.js";
 import AccountsPopup from "../accounts/AccountsPopup.jsx";
 import { copyText, getRoomLink, openRoomInNewInstance, parseRoomInput } from "./roomLink.js";
+import Icon from "../../components/Icon.jsx";
 
 const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick, onContextMenu }) => {
   useT();
@@ -434,7 +435,7 @@ function RoomList() {
                   data-hook="join-hidden"
                   onClick={handleJoinHidden}
                 >
-                  <i className="icon-login"></i>
+                  <Icon name="link" />
                   <div>{t("Link Join")}</div>
                 </button>
                 <button data-hook="create" onClick={showCreateRoom}>
@@ -447,11 +448,12 @@ function RoomList() {
                   onClick={goToSandbox}
                   data-hook="sandbox"
                 >
+                  <Icon name="target" />
                   <div>{t("Sandbox")}</div>
                 </button>
                 <div className="file-btn">
                   <label htmlFor="replayfile">
-                    <i className="icon-play"></i>
+                    <Icon name="video" />
                     <div>{t("Replays")}</div>
                   </label>
                   <input
@@ -467,11 +469,11 @@ function RoomList() {
                   <div>{t("Settings")}</div>
                 </button>
                 <button onClick={handleAccounts} data-hook="accounts">
-                  <i className="icon-user"></i>
+                  <Icon name="users" />
                   <div>{t("Accounts")}</div>
                 </button>
                 <button onClick={goToNameForm} data-hook="changenick">
-                  <i className="icon-cw"></i>
+                  <Icon name="pencil" />
                   <div>{t("Change Nick")}</div>
                 </button>
               </div>

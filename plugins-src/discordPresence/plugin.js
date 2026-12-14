@@ -3,10 +3,15 @@
 //
 // Every game tab runs its own copy of this plugin; they share one connection to Discord (kept on
 // Node's global object), which shows the tab that is on screen.
+//
+// It talks to Discord's local IPC itself (./ipc.js) and needs only Node's net, so it also runs in
+// the official node-haxball-client (plugin API 2), with one game tab there.
+
+import { connect, ipcPaths } from "./ipc.js";
 
 const DEFAULT_APPLICATION_ID = "1546333305178169374";
 const DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
-const DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/wxyz-abcd/node-haxball-client" };
+const DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/EduMejorado/node-haxball-client" };
 const APP_NAME = "node haxball client";
 const UPDATE_MS = 5000;
 
@@ -14,7 +19,7 @@ function DiscordPresence(API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "discordPresence", false, {
-    version: "2.0",
+    version: "2.1",
     author: "EduMejorado",
     description: "Shows your HaxBall activity in Discord (Rich Presence). Discord must be open on this PC. No token or password is used.",
     allowFlags: 0, // only the client part
@@ -41,7 +46,10 @@ function DiscordPresence(API) {
 // One connection to Discord for every tab of the app. Each tab reports its activity; the one on
 // screen is shown. Ported from the 1.3 client's main.js.
 function createPresenceManager(require) {
-  const { Client } = require("@xhayper/discord-rpc");
+  const net = require("net");
+  const { Buffer } = require("buffer");
+  const nodeProcess = require("process");
+  const paths = ipcPaths(nodeProcess.platform, nodeProcess.env);
   const instances = new Map();
   let activeId = null;
   let client = null;
@@ -62,8 +70,8 @@ function createPresenceManager(require) {
     connectedClientId = null;
     lastSent = null;
     if (!previous) return;
-    try { await previous.user?.clearActivity(); } catch { /* Discord may already be closed */ }
-    try { await previous.destroy(); } catch { /* the IPC transport may already be gone */ }
+    try { await previous.clearActivity(); } catch { /* Discord may already be closed */ }
+    previous.destroy();
   };
 
   const apply = async (expected) => {
@@ -73,35 +81,35 @@ function createPresenceManager(require) {
       await disconnect();
       return;
     }
-    if (!client || connectedClientId !== clientId || !client.isConnected) {
+    if (!client || connectedClientId !== clientId) {
       await disconnect();
-      const next = new Client({ clientId });
-      client = next;
-      connectedClientId = clientId;
-      next.on("disconnected", () => {
-        if (client !== next) return;
+      let next = null;
+      const onClose = () => {
+        if (!next || client !== next) return;
         client = null;
         connectedClientId = null;
         lastSent = null;
         scheduleRetry();
-      });
+      };
       try {
-        await next.login();
+        next = await connect({ net, Buffer, clientId, paths, pid: nodeProcess.pid, onClose });
       } catch (error) {
-        if (client === next) {
-          client = null;
-          connectedClientId = null;
-        }
         console.warn("Discord Rich Presence unavailable:", error?.message || error);
         if (expected === revision) scheduleRetry();
         return;
       }
+      if (expected !== revision) {
+        next.destroy();
+        return;
+      }
+      client = next;
+      connectedClientId = clientId;
     }
-    if (expected !== revision || !client?.user) return;
+    if (expected !== revision || !client) return;
     const json = JSON.stringify(presence.activity);
     if (json === lastSent) return; // Discord rate-limits updates: send only changes
     try {
-      await client.user.setActivity(presence.activity);
+      await client.setActivity(presence.activity);
       lastSent = json;
     } catch (error) {
       console.warn("Could not update Discord Rich Presence:", error?.message || error);
@@ -183,12 +191,14 @@ DiscordPresence.client = function (app) {
     console.warn("Discord Rich Presence unavailable:", error);
     return undefined;
   }
-  const id = String(app.instance.id ?? "main");
+  // API 3 (this fork) has game tabs; API 2 (the official client) has one.
+  const instance = () => app.instance ?? { id: "main", active: true };
+  const id = String(instance().id ?? "main");
   let startedAt = Date.now();
 
   const update = () => {
     const clientId = `${app.variables.applicationId || DEFAULT_APPLICATION_ID}`.replace(/\D/g, "");
-    manager.update(id, { clientId, activity: activityFor(app, startedAt) }, app.instance.active);
+    manager.update(id, { clientId, activity: activityFor(app, startedAt) }, instance().active);
   };
   const restart = () => {
     startedAt = Date.now();
@@ -196,7 +206,7 @@ DiscordPresence.client = function (app) {
   };
 
   app.on("screenChanged", restart);
-  app.on("instanceChanged", update);
+  if (app.version >= 3) app.on("instanceChanged", update);
   const timer = setInterval(update, UPDATE_MS); // room name, players, playing or spectating
   update();
 

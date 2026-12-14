@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getButtonsSnapshot, subscribeUI } from "./clientPlugins.js";
+import Icon from "../../components/Icon.jsx";
 
 // Buttons that enabled client plugins added with app.addButton({ place, ... }).
 export default function PluginButtons({ place }) {
@@ -14,6 +15,7 @@ export default function PluginButtons({ place }) {
       title={button.title || button.plugin}
       onClick={button.onClick}
     >
+      {button.icon && <Icon name={button.icon} />}
       {place === "roomList" ? <div>{button.label}</div> : button.label}
     </button>
   ));

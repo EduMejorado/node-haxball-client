@@ -457,7 +457,7 @@ function createApp(name, getVariables) {
       return track(() => hudHiders.delete(token));
     },
 
-    addButton({ place, label, title = "", onClick }) {
+    addButton({ place, label, title = "", icon, onClick }) {
       if (!BUTTON_PLACES.includes(place)) throw new Error(`addButton: place must be one of ${BUTTON_PLACES.join(", ")}`);
       if (typeof onClick !== "function") throw new Error("addButton: onClick must be a function");
       const button = {
@@ -466,6 +466,7 @@ function createApp(name, getVariables) {
         place,
         label: String(label ?? name),
         title: String(title),
+        icon: icon ? String(icon) : null,
         onClick: () => {
           try {
             onClick({ selectedRoom });

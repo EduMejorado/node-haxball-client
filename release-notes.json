@@ -1,4 +1,8 @@
 {
+  "2.0.2": [
+    "Discord Rich Presence ya no necesita librerías: habla directo con Discord, y el plugin también funciona en el cliente oficial (copia discordPresence.js a su carpeta addons/plugins).",
+    "Cada botón de la lista de salas tiene su propio ícono (estilo Entypo), también los de los plugins."
+  ],
   "2.0.1": [
     "Basado en node-haxball-client 2.0.0 (oficial): sistema de plugins, clips, notificaciones del chat y todo lo nuevo de upstream, con tus pestañas, cuentas, links de sala, panel Rooms y FPS en segundo plano.",
     "Ahora se llama node-haxball-client-fork: sus datos, plugins y clips van en carpetas propias, aparte del cliente oficial. Al actualizar trae solo tus cuentas y ajustes; las sesiones iniciadas en TikTok, Instagram o YouTube de los videos cortos hay que iniciarlas de nuevo.",

@@ -5,7 +5,7 @@
 //   plugin bundling its own React would break hooks.
 // - *.css is imported as text (add it with _shared/style.js while the client part runs).
 // - *.worker.js is imported as the source of a bundled worker (new Worker(URL.createObjectURL(...))).
-// - Node modules (fs, child_process, @xhayper/discord-rpc...) stay require() calls: plugins get the
+// - Node modules (fs, child_process, net...) stay require() calls: plugins get the
 //   app's require at run time.
 //
 // The entry exports the room part as default, with the client part on it:
@@ -28,7 +28,7 @@ const shared = path.join(sourceDir, "_shared");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 // npm packages that need Node (loaded with the app's require instead of being bundled).
-const NODE_PACKAGES = ["@xhayper/discord-rpc"];
+const NODE_PACKAGES = [];
 
 const aliases = {
   react: path.join(shared, "react.js"),

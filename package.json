@@ -3,7 +3,7 @@
   "previousName": "node-haxball-client",
   "main": "main.js",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "manifestUrl": "https://github.com/EduMejorado/node-haxball-client/releases/download/latest/manifest.json",
   "packages": {
     "win": {
@@ -48,7 +48,6 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
-    "@xhayper/discord-rpc": "^1.3.4",
     "adm-zip": "^0.6.0",
     "axios": "^1.7.2",
     "del": "^7.1.0",
