@@ -3,6 +3,7 @@ import ThemeInitializer from './themes/ThemeInitializer.jsx';
 import App from './App';
 import './assets/css/game.css';
 import './assets/css/fontello.css'
+import './assets/css/fork.css';
 import { HashRouter } from "react-router-dom";
 
 export default function Root() {
