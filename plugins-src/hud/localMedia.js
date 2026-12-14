@@ -50,7 +50,7 @@ Start-Sleep -Seconds ${POLL_SECONDS}
 `;
 
 function nodeRequire() {
-  for (const scope of [window, window.parent, window.top]) {
+  for (const scope of typeof window === "undefined" ? [] : [window, window.parent, window.top]) {
     try { if (typeof scope?.require === "function") return scope.require; } catch { /* cross-origin */ }
   }
   return null;
@@ -161,4 +161,4 @@ export function subscribeLocalMedia(listener) {
 }
 
 // Do not leave the PowerShell process behind on reload.
-window.addEventListener("beforeunload", stop);
+if (typeof window !== "undefined") window.addEventListener("beforeunload", stop);

@@ -45,6 +45,7 @@ function run(command, args) {
 if (!manifestOnly) {
   fs.rmSync(appDir, { recursive: true, force: true });
 
+  run("node", ["scripts/build-plugins.mjs"]);
   run("npx", ["vite", "build"]);
   run("npx", [
     "nwbuild",

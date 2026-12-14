@@ -16,7 +16,7 @@ export class MusicSearchError extends Error {
 }
 
 function openExternal(url) {
-  for (const scope of [window, window.parent, window.top]) {
+  for (const scope of typeof window === "undefined" ? [] : [window, window.parent, window.top]) {
     try { if (scope?.nw?.Shell?.openExternal) { scope.nw.Shell.openExternal(url); return true; } } catch { /* cross-origin */ }
   }
   return false;

@@ -32,33 +32,64 @@ async function readBundled(relativePath) {
   return res.text();
 }
 
-// Copies bundled addons the user hasn't been offered yet. Each one is offered once: deleting it
-// keeps it deleted, and a file the user already has (or edited) is never overwritten.
+// Copies bundled addons to the user's folder. Each one is offered once: deleting it keeps it
+// deleted. A new version of a bundled addon replaces the user's copy only while that copy is still
+// the one the app put there (the user did not edit it), so app updates reach bundled plugins.
 // If the manifest can't be read nothing is created, so it is retried next time.
-async function syncBundledAddons(files) {
+export async function syncBundledAddons(files, read = readBundled) {
   let manifest;
   try {
-    manifest = JSON.parse(await readBundled("manifest.json"));
+    manifest = JSON.parse(await read("manifest.json"));
   } catch (e) {
     console.warn("Bundled addons manifest not found", e);
     return;
   }
-  const offeredSet = new Set(files.readOffered());
+  const offered = readOfferedMap(files);
   let changed = false;
   for (const folder of Object.values(KINDS)) {
     for (const file of manifest[folder] ?? []) {
       const key = `${folder}/${file}`;
-      if (offeredSet.has(key)) continue;
       try {
-        if (!files.exists(folder, file)) files.write(folder, file, await readBundled(key));
-        offeredSet.add(key);
+        const known = Object.prototype.hasOwnProperty.call(offered, key);
+        if (known && !files.exists(folder, file)) continue; // the user deleted it
+        const code = await read(key);
+        const hash = hashText(code);
+        if (known && offered[key] === hash) continue; // already the bundled version
+        if (files.exists(folder, file)) {
+          const current = hashText(files.read(folder, file));
+          // Not ours to replace: the user's own file, or one they edited.
+          if (current !== hash && (!known || current !== offered[key])) {
+            if (!known) { offered[key] = null; changed = true; }
+            continue;
+          }
+        }
+        files.write(folder, file, code);
+        offered[key] = hash;
         changed = true;
       } catch (e) {
         console.warn(`Could not copy bundled addon ${key}`, e);
       }
     }
   }
-  if (changed) files.writeOffered([...offeredSet]);
+  if (changed) files.writeOffered(offered);
+}
+
+// { "<folder>/<file>": hash of the version the app wrote, or null when unknown }. Older versions
+// of the client kept just the list of offered files.
+function readOfferedMap(files) {
+  const stored = files.readOffered();
+  if (Array.isArray(stored)) return Object.fromEntries(stored.map((key) => [key, null]));
+  return stored && typeof stored === "object" ? { ...stored } : {};
+}
+
+// FNV-1a: only tells versions apart, nothing secret about it.
+export function hashText(text) {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
 }
 
 function scanFolder(API, files, kind) {

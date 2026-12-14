@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import SensitiveInput from "../../../components/SensitiveInput.jsx";
+import SensitiveInput from "../_shared/SensitiveInput.jsx";
 import { HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
 import { useHudValue } from "./hudStore.js";
 import useHudTelemetry from "./useHudTelemetry.js";

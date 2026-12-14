@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import * as ReactDOM from "react-dom/client";
+import * as ReactDOMBase from "react-dom";
+import * as ReactDOMClient from "react-dom/client";
 import * as jsxRuntime from "react/jsx-runtime";
 import { useLocation, useNavigate } from "react-router-dom";
 import Popup from "../../components/Popup.jsx";
@@ -15,7 +16,8 @@ import {
   emit, getToastsSnapshot, playerDataChanged, setHost, setInstance, setRoute, setUiLibraries, subscribeUI, syncClientPlugins,
 } from "./clientPlugins.js";
 
-setUiLibraries({ React, ReactDOM, jsxRuntime, split });
+// ReactDOM has createPortal/flushSync (react-dom) and createRoot (react-dom/client).
+setUiLibraries({ React, ReactDOM: { ...ReactDOMBase, ...ReactDOMClient }, jsxRuntime, split });
 
 // This window's game tab: instance.html?instance=<id>; the tab window tells it when it is on screen.
 function useInstanceState() {

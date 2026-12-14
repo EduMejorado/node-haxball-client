@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from "react";
-import { exportHud, HUD_WIDGET_DEFINITIONS, importHud, updateHudWidgets } from "../../features/game/hud/hudConfig.js";
-import HudElementPicker, { HudSwitch } from "../../features/game/hud/HudElementPicker.jsx";
-import HudProfileBar from "../../features/game/hud/HudProfileBar.jsx";
-import { hudFromSnapshot, useHudProfiles } from "../../features/game/hud/hudProfiles.js";
+import { exportHud, HUD_WIDGET_DEFINITIONS, importHud, updateHudWidgets } from "./hudConfig.js";
+import HudElementPicker, { HudSwitch } from "./HudElementPicker.jsx";
+import HudProfileBar from "./HudProfileBar.jsx";
+import { hudFromSnapshot, useHudProfiles } from "./hudProfiles.js";
 
 const TOTAL_WIDGETS = Object.keys(HUD_WIDGET_DEFINITIONS).length;
 

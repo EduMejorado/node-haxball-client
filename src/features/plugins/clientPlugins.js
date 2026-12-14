@@ -327,6 +327,8 @@ export function isRunning(name) {
 const ui = { React: null, ReactDOM: null, jsxRuntime: null, split: null };
 export function setUiLibraries(libraries) {
   Object.assign(ui, libraries);
+  // Bundled plugins (plugins-src) read it from here when they run, see plugins-src/_shared.
+  globalThis.__nodeHaxballClientUi = ui;
 }
 
 // ── The API a plugin gets ──────────────────────────────────────────────────────
@@ -384,9 +386,10 @@ function createApp(name, getVariables) {
       return lastRoomList;
     },
 
-    joinRoom(roomId, { password = null } = {}) {
+    // { password, roomName }: roomName (v3) is shown on the connecting screen.
+    joinRoom(roomId, { password = null, roomName = null } = {}) {
       if (!roomId) throw new Error("joinRoom(roomId): roomId is required");
-      host.navigate(`/JoinRoom/${roomId}`, { state: { password } });
+      host.navigate(`/JoinRoom/${roomId}`, { state: { password, roomName } });
     },
 
     navigate(screen) {

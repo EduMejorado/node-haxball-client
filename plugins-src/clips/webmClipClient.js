@@ -1,4 +1,6 @@
 import { createBoundedWebmClip } from "./webmClip.js";
+// The worker is bundled on its own and inlined (scripts/build-plugins.mjs): a plugin is a single file.
+import workerSource from "./webmClip.worker.js";
 
 let worker = null;
 let nextRequestId = 1;
@@ -11,7 +13,7 @@ function rejectPending(error) {
 
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL("./webmClip.worker.js", import.meta.url), { type: "module" });
+  worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })));
   worker.onmessage = ({ data }) => {
     const request = pendingRequests.get(data.id);
     if (!request) return;

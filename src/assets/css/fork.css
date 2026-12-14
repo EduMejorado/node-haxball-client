@@ -983,3 +983,26 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     pointer-events: none
 }
+
+/* Plugin panels (app.addPanel): layers over the game, the room list or every screen. They let
+   clicks through; the plugin gives pointer-events: auto to what takes clicks. */
+.plugin-panels,
+.plugin-panel {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.plugin-panels--app {
+    position: fixed;
+    z-index: 2000;
+}
+
+.plugin-panels--roomList {
+    position: fixed;
+    z-index: 2100;
+}
+
+.plugin-settings-tab {
+    overflow: auto;
+}

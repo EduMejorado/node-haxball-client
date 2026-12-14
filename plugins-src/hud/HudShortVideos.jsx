@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { claimSplit, clampSplitWidth, releaseSplit, startSplitDrag, useActiveSplit, useWindowSize } from "../splitScreen.js";
+import { claimSplit, clampSplitWidth, releaseSplit, startSplitDrag, useActiveSplit, useWindowSize } from "../_shared/split.js";
 import { controlShortVideos, enableShortVideoFrames, feedUrlOf, isLoggedIn, keepVolume, listenForPageKeys, openLoginWindow, recoverFeed, pauseAll, providerOf, returnKeysToGame, runInIsolatedFrame, secureFrame, stylePage, subscribeShortVideoCommands } from "./shortVideos.js";
 
 // TikTok, Instagram Reels or YouTube Shorts while you play.

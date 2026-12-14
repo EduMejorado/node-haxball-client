@@ -86,7 +86,7 @@ while($null -ne ($line=[Console]::In.ReadLine())){
 `;
 
 function nodeRequire() {
-  for (const scope of [window, window.parent, window.top]) {
+  for (const scope of typeof window === "undefined" ? [] : [window, window.parent, window.top]) {
     try { if (typeof scope?.require === "function") return scope.require; } catch { /* cross-origin */ }
   }
   return null;
@@ -212,7 +212,7 @@ export function sendMediaCommand(action, app = target?.app) {
   });
 }
 
-window.addEventListener("beforeunload", stop);
+if (typeof window !== "undefined") window.addEventListener("beforeunload", stop);
 
 // The search box lives in the Music HUD; the shortcut only asks it to open.
 const searchListeners = new Set();

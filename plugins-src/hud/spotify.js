@@ -22,14 +22,14 @@ export class SpotifyError extends Error {
 
 // NW.js exposes Node in the top window; game instances run inside an iframe.
 function nodeRequire() {
-  for (const scope of [window, window.parent, window.top]) {
+  for (const scope of typeof window === "undefined" ? [] : [window, window.parent, window.top]) {
     try { if (typeof scope?.require === "function") return scope.require; } catch { /* cross-origin */ }
   }
   return null;
 }
 
 function openExternal(url) {
-  for (const scope of [window, window.parent, window.top]) {
+  for (const scope of typeof window === "undefined" ? [] : [window, window.parent, window.top]) {
     try { if (scope?.nw?.Shell?.openExternal) { scope.nw.Shell.openExternal(url); return; } } catch { /* cross-origin */ }
   }
   window.open(url, "_blank", "noopener");

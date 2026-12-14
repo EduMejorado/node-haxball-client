@@ -9,7 +9,9 @@ const WIDGET_IDS = Object.keys(HUD_WIDGET_DEFINITIONS);
 
 const Stat = ({ label, value }) => <span className="hud-picker-sample__stat"><small>{label}</small><b>{value}</b></span>;
 
-const SAMPLES = {
+// Built on first use: as a plugin, the client's React is not there yet when this file loads.
+let samples = null;
+const getSamples = () => samples ??= {
   keystrokes: <span className="hud-picker-sample__keys"><i /><i className="on">W</i><i /><i>A</i><i>S</i><i className="on">D</i></span>,
   nick: <Stat label="NICK" value="Player" />,
   avatar: <span className="hud-picker-sample__avatar">10</span>,
@@ -49,7 +51,7 @@ const HudPickerTile = memo(function HudPickerTile({ id, active, detailed, select
   const definition = HUD_WIDGET_DEFINITIONS[id];
   return <div className={`hud-picker-tile${active ? " hud-picker-tile--on" : ""}${selected ? " hud-picker-tile--selected" : ""}`}>
     <button type="button" className="hud-picker-tile__toggle" aria-pressed={active} title={definition.description} data-hud-toggle={id} onClick={() => onToggle(id, !active)}>
-      <span className="hud-picker-tile__preview"><span className="hud-picker-sample">{SAMPLES[id]}</span></span>
+      <span className="hud-picker-tile__preview"><span className="hud-picker-sample">{getSamples()[id]}</span></span>
       <span className="hud-picker-tile__copy">
         <strong>{definition.label}</strong>
         {detailed && <small>{definition.description}</small>}
