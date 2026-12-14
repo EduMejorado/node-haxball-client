@@ -545,7 +545,7 @@ function createApp(name, getVariables) {
       return track(() => hudHiders.delete(token));
     },
 
-    addButton({ place, label, title = "", icon, onClick }) {
+    addButton({ place, label, title = "", icon, iconOnly = false, onClick }) {
       if (!BUTTON_PLACES.includes(place)) throw new Error(`addButton: place must be one of ${BUTTON_PLACES.join(", ")}`);
       if (typeof onClick !== "function") throw new Error("addButton: onClick must be a function");
       const button = {
@@ -555,6 +555,7 @@ function createApp(name, getVariables) {
         label: String(label ?? name),
         title: String(title),
         icon: icon ? String(icon) : null,
+        iconOnly: Boolean(icon && iconOnly), // the label stays as its tooltip and accessible name
         onClick: () => {
           try {
             onClick({ selectedRoom });
