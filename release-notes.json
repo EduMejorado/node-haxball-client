@@ -1,0 +1,21 @@
+{
+  "1.3.21": [
+    "Buscar salas por ID o por link, en la lista principal y en el panel Rooms. Si pegas el link de una sala que no sale en la lista, te ofrece entrar.",
+    "Link join también en el panel Rooms: entra con el link o el ID de la sala (y su contraseña si tiene) sin salir de la pantalla dividida."
+  ],
+  "1.3.2": [
+    "Música en el HUD: play/pausa, anterior y siguiente sin salir del juego. Funciona con Spotify (Free o Premium), YouTube Music, el navegador y casi cualquier reproductor de Windows.",
+    "Volumen de la música: sube, baja o silencia solo la app de música; el juego y el resto del PC no cambian.",
+    "Buscar canción: con YouTube Music se busca y se reproduce dentro del HUD, pero solo con la app de escritorio Pear Desktop con el plugin API Server activado (no funciona con YouTube Music en el navegador). Con Spotify, la búsqueda se abre en la app de Spotify.",
+    "Atajos de teclado editables para la música (Ajustes → Input). Funcionan aunque ocultes los botones. Por defecto: Alt+P, Alt+←/→, Alt+↑/↓, Alt+M y Alt+F para buscar.",
+    "En el widget de música puedes mostrar u ocultar por separado los botones de reproducción, volumen y búsqueda. Dentro hay una guía que explica cómo funciona cada cosa.",
+    "Nuevo widget Radar: minimapa estilo FIFA con los jugadores, tú resaltado y la pelota. Funciona con cualquier mapa.",
+    "Nuevo widget de videos cortos: TikTok, Reels de Instagram o YouTube Shorts en el HUD o en pantalla dividida, con atajos para siguiente, pausa y ocultar.",
+    "Botón Rooms: la lista de salas al lado del juego sin salir de tu sala. Clic derecho en una sala → Open in new instance para abrirla en otra pestaña.",
+    "Instalaciones nuevas: HUD con un diseño listo para jugar, Right Shift también patea y el net graph viene apagado. Si ya tenías tu configuración, se mantiene."
+  ],
+  "1.3.1": [
+    "Lista de salas: clic derecho sobre una sala para copiar su enlace o su nombre, o unirte.",
+    "La ventana de actualización ahora muestra las novedades de cada versión."
+  ]
+}

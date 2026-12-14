@@ -1,0 +1,17 @@
+{
+  "_comment": "One-line notes (about 55 characters at most) for updaters up to 1.3.1: their prompt sizes the window as one line per note and has no scroll, so long notes hide the Update button.",
+  "1.3.21": [
+    "Buscar salas por ID o por link (lista y panel Rooms)",
+    "Link join también en el panel Rooms"
+  ],
+  "1.3.2": [
+    "Música en el HUD: play/pausa, anterior y siguiente",
+    "Volumen de la música sin cambiar el del juego",
+    "Buscar canción (YouTube Music con Pear Desktop)",
+    "Atajos de música editables (Ajustes → Input)",
+    "Nuevo widget Radar estilo FIFA",
+    "Videos cortos: TikTok, Reels y Shorts",
+    "Botón Rooms: salas al lado del juego",
+    "HUD listo para jugar en instalaciones nuevas"
+  ]
+}
