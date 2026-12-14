@@ -349,8 +349,8 @@ Hud.client = function (app) {
   app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, <StandaloneEditor app={app} settings={settings} playerStore={playerStore} />) });
   app.addPanel({ id: "shortcuts", place: "app", render: (container) => mount(container, <MediaShortcuts settings={settings} />) });
   app.addSettingsTab({ id: "hud", label: "HUD", render: (container, { close }) => mount(container, <SettingsTab app={app} settings={settings} close={close} />) });
-  app.addButton({ place: "game", label: "HUD", icon: "gauge", title: "Edit HUD layout [/hud]", onClick: () => editor.set(true) });
-  app.addButton({ place: "roomList", label: "HUD", icon: "gauge", title: "Edit the HUD layout", onClick: () => editor.set(true) });
+  app.addButton({ place: "game", label: "HUD", icon: "popup", title: "Edit HUD layout [/hud]", onClick: () => editor.set(true) });
+  app.addButton({ place: "roomList", label: "HUD", icon: "popup", title: "Edit the HUD layout", onClick: () => editor.set(true) });
   app.addChatCommand("hud", () => editor.set(true), { description: "Edit the HUD layout" });
 
   return () => {

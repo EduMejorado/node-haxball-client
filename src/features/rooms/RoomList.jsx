@@ -453,7 +453,7 @@ function RoomList() {
                 </button>
                 <div className="file-btn">
                   <label htmlFor="replayfile">
-                    <Icon name="video" />
+                    <Icon name="fast-forward" />
                     <div>{t("Replays")}</div>
                   </label>
                   <input

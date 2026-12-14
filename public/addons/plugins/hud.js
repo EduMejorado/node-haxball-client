@@ -1,4 +1,4 @@
-// hud: built from plugins-src/hud of node-haxball-client-fork 2.0.1 (npm run build:plugins). Edit the sources, not this file.
+// hud: built from plugins-src/hud of node-haxball-client-fork 2.0.2 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -6511,8 +6511,8 @@ Hud.client = function(app) {
   app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, /* @__PURE__ */ jsx(StandaloneEditor, { app, settings, playerStore })) });
   app.addPanel({ id: "shortcuts", place: "app", render: (container) => mount(container, /* @__PURE__ */ jsx(MediaShortcuts, { settings })) });
   app.addSettingsTab({ id: "hud", label: "HUD", render: (container, { close }) => mount(container, /* @__PURE__ */ jsx(SettingsTab, { app, settings, close })) });
-  app.addButton({ place: "game", label: "HUD", icon: "gauge", title: "Edit HUD layout [/hud]", onClick: () => editor.set(true) });
-  app.addButton({ place: "roomList", label: "HUD", icon: "gauge", title: "Edit the HUD layout", onClick: () => editor.set(true) });
+  app.addButton({ place: "game", label: "HUD", icon: "popup", title: "Edit HUD layout [/hud]", onClick: () => editor.set(true) });
+  app.addButton({ place: "roomList", label: "HUD", icon: "popup", title: "Edit the HUD layout", onClick: () => editor.set(true) });
   app.addChatCommand("hud", () => editor.set(true), { description: "Edit the HUD layout" });
   return () => {
     unsubscribe();

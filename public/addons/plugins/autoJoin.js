@@ -1,4 +1,4 @@
-// autoJoin: built from plugins-src/autoJoin of node-haxball-client-fork 2.0.1 (npm run build:plugins). Edit the sources, not this file.
+// autoJoin: built from plugins-src/autoJoin of node-haxball-client-fork 2.0.2 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -109,7 +109,7 @@ AutoJoin.client = function(app) {
       place: "roomList",
       label: text("button"),
       title: text("title"),
-      icon: "hourglass",
+      icon: "right-circled",
       onClick: async ({ selectedRoom }) => {
         if (!selectedRoom) {
           app.toast(text("select"));

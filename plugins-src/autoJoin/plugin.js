@@ -96,7 +96,7 @@ AutoJoin.client = function (app) {
       place: "roomList",
       label: text("button"),
       title: text("title"),
-      icon: "hourglass",
+      icon: "right-circled",
       onClick: async ({ selectedRoom }) => {
         if (!selectedRoom) {
           app.toast(text("select"));

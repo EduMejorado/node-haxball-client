@@ -1,4 +1,4 @@
-// clips: built from plugins-src/clips of node-haxball-client-fork 2.0.1 (npm run build:plugins). Edit the sources, not this file.
+// clips: built from plugins-src/clips of node-haxball-client-fork 2.0.2 (npm run build:plugins). Edit the sources, not this file.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
