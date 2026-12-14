@@ -12,7 +12,7 @@ import { connect, ipcPaths } from "./ipc.js";
 const DEFAULT_APPLICATION_ID = "1546333305178169374";
 const DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
 const DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/EduMejorado/node-haxball-client" };
-const APP_NAME = "node haxball client";
+const APP_NAME = "Haxballcito";
 const UPDATE_MS = 5000;
 
 function DiscordPresence(API) {

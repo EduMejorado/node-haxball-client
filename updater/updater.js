@@ -17,7 +17,7 @@ platform = /^win/.test(platform) ? 'win' : /^darwin/.test(platform) ? 'mac' : 'l
 
 function fetchManifest(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { "User-Agent": "node-haxball-client-updater" } }, (res) => {
+    https.get(url, { headers: { "User-Agent": "haxballcito-updater" } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         return resolve(fetchManifest(res.headers.location));
@@ -210,7 +210,7 @@ class Updater {
 
   /**
    * After an install, renames the app folder so its name carries the new version, e.g.
-   * "node-haxball-client-win" or "node-haxball-client-1.3.1-win" -> "node-haxball-client-1.3.2-win".
+   * "haxballcito-win" or "haxballcito-2.0.2-win" -> "haxballcito-2.0.3-win".
    * Only folders already named after the app (or its previous name) are renamed; any other name the
    * user chose is kept.
    * Returns the folder the app now lives in (the original one if nothing was renamed).
@@ -223,23 +223,24 @@ class Updater {
     const name = this.#manifest.name;
     if (!name || !version || platform === 'mac') return appDir;
     const base = path.basename(appDir);
-    // Also folders named after the app's previous name (package.json "previousName"), e.g.
-    // "node-haxball-client-1.3.21-win" -> "node-haxball-client-fork-2.0.1-win".
-    const names = [name, this.#manifest.previousName].filter(Boolean)
+    // Also folders named after the app's previous names (package.json "previousNames"), e.g.
+    // "node-haxball-client-fork-2.0.1-win" -> "haxballcito-2.0.2-win".
+    const names = [name, ...(this.#manifest.previousNames ?? []), this.#manifest.previousName].filter(Boolean)
       .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
     const match = base.match(new RegExp(`^(?:${names})(?:-\\d+\\.\\d+\\.\\d+)?(-(?:win|linux))?$`, 'i'));
     if (!match) return appDir;
     const target = path.join(path.dirname(appDir), `${name}-${version}${match[1] || ''}`);
     if (path.resolve(target).toLowerCase() === path.resolve(appDir).toLowerCase() || fs.existsSync(target)) return appDir;
     // This process inherited the old app's working directory (the folder being renamed), and the
-    // old app may still be closing: step out of the folder and retry for a few seconds.
+    // old app may still be closing (its GPU and renderer processes too): step out of the folder and
+    // retry for 15 seconds.
     try { process.chdir(path.dirname(appDir)); } catch { /* keep the current directory */ }
     for (let attempt = 0; ; attempt++) {
       try {
         fs.renameSync(appDir, target);
         return target;
       } catch (err) {
-        if (attempt >= 20 || !['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) {
+        if (attempt >= 60 || !['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) {
           console.warn(`Could not rename ${appDir} to ${target}: ${err.message}`);
           return appDir;
         }
@@ -247,6 +248,45 @@ class Updater {
         try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); } catch { while (Date.now() < until) { /* wait */ } }
       }
     }
+  }
+
+  /**
+   * After an update renamed the app folder and its exe, points the user's shortcuts (desktop,
+   * Start menu, pinned to the taskbar) that opened an exe of the old folder at the new exe, so they
+   * keep working. Windows only; any failure is only logged.
+   *
+   * @param {string} oldDir   the folder the app was in
+   * @param {string} newExec  the installed exe
+   * @param {(err?: Error) => void} [cb]
+   */
+  fixShortcuts(oldDir, newExec, cb = () => {}) {
+    if (platform !== 'win') return cb();
+    const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
+    const script = `
+      $old = ${quote(path.resolve(oldDir).toLowerCase() + path.sep)}
+      $new = ${quote(path.resolve(newExec))}
+      $shell = New-Object -ComObject WScript.Shell
+      $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
+        [Environment]::GetFolderPath('Programs'), (Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch'))
+      foreach ($dir in $dirs) {
+        if (-not $dir -or -not (Test-Path $dir)) { continue }
+        foreach ($file in Get-ChildItem $dir -Filter *.lnk -Recurse -ErrorAction SilentlyContinue) {
+          try {
+            $link = $shell.CreateShortcut($file.FullName)
+            if ($link.TargetPath -and $link.TargetPath.ToLower().StartsWith($old) -and $link.TargetPath.ToLower().EndsWith('.exe')) {
+              $link.TargetPath = $new
+              $link.WorkingDirectory = Split-Path $new
+              if ($link.IconLocation -and $link.IconLocation.ToLower().StartsWith($old)) { $link.IconLocation = $new + ',0' }
+              $link.Save()
+            }
+          } catch { }
+        }
+      }`;
+    child_process.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { windowsHide: true, timeout: 20000 }, (err) => {
+        if (err) console.warn('Could not update the shortcuts:', err.message);
+        cb(err ?? undefined);
+      });
   }
 
   /**

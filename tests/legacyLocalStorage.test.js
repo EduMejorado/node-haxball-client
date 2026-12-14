@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Buffer } from 'node:buffer';
 import { importPreviousLocalStorage, previousDataPath, readLocalStorage, snappyDecompress } from '../updater/legacyLocalStorage.js';
 
 // ---- A tiny LevelDB writer, enough to build what Chromium leaves in "Local Storage/leveldb" ----
@@ -17,7 +18,7 @@ const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
 
 // Chromium's strings: a type byte, then Latin-1 (1) or UTF-16LE (0).
-const str = (s) => (/^[\x00-\xff]*$/.test(s) ? Buffer.concat([Buffer.from([1]), Buffer.from(s, 'latin1')]) : Buffer.concat([Buffer.from([0]), Buffer.from(s, 'utf16le')]));
+const str = (s) => ([...s].every((c) => c.charCodeAt(0) <= 0xff) ? Buffer.concat([Buffer.from([1]), Buffer.from(s, 'latin1')]) : Buffer.concat([Buffer.from([0]), Buffer.from(s, 'utf16le')]));
 const storageKey = (origin, key) => Buffer.concat([Buffer.from(`_${origin}\x00`, 'latin1'), str(key)]);
 
 // Snappy with literals only: valid input for any decoder.
@@ -134,4 +135,24 @@ test('without an old profile it only marks itself done', () => {
   const storage = memoryStorage();
   importPreviousLocalStorage({ storage, dataPath: path.join(root, 'node-haxball-client-fork', 'Default'), name: 'node-haxball-client-fork', previousName: 'node-haxball-client' });
   assert.equal(storage.getItem('legacyProfileImported'), 'none');
+});
+
+test('with several previous names it imports from the newest one that has a profile', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'profiles-'));
+  writeProfile(path.join(root, 'node-haxball-client', 'User Data', 'Default', 'Local Storage', 'leveldb'));
+  const dataPath = path.join(root, 'haxballcito', 'User Data', 'Default');
+  const previousNames = ['node-haxball-client-fork', 'node-haxball-client'];
+
+  // 1.3 -> haxballcito: no fork profile, so the 1.3 one.
+  const from13 = memoryStorage();
+  assert.equal(importPreviousLocalStorage({ storage: from13, dataPath, name: 'haxballcito', previousNames }).from,
+    path.join(root, 'node-haxball-client', 'User Data', 'Default'));
+  assert.match(from13.getItem('legacyProfileImported'), /^node-haxball-client chrome-extension:/);
+
+  // 2.0.1 -> haxballcito: the fork profile wins over the older 1.3 one.
+  writeProfile(path.join(root, 'node-haxball-client-fork', 'User Data', 'Default', 'Local Storage', 'leveldb'));
+  const fromFork = memoryStorage();
+  assert.equal(importPreviousLocalStorage({ storage: fromFork, dataPath, name: 'haxballcito', previousNames }).from,
+    path.join(root, 'node-haxball-client-fork', 'User Data', 'Default'));
+  assert.match(fromFork.getItem('legacyProfileImported'), /^node-haxball-client-fork chrome-extension:/);
 });

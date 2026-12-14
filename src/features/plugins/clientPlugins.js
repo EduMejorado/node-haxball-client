@@ -11,6 +11,7 @@
 // removed when the plugin stops, and an error thrown by a plugin never breaks the client.
 
 import { normalizeKeys } from "./keyNames.js";
+import { isPluginEnabled, liveInstance, setAddonVariable, setPluginEnabled, variableValue } from "./pluginControls.js";
 
 export const CLIENT_API_VERSION = 3;
 
@@ -65,6 +66,8 @@ const host = {
   setPluginData: () => {},
   // v3: an input dialog; resolves to the text, or null when cancelled.
   prompt: async () => null,
+  // v3 (app.plugins): saves a field of the player's settings, as Settings does.
+  setPlayerField: () => {},
 };
 let lastRoomList = [];
 let currentRoom = null;
@@ -99,7 +102,91 @@ export function setCurrentRoom(room, canvas = null, audio = null) {
     Object.assign(statsCounters, { frames: 0, since: null, lagSum: 0, lagCount: 0, lastInput: null });
   }
   updateScreen();
+  pluginsChanged(); // in a room, app.plugins shows what the room runs
 }
+
+// ── app.plugins (v3): every plugin, to turn on and off and set up from a plugin ───────────────
+
+let pluginEntries = []; // the registry's plugins, as syncClientPlugins last got them
+const pluginListeners = new Set();
+function pluginsChanged() {
+  pluginListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch (error) {
+      console.error("app.plugins listener failed", error);
+    }
+  });
+}
+
+// "Boolean", "Integer"... from node-haxball's VariableType number.
+function variableTypeName(type) {
+  const types = globalThis.window?.API?.VariableType ?? {};
+  return Object.keys(types).find((key) => types[key] === type) ?? "Unknown";
+}
+
+function describePlugins() {
+  const addons = host.getPlayer()?.addons;
+  return pluginEntries.map((entry) => {
+    const { version, author, description } = entry.metadata ?? {};
+    const live = liveInstance(currentRoom, entry);
+    return {
+      name: entry.name,
+      version: version ?? null,
+      author: author ?? null,
+      description: description ? String(description).trim() : "",
+      enabled: isPluginEnabled(entry, addons, currentRoom),
+      client: !!entry.client,
+      error: entry.error ?? null,
+      inRoom: !!live,
+      variables: (entry.variables ?? []).filter((def) => def.name !== "active").map((def) => ({
+        name: def.name,
+        type: variableTypeName(def.type),
+        description: def.description ?? "",
+        range: def.range ?? null,
+        value: variableValue(entry, def, addons, currentRoom),
+        // A Void variable is an action of the plugin running in the room.
+        runnable: !!live && typeof live[def.name] === "function",
+      })),
+    };
+  });
+}
+
+function findEntry(name) {
+  const entry = pluginEntries.find((e) => e.name === name);
+  if (!entry) throw new Error(`No plugin named "${name}"`);
+  return entry;
+}
+
+const saveAddons = (next) => host.setPlayerField("addons", next);
+
+const pluginsApi = {
+  list: describePlugins,
+  setEnabled(name, enabled) {
+    const entry = findEntry(name);
+    if (entry.error) throw new Error(`${name} could not be loaded: ${entry.error}`);
+    setPluginEnabled({ entry, active: !!enabled, addons: host.getPlayer()?.addons, saveAddons, room: currentRoom });
+    pluginsChanged();
+  },
+  setVariable(name, variable, value) {
+    const entry = findEntry(name);
+    const def = (entry.variables ?? []).find((v) => v.name === variable);
+    if (!def) throw new Error(`${name} has no variable "${variable}"`);
+    setAddonVariable({ entry, def, value, addons: host.getPlayer()?.addons, saveAddons, room: currentRoom });
+    pluginsChanged();
+  },
+  run(name, variable) {
+    const live = liveInstance(currentRoom, findEntry(name));
+    if (typeof live?.[variable] !== "function") throw new Error(`${name}.${variable} runs only in a room with the plugin on`);
+    live[variable]();
+    pluginsChanged();
+  },
+  // listener() after any change (on/off, a variable, another account, the room): call list() again.
+  subscribe(listener) {
+    pluginListeners.add(listener);
+    return () => pluginListeners.delete(listener);
+  },
+};
 
 // The router's path (set by ClientPluginsHost).
 export function setRoute(pathname) {
@@ -167,6 +254,7 @@ export function setInstance({ id = instance.id, active = instance.active } = {})
 // The player's saved data changed (account switch, settings): plugins reading app.data get told.
 export function playerDataChanged() {
   emit("dataChanged", {});
+  pluginsChanged();
 }
 
 // ── Hotkeys ────────────────────────────────────────────────────────────────────
@@ -592,6 +680,12 @@ function createApp(name, getVariables) {
       return ui;
     },
 
+    // Every plugin: list(), setEnabled(name, on), setVariable(name, variable, value),
+    // run(name, variable) and subscribe(listener). See docs/plugins.md.
+    get plugins() {
+      return pluginsApi;
+    },
+
     addOverlay(draw) {
       if (typeof draw !== "function") throw new Error("addOverlay: draw must be a function");
       const overlay = { plugin: name, draw };
@@ -647,6 +741,8 @@ export function stopClientPlugin(name) {
 
 // Makes the running client parts match the enabled plugins of the registry.
 export function syncClientPlugins(entries, isEnabled, getVariables) {
+  pluginEntries = entries.filter((e) => e.kind === "plugin");
+  pluginsChanged();
   const wanted = new Map(entries.filter((e) => e.client && !e.error && isEnabled(e)).map((e) => [e.name, e]));
   for (const name of [...running.keys()]) {
     if (!wanted.has(name)) stopClientPlugin(name);

@@ -1,4 +1,4 @@
-// hud: built from plugins-src/hud of node-haxball-client-fork 2.0.2 (npm run build:plugins). Edit the sources, not this file.
+// hud: built from plugins-src/hud of haxballcito 2.0.2 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -42,2058 +42,2130 @@ var createPortal = (...a) => D().createPortal(...a);
 var createRoot = (...a) => D().createRoot(...a);
 
 // plugins-src/hud/hud.css
-var hud_default = `.hud-overlay {\r
-    position: absolute;\r
-    inset: 0;\r
-    z-index: 2;\r
-    overflow: hidden;\r
-    pointer-events: none;\r
-    /* Isolate HUD layout/paint from the rest of the page so widget updates stay cheap. */\r
-    contain: strict;\r
-    font-family: "Open Sans", Arial, sans-serif\r
-}\r
-\r
-/*\r
- * No CSS animations or transitions in the HUD while playing. The app runs with\r
- * --disable-frame-rate-limit and --disable-gpu-vsync, so any running animation makes the\r
- * compositor produce frames uncapped (hundreds per second), competing with the game's own\r
- * frames. The 50 ms key-press transition alone doubled the presented frame rate during play.\r
- */\r
-.hud-overlay:not(.hud-overlay--editing),\r
-.hud-overlay:not(.hud-overlay--editing) * {\r
-    transition: none !important;\r
-    animation: none !important\r
-}\r
-\r
-.hud-overlay--editing {\r
-    z-index: 1100;\r
-    pointer-events: auto;\r
-    background: rgba(0, 0, 0, .22);\r
-    background-image:\r
-        linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),\r
-        linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);\r
-    background-size: 24px 24px\r
-}\r
-\r
-.hud-standalone-editor {\r
-    position: fixed;\r
-    inset: 0;\r
-    z-index: 2100;\r
-    overflow: hidden;\r
-    background: #173f24\r
-}\r
-\r
-.hud-standalone-editor__field {\r
-    position: absolute;\r
-    inset: 5%;\r
-    border: 2px solid rgba(255,255,255,.32);\r
-    border-radius: 8px;\r
-    background:\r
-        radial-gradient(circle at center, transparent 0 64px, rgba(255,255,255,.26) 65px 66px, transparent 67px),\r
-        linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.26) 50%, transparent calc(50% + 1px)),\r
-        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 9%, rgba(0,0,0,.025) 9% 18%)\r
-}\r
-\r
-.hud-standalone-editor__note {\r
-    position: absolute;\r
-    left: 50%;\r
-    bottom: 12px;\r
-    z-index: 2200;\r
-    transform: translateX(-50%);\r
-    padding: 6px 12px;\r
-    border-radius: 16px;\r
-    color: var(--text-secondary);\r
-    background: var(--bg-primary);\r
-    box-shadow: 0 2px 8px rgba(0,0,0,.35);\r
-    font-size: 11px;\r
-    white-space: nowrap;\r
-    pointer-events: none\r
-}\r
-\r
-.hud-widget {\r
-    position: absolute;\r
-    transform-origin: top left;\r
-    min-height: 30px;\r
-    box-sizing: border-box;\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 7px;\r
-    max-width: 520px;\r
-    padding: 7px 10px;\r
-    border: 1px solid rgba(255, 255, 255, .1);\r
-    border-radius: 6px;\r
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);\r
-    white-space: nowrap;\r
-    font-size: 13px;\r
-    line-height: 1;\r
-    font-variant-numeric: tabular-nums;\r
-    user-select: none;\r
-    pointer-events: none;\r
-    contain: layout style\r
-}\r
-\r
-.hud-widget-group-background {\r
-    position: absolute;\r
-    box-sizing: border-box;\r
-    border: 1px solid rgba(255, 255, 255, .1);\r
-    border-radius: 8px;\r
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);\r
-    pointer-events: none\r
-}\r
-\r
-.hud-overlay--editing .hud-widget-group-background {\r
-    outline: 1px solid rgba(142, 210, 171, .34)\r
-}\r
-\r
-.hud-widget--grouped {\r
-    border-color: transparent;\r
-    box-shadow: none\r
-}\r
-\r
-.hud-widget--no-background {\r
-    border-color: transparent;\r
-    box-shadow: none\r
-}\r
-\r
-.hud-overlay--editing .hud-widget.selected.hud-widget--no-background {\r
-    box-shadow: none\r
-}\r
-\r
-.hud-widget__content {\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 7px\r
-}\r
-\r
-.hud-widget__content>span:not(.hud-widget__icon):not(.hud-avatar):not(.hud-shirt) {\r
-    display: inline-flex;\r
-    align-items: baseline;\r
-    gap: 4px\r
-}\r
-\r
-.hud-widget__content small {\r
-    color: inherit;\r
-    opacity: .62;\r
-    font-size: 9px;\r
-    font-weight: 800;\r
-    letter-spacing: .06em\r
-}\r
-\r
-.hud-overlay--editing .hud-widget {\r
-    cursor: move;\r
-    pointer-events: auto;\r
-    outline: 1px dashed rgba(255, 255, 255, .45)\r
-}\r
-\r
-.hud-overlay--editing .hud-widget.selected {\r
-    outline: 2px solid var(--text-notice);\r
-    box-shadow: 0 0 0 4px rgba(142, 210, 171, .18)\r
-}\r
-\r
-.hud-widget--hidden {\r
-    filter: grayscale(1)\r
-}\r
-\r
-.hud-widget__label {\r
-    color: inherit;\r
-    opacity: .62;\r
-    font-size: 10px;\r
-    font-weight: 800;\r
-    letter-spacing: .08em\r
-}\r
-\r
-.hud-widget__icon {\r
-    font-size: 16px\r
-}\r
-\r
-.hud-widget--match {\r
-    gap: 9px;\r
-    font-size: 14px\r
-}\r
-\r
-.hud-match-red {\r
-    color: var(--team-red-text)\r
-}\r
-\r
-.hud-match-blue {\r
-    color: var(--team-blue-text)\r
-}\r
-\r
-.hud-widget--keystrokes {\r
-    display: block;\r
-    padding: 5px\r
-}\r
-\r
-.hud-widget--keystrokes .hud-widget__content {\r
-    display: block\r
-}\r
-\r
-.hud-widget--music {\r
-    min-width: 220px;\r
-    max-width: 330px\r
-}\r
-\r
-.hud-widget--music .hud-widget__content {\r
-    min-width: 0;\r
-    width: 100%\r
-}\r
-\r
-.hud-music {\r
-    display: flex;\r
-    align-items: center;\r
-    min-width: 0;\r
-    width: 100%;\r
-    gap: 9px\r
-}\r
-\r
-.hud-music__artwork {\r
-    width: 42px;\r
-    height: 42px;\r
-    flex: 0 0 42px;\r
-    border-radius: 4px;\r
-    object-fit: cover;\r
-    background: rgba(255,255,255,.08)\r
-}\r
-\r
-.hud-music__artwork--placeholder,\r
-.hud-music__note {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    color: var(--text-notice);\r
-    font-size: 20px\r
-}\r
-\r
-.hud-music__copy,\r
-.hud-music--empty>span:last-child {\r
-    display: grid;\r
-    min-width: 0;\r
-    gap: 3px\r
-}\r
-\r
-.hud-music__copy strong,\r
-.hud-music__copy>span,\r
-.hud-music__copy em {\r
-    overflow: hidden;\r
-    text-overflow: ellipsis;\r
-    white-space: nowrap\r
-}\r
-\r
-.hud-music__copy>span {\r
-    opacity: .8;\r
-    font-size: 11px\r
-}\r
-\r
-.hud-music__copy em {\r
-    opacity: .58;\r
-    font-size: 10px;\r
-    font-style: normal\r
-}\r
-\r
-.hud-widget--shorts .hud-widget__content {\r
-    padding: 0\r
-}\r
-\r
-.hud-shorts {\r
-    position: relative;\r
-    overflow: hidden;\r
-    border-radius: 8px;\r
-    background: #000\r
-}\r
-\r
-.hud-shorts__body {\r
-    position: relative;\r
-    width: 100%;\r
-    height: 100%\r
-}\r
-\r
-.hud-shorts iframe,\r
-.hud-shorts-split iframe,\r
-.hud-shorts-login iframe {\r
-    display: block;\r
-    border: 0;\r
-    transform-origin: 0 0;\r
-    pointer-events: auto;\r
-    background: #000\r
-}\r
-\r
-.hud-overlay--editing .hud-shorts iframe,\r
-.hud-overlay--editing .hud-shorts-card {\r
-    pointer-events: none\r
-}\r
-\r
-.hud-shorts--hidden {\r
-    background: rgba(0, 0, 0, .55)\r
-}\r
-\r
-.hud-shorts__hidden {\r
-    display: block;\r
-    padding: 6px 10px;\r
-    font-size: 11px;\r
-    opacity: .8\r
-}\r
-\r
-.hud-shorts-card {\r
-    pointer-events: auto;\r
-    white-space: normal;\r
-    box-sizing: border-box;\r
-    display: flex;\r
-    flex-direction: column;\r
-    align-items: center;\r
-    justify-content: center;\r
-    gap: 10px;\r
-    height: 100%;\r
-    min-height: 120px;\r
-    padding: 16px;\r
-    text-align: center;\r
-    font-size: 12px;\r
-    color: #fff;\r
-    background: #0b0d0f\r
-}\r
-\r
-.hud-shorts-card strong {\r
-    font-size: 15px\r
-}\r
-\r
-.hud-shorts-card button,\r
-.hud-shorts-login__head button {\r
-    border: 0;\r
-    border-radius: 6px;\r
-    background: var(--text-notice, #8ed2ab);\r
-    color: #111;\r
-    font-weight: 700;\r
-    cursor: pointer\r
-}\r
-\r
-.hud-shorts-card button {\r
-    padding: 7px 22px\r
-}\r
-\r
-.hud-shorts-split {\r
-    position: fixed;\r
-    top: 0;\r
-    bottom: 0;\r
-    z-index: 5;\r
-    overflow: hidden;\r
-    background: #000\r
-}\r
-\r
-.hud-shorts-split--right,\r
-.split-panel--right {\r
-    right: 0\r
-}\r
-\r
-.hud-shorts-split--left,\r
-.split-panel--left {\r
-    left: 0\r
-}\r
-\r
-.hud-shorts-split--right>.split-edge,\r
-.split-panel--right>.split-edge {\r
-    left: 0\r
-}\r
-\r
-.hud-shorts-split--left>.split-edge,\r
-.split-panel--left>.split-edge {\r
-    right: 0\r
-}\r
-\r
-.hud-shorts-chip {\r
-    display: none;\r
-    padding: 6px 10px;\r
-    font-size: 11px;\r
-    white-space: nowrap\r
-}\r
-\r
-.hud-overlay--editing .hud-shorts-chip {\r
-    display: block\r
-}\r
-\r
-.hud-shorts-login {\r
-    position: fixed;\r
-    inset: 0;\r
-    z-index: 1000;\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    background: rgba(0, 0, 0, .6)\r
-}\r
-\r
-.hud-shorts-login__box--small {\r
-    height: auto\r
-}\r
-\r
-.hud-shorts-login__box--small .hud-shorts-login__head {\r
-    height: auto\r
-}\r
-\r
-.hud-shorts-login__actions {\r
-    padding: 0 12px 14px\r
-}\r
-\r
-.hud-shorts-login__actions button {\r
-    width: 100%;\r
-    padding: 8px;\r
-    border: 0;\r
-    border-radius: 6px;\r
-    background: var(--text-notice, #8ed2ab);\r
-    color: #111;\r
-    font-weight: 700;\r
-    cursor: pointer\r
-}\r
-\r
-.hud-shorts-login__box {\r
-    display: flex;\r
-    flex-direction: column;\r
-    width: 460px;\r
-    overflow: hidden;\r
-    border-radius: 10px;\r
-    background: #111619;\r
-    box-shadow: 0 10px 40px rgba(0, 0, 0, .6)\r
-}\r
-\r
-.hud-shorts-login__head {\r
-    display: flex;\r
-    align-items: flex-start;\r
-    gap: 10px;\r
-    height: 74px;\r
-    padding: 10px 12px;\r
-    box-sizing: border-box;\r
-    color: #fff\r
-}\r
-\r
-.hud-shorts-login__head div {\r
-    flex: 1;\r
-    min-width: 0\r
-}\r
-\r
-.hud-shorts-login__head small {\r
-    display: block;\r
-    margin-top: 3px;\r
-    font-size: 11px;\r
-    line-height: 1.3;\r
-    opacity: .75\r
-}\r
-\r
-.hud-shorts-login__head button {\r
-    width: 26px;\r
-    height: 26px;\r
-    font-size: 16px;\r
-    line-height: 1\r
-}\r
-\r
-.hud-shorts-login__frame {\r
-    flex: 1;\r
-    overflow: hidden;\r
-    background: #fff\r
-}\r
-\r
-.hud-picker-sample__shorts i {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    width: 22px;\r
-    height: 36px;\r
-    border-radius: 4px;\r
-    background: #000;\r
-    color: #fff;\r
-    font-style: normal;\r
-    font-size: 11px;\r
-    text-shadow: -1px -1px 0 #25f4ee, 1px 1px 0 #fe2c55\r
-}\r
-\r
-.media-shortcuts__group {\r
-    display: block;\r
-    margin-top: 12px\r
-}\r
-\r
-.hud-radar {\r
-    display: block\r
-}\r
-\r
-.hud-widget--radar .hud-widget__content {\r
-    padding: 0\r
-}\r
-\r
-.hud-picker-sample__radar {\r
-    position: relative;\r
-    display: block;\r
-    width: 64px;\r
-    height: 34px;\r
-    border: 1px solid rgba(255, 255, 255, .45);\r
-    border-radius: 3px;\r
-    background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% + .5px), transparent calc(50% + .5px)), rgba(70, 120, 70, .45)\r
-}\r
-\r
-.hud-picker-sample__radar i {\r
-    position: absolute;\r
-    width: 6px;\r
-    height: 6px;\r
-    margin: -3px 0 0 -3px;\r
-    border-radius: 50%\r
-}\r
-\r
-.hud-picker-sample__radar .r {\r
-    background: #E56E56\r
-}\r
-\r
-.hud-picker-sample__radar .b {\r
-    background: #5689E5\r
-}\r
-\r
-.hud-picker-sample__radar .ball {\r
-    width: 4px;\r
-    height: 4px;\r
-    margin: -2px 0 0 -2px;\r
-    background: #fff\r
-}\r
-\r
-.hud-music-wrap {\r
-    display: grid;\r
-    min-width: 0;\r
-    width: 100%;\r
-    gap: 6px\r
-}\r
-\r
-/* Bottom bar: flat icons spread across the widget, under a thin separator. */\r
-.hud-music__controls {\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: space-between;\r
-    gap: 2px;\r
-    min-width: 0;\r
-    padding-top: 5px;\r
-    border-top: 1px solid rgba(255, 255, 255, .12)\r
-}\r
-\r
-/* The overlay ignores the mouse so the game gets it; only the media buttons take clicks. */\r
-.hud-overlay .hud-music__control {\r
-    pointer-events: auto;\r
-    flex: 1 1 0;\r
-    display: inline-flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    min-width: 0;\r
-    height: 24px;\r
-    padding: 0;\r
-    border: 0;\r
-    border-radius: 5px;\r
-    background: transparent;\r
-    color: inherit;\r
-    font: 700 13px/1 "Open Sans", Arial, sans-serif;\r
-    cursor: pointer\r
-}\r
-\r
-.hud-overlay .hud-music__control:hover {\r
-    background: rgba(255, 255, 255, .12)\r
-}\r
-\r
-.hud-overlay .hud-music__control--main {\r
-    color: var(--text-notice);\r
-    font-size: 16px\r
-}\r
-\r
-.hud-overlay .hud-music__control.active {\r
-    color: #ff8b7d\r
-}\r
-\r
-.hud-overlay--editing .hud-music__control {\r
-    pointer-events: none\r
-}\r
-\r
-.hud-music__divider {\r
-    flex: 0 0 1px;\r
-    width: 1px;\r
-    height: 14px;\r
-    margin: 0 2px;\r
-    background: rgba(255, 255, 255, .22)\r
-}\r
-\r
-.hud-music__volume {\r
-    flex: 0 1 auto;\r
-    min-width: 0;\r
-    margin: 0 4px;\r
-    overflow: hidden;\r
-    font-size: 10px;\r
-    opacity: .75;\r
-    white-space: nowrap;\r
-    text-overflow: ellipsis\r
-}\r
-\r
-.hud-overlay .hud-music__control--search {\r
-    font-size: 15px\r
-}\r
-\r
-.hud-music-search {\r
-    pointer-events: auto;\r
-    display: grid;\r
-    gap: 6px;\r
-    min-width: 0\r
-}\r
-\r
-.hud-overlay--editing .hud-music-search {\r
-    pointer-events: none\r
-}\r
-\r
-.hud-music-search__services {\r
-    display: flex;\r
-    gap: 4px\r
-}\r
-\r
-.hud-music-search button {\r
-    border: 0;\r
-    border-radius: 5px;\r
-    background: rgba(255, 255, 255, .1);\r
-    color: inherit;\r
-    font: 600 10px "Open Sans", Arial, sans-serif;\r
-    cursor: pointer\r
-}\r
-\r
-.hud-music-search__services button {\r
-    padding: 3px 7px\r
-}\r
-\r
-.hud-music-search__services button.active {\r
-    background: var(--text-notice);\r
-    color: var(--text-dark, #111)\r
-}\r
-\r
-.hud-music-search .hud-music-search__close {\r
-    margin-left: auto;\r
-    padding: 3px 6px\r
-}\r
-\r
-.hud-music-search input {\r
-    width: 100%;\r
-    box-sizing: border-box;\r
-    padding: 6px 8px;\r
-    border: 1px solid rgba(255, 255, 255, .2);\r
-    border-radius: 6px;\r
-    outline: none;\r
-    background: rgba(0, 0, 0, .35);\r
-    color: inherit;\r
-    font: 12px "Open Sans", Arial, sans-serif\r
-}\r
-\r
-.hud-music-search input:focus {\r
-    border-color: var(--text-notice)\r
-}\r
-\r
-.hud-music-search p {\r
-    margin: 0;\r
-    font-size: 10px;\r
-    line-height: 1.35;\r
-    opacity: .75;\r
-    white-space: normal\r
-}\r
-\r
-.hud-music-search .hud-music-search__error {\r
-    color: #ff8b7d;\r
-    opacity: 1\r
-}\r
-\r
-.hud-music-search__results {\r
-    display: grid;\r
-    gap: 3px;\r
-    max-height: 210px;\r
-    overflow-y: auto\r
-}\r
-\r
-.hud-music-search__results button {\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 7px;\r
-    min-width: 0;\r
-    padding: 4px;\r
-    background: transparent;\r
-    text-align: left\r
-}\r
-\r
-.hud-music-search__results button.active {\r
-    background: rgba(255, 255, 255, .16)\r
-}\r
-\r
-.hud-music-search__results img,\r
-.hud-music-search__art {\r
-    width: 30px;\r
-    height: 30px;\r
-    flex: 0 0 30px;\r
-    border-radius: 4px;\r
-    object-fit: cover;\r
-    display: inline-flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    background: rgba(255, 255, 255, .08)\r
-}\r
-\r
-.hud-music-search__results span {\r
-    display: grid;\r
-    min-width: 0\r
-}\r
-\r
-.hud-music-search__results strong,\r
-.hud-music-search__results small {\r
-    overflow: hidden;\r
-    text-overflow: ellipsis;\r
-    white-space: nowrap\r
-}\r
-\r
-.hud-music-search__results strong {\r
-    font-size: 11px\r
-}\r
-\r
-.hud-music-search__results small {\r
-    font-size: 10px;\r
-    opacity: .7\r
-}\r
-\r
-.hud-music-guide {\r
-    padding: 8px 10px;\r
-    border-radius: 6px;\r
-    background: var(--bg-secondary);\r
-    font-size: 11px;\r
-    line-height: 1.4\r
-}\r
-\r
-.hud-music-guide summary {\r
-    cursor: pointer;\r
-    font-weight: 700\r
-}\r
-\r
-.hud-music-guide h4 {\r
-    margin: 10px 0 4px;\r
-    color: var(--text-notice);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-music-guide ul {\r
-    margin: 0;\r
-    padding-left: 16px\r
-}\r
-\r
-.hud-music-guide li {\r
-    margin-bottom: 4px;\r
-    color: var(--text-secondary)\r
-}\r
-\r
-.hud-music-guide b {\r
-    color: var(--text-primary)\r
-}\r
-\r
-.hud-media-shortcuts {\r
-    display: grid;\r
-    gap: 4px;\r
-    padding: 8px;\r
-    border-radius: 6px;\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-media-shortcuts>span {\r
-    display: flex;\r
-    justify-content: space-between;\r
-    gap: 8px;\r
-    font-size: 11px\r
-}\r
-\r
-.hud-media-shortcuts kbd {\r
-    font: 700 10px "Open Sans", Arial, sans-serif;\r
-    color: var(--text-notice)\r
-}\r
-\r
-.hud-media-shortcuts small {\r
-    color: var(--text-muted);\r
-    font-size: 10px\r
-}\r
-\r
-.hud-avatar,\r
-.hud-shirt {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    min-width: 25px;\r
-    height: 25px;\r
-    padding: 0 4px;\r
-    box-sizing: border-box;\r
-    border: 1px solid rgba(255,255,255,.45);\r
-    border-radius: 50%;\r
-    color: #fff;\r
-    font-size: 11px;\r
-    font-weight: 800;\r
-    text-shadow: 0 1px 2px #000\r
-}\r
-\r
-.hud-shirt {\r
-    border-radius: 5px\r
-}\r
-\r
-.hud-team-colors {\r
-    display: grid;\r
-    gap: 7px\r
-}\r
-\r
-.hud-team-palette {\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 8px\r
-}\r
-\r
-.hud-team-palette>span {\r
-    display: grid;\r
-    gap: 3px\r
-}\r
-\r
-.hud-team-palette small {\r
-    font-size: 10px;\r
-    letter-spacing: .025em;\r
-    opacity: .82\r
-}\r
-\r
-.hud-shirt-canvas {\r
-    width: 36px;\r
-    height: 36px;\r
-    flex: 0 0 36px\r
-}\r
-\r
-.hud-system,\r
-.hud-goal-feed {\r
-    display: grid;\r
-    gap: 5px\r
-}\r
-\r
-.hud-system>span {\r
-    display: grid;\r
-    grid-template-columns: 40px 55px;\r
-    gap: 8px\r
-}\r
-\r
-.hud-system--grid {\r
-    grid-template-columns: repeat(2, minmax(82px, 1fr));\r
-    column-gap: 12px\r
-}\r
-\r
-.hud-system--grid .hud-system__title {\r
-    grid-column: 1 / -1\r
-}\r
-\r
-.hud-goal-feed span {\r
-    font-size: 11px\r
-}\r
-\r
-.hud-keystrokes>div {\r
-    display: flex;\r
-    justify-content: center;\r
-    gap: 3px;\r
-    margin-bottom: 3px\r
-}\r
-\r
-.hud-keystrokes>div:last-child {\r
-    margin-bottom: 0\r
-}\r
-\r
-.hud-keystrokes--horizontal {\r
-    display: flex;\r
-    gap: 3px\r
-}\r
-\r
-.hud-key {\r
-    width: var(--hud-key-size, 25px);\r
-    height: var(--hud-key-size, 25px);\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    box-sizing: border-box;\r
-    border: 1px solid currentColor;\r
-    border-radius: 3px;\r
-    background: rgba(0, 0, 0, .22);\r
-    font-size: 10px;\r
-    font-weight: 800\r
-}\r
-\r
-.hud-key.active {\r
-    color: var(--text-dark);\r
-    background: var(--hud-key-active, var(--text-primary));\r
-    transform: scale(.92)\r
-}\r
-\r
-.hud-key--wide {\r
-    width: calc(var(--hud-key-size, 25px) * 3 + 6px)\r
-}\r
-\r
-.hud-editor-banner {\r
-    position: absolute;\r
-    top: 10px;\r
-    left: 50%;\r
-    transform: translateX(-50%);\r
-    padding: 7px 14px;\r
-    border-radius: 20px;\r
-    background: var(--bg-primary);\r
-    color: var(--text-secondary);\r
-    box-shadow: 0 3px 12px rgba(0, 0, 0, .4);\r
-    font-size: 12px;\r
-    font-weight: 700\r
-}\r
-\r
-.hud-editor-panel {\r
-    position: absolute;\r
-    top: 54px;\r
-    right: 12px;\r
-    z-index: 2000;\r
-    width: min(348px, calc(100vw - 24px));\r
-    box-sizing: border-box;\r
-    padding: 12px;\r
-    border: 1px solid rgba(255, 255, 255, .14);\r
-    border-radius: 8px;\r
-    background: var(--bg-primary);\r
-    color: var(--text-primary);\r
-    box-shadow: 0 5px 20px rgba(0, 0, 0, .5);\r
-    max-height: calc(100vh - 70px);\r
-    overflow-y: auto;\r
-    font-size: 12px\r
-}\r
-\r
-.hud-editor-panel--minimized {\r
-    position: absolute;\r
-    top: 54px;\r
-    right: 12px;\r
-    z-index: 2000;\r
-    padding: 8px 12px;\r
-    border: 1px solid rgba(255,255,255,.16);\r
-    border-radius: 6px;\r
-    color: var(--text-primary);\r
-    background: var(--bg-primary);\r
-    cursor: pointer\r
-}\r
-\r
-.hud-editor-panel__title,\r
-.hud-editor-panel label {\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: space-between;\r
-    gap: 8px\r
-}\r
-\r
-.hud-editor-panel__title {\r
-    margin-bottom: 13px;\r
-    padding-bottom: 9px;\r
-    border-bottom: 1px solid rgba(255, 255, 255, .12);\r
-    font-size: 15px\r
-}\r
-\r
-.hud-editor-panel__title>span {\r
-    display: flex;\r
-    min-width: 0;\r
-    gap: 5px\r
-}\r
-\r
-.hud-editor-panel__title .hud-editor-panel__minimize {\r
-    width: 32px;\r
-    padding-right: 0;\r
-    padding-left: 0\r
-}\r
-\r
-.hud-editor-panel>label {\r
-    min-height: 27px;\r
-    margin-bottom: 7px\r
-}\r
-\r
-.hud-editor-panel>label>span:first-child {\r
-    min-width: 67px\r
-}\r
-\r
-.hud-editor-panel input[type=range] {\r
-    min-width: 75px;\r
-    flex: 1\r
-}\r
-\r
-.hud-editor-control .hud-number {\r
-    display: flex;\r
-    align-items: center;\r
-    min-width: 58px;\r
-    gap: 2px;\r
-    color: var(--text-secondary)\r
-}\r
-\r
-.hud-editor-panel .hud-editor-control {\r
-    display: grid;\r
-    grid-template-columns: 76px minmax(72px, 1fr) 58px;\r
-    gap: 8px\r
-}\r
-\r
-.hud-editor-panel .hud-editor-control>span:first-child {\r
-    min-width: 0\r
-}\r
-\r
-.hud-editor-control input[type=number] {\r
-    width: 48px;\r
-    padding: 3px;\r
-    box-sizing: border-box;\r
-    border: 1px solid rgba(255,255,255,.15);\r
-    border-radius: 3px;\r
-    color: var(--text-primary);\r
-    background: var(--bg-secondary);\r
-    text-align: right\r
-}\r
-\r
-.hud-editor-panel input[type=color] {\r
-    width: 42px;\r
-    height: 24px;\r
-    padding: 0;\r
-    border: 0;\r
-    border-radius: 3px;\r
-    background: transparent\r
-}\r
-\r
-.hud-editor-checkbox input[type=checkbox] {\r
-    width: 16px;\r
-    height: 16px;\r
-    accent-color: var(--text-notice);\r
-    cursor: pointer\r
-}\r
-\r
-.hud-editor-panel output {\r
-    width: 36px;\r
-    color: var(--text-secondary);\r
-    text-align: right\r
-}\r
-\r
-.hud-editor-panel button {\r
-    padding: 5px 10px;\r
-    border: 0;\r
-    border-radius: 4px;\r
-    color: var(--text-primary);\r
-    background: var(--btn-primary);\r
-    font-weight: 700;\r
-    cursor: pointer\r
-}\r
-\r
-.hud-editor-panel button:hover {\r
-    background: var(--btn-primary-hover)\r
-}\r
-\r
-.hud-editor-panel .hud-editor-panel__reset {\r
-    width: 100%;\r
-    margin-top: 5px\r
-}\r
-\r
-.hud-editor-panel__actions {\r
-    display: grid;\r
-    grid-template-columns: 1fr 1fr;\r
-    gap: 6px\r
-}\r
-\r
-.hud-editor-panel__actions button {\r
-    min-width: 0\r
-}\r
-\r
-.hud-editor-panel button:disabled {\r
-    cursor: not-allowed;\r
-    opacity: .42\r
-}\r
-\r
-.hud-editor-advanced {\r
-    display: grid;\r
-    gap: 7px;\r
-    margin: 12px 0;\r
-    padding: 9px;\r
-    border: 1px solid rgba(255,255,255,.12);\r
-    border-radius: 5px\r
-}\r
-\r
-.hud-editor-advanced legend {\r
-    padding: 0 5px;\r
-    color: var(--text-secondary);\r
-    font-weight: 700\r
-}\r
-\r
-.hud-editor-advanced label {\r
-    min-height: 27px\r
-}\r
-\r
-.hud-editor-advanced select {\r
-    min-width: 112px;\r
-    padding: 4px 6px;\r
-    border: 1px solid rgba(255,255,255,.15);\r
-    border-radius: 3px;\r
-    color: var(--text-primary);\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-editor-music .sensitive-input {\r
-    width: 172px\r
-}\r
-\r
-.hud-editor-music input[type=text],\r
-.hud-editor-music input[type=password] {\r
-    min-width: 0;\r
-    width: 100%;\r
-    box-sizing: border-box;\r
-    padding: 5px 7px;\r
-    border: 1px solid rgba(255,255,255,.15);\r
-    border-radius: 3px;\r
-    color: var(--text-primary);\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-editor-music p {\r
-    margin: 2px 0;\r
-    color: var(--text-muted);\r
-    font-size: 10px;\r
-    line-height: 1.35\r
-}\r
-\r
-.hud-editor-music a {\r
-    color: var(--text-notice);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-editor-spotify {\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: space-between;\r
-    gap: 6px;\r
-    font-size: 11px\r
-}\r
-\r
-.hud-editor-spotify>span:last-child {\r
-    display: flex;\r
-    gap: 4px\r
-}\r
-\r
-.hud-editor-spotify button {\r
-    padding: 4px 8px;\r
-    font-size: 11px\r
-}\r
-\r
-.hud-editor-spotify__state {\r
-    color: var(--text-muted)\r
-}\r
-\r
-.hud-editor-spotify__state.connected {\r
-    color: #1ed760\r
-}\r
-\r
-.hud-editor-music .hud-editor-spotify__message {\r
-    color: var(--text-notice)\r
-}\r
-\r
-.hud-editor-spotify__redirect {\r
-    width: 100%;\r
-    padding: 4px 6px;\r
-    overflow: hidden;\r
-    text-align: left;\r
-    text-overflow: ellipsis;\r
-    white-space: nowrap;\r
-    font: 11px ui-monospace, Consolas, monospace;\r
-    cursor: copy\r
-}\r
-\r
-.hud-editor-advanced .hud-editor-control {\r
-    grid-template-columns: 76px minmax(65px, 1fr) 58px\r
-}\r
-\r
-.hud-editor-option button {\r
-    min-width: 44px;\r
-    padding: 4px 7px;\r
-    color: var(--text-muted);\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-editor-option button.active {\r
-    color: var(--text-dark);\r
-    background: var(--text-notice)\r
-}\r
-\r
-.hud-editor-metrics {\r
-    display: grid;\r
-    gap: 5px;\r
-    padding-top: 5px;\r
-    border-top: 1px solid rgba(255,255,255,.08)\r
-}\r
-\r
-.hud-resize-handle {\r
-    position: absolute;\r
-    right: -6px;\r
-    bottom: -6px;\r
-    width: 12px;\r
-    height: 12px;\r
-    padding: 0;\r
-    border: 1px solid #10201a;\r
-    border-radius: 2px;\r
-    background: var(--text-notice);\r
-    cursor: nwse-resize\r
-}\r
-\r
-.hud-snap-guide {\r
-    position: absolute;\r
-    z-index: 1000;\r
-    display: block;\r
-    pointer-events: none;\r
-    background: #ff4fb4;\r
-    box-shadow: 0 0 3px rgba(255,79,180,.6)\r
-}\r
-\r
-.hud-snap-guide--vertical {\r
-    top: 0;\r
-    bottom: 0;\r
-    width: 1px\r
-}\r
-\r
-.hud-snap-guide--horizontal {\r
-    left: 0;\r
-    right: 0;\r
-    height: 1px\r
-}\r
-\r
-.hud-editor-panel p {\r
-    margin-top: 10px;\r
-    color: var(--text-muted);\r
-    line-height: 1.35\r
-}\r
-\r
-.settings-view .media-shortcuts {\r
-    margin-top: 14px;\r
-    padding-top: 10px;\r
-    border-top: 1px solid var(--bg-hover)\r
-}\r
-\r
-.settings-view .media-shortcuts__head {\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: space-between;\r
-    margin-bottom: 4px\r
-}\r
-\r
-.settings-view .media-shortcuts p {\r
-    margin: 0 0 8px;\r
-    color: var(--text-muted);\r
-    font-size: 12px\r
-}\r
-\r
-.settings-view .media-shortcuts__recording,\r
-.settings-view .media-shortcuts__conflict {\r
-    margin-bottom: 6px;\r
-    padding: 6px 8px;\r
-    border-radius: 6px;\r
-    background: var(--bg-selected);\r
-    font-size: 12px\r
-}\r
-\r
-.settings-view .media-shortcuts__conflict {\r
-    background: var(--btn-danger)\r
-}\r
-\r
-/* ---------------------------------------------------------------- HUD picker\r
-   Shared by Settings > HUD and the in-game editor. Selectors are doubled up on .hud-picker so they\r
-   win over the generic .dialog / .hud-editor-panel button styles. */\r
-\r
-.hud-switch {\r
-    position: relative;\r
-    flex: 0 0 auto;\r
-    width: 30px;\r
-    height: 17px;\r
-    border-radius: 9px;\r
-    background: rgba(255, 255, 255, .16);\r
-    transition: background-color .15s\r
-}\r
-\r
-.hud-switch i {\r
-    position: absolute;\r
-    top: 2px;\r
-    left: 2px;\r
-    width: 13px;\r
-    height: 13px;\r
-    border-radius: 50%;\r
-    background: var(--text-secondary);\r
-    transition: transform .15s, background-color .15s\r
-}\r
-\r
-.hud-switch--on {\r
-    background: color-mix(in srgb, var(--text-notice) 45%, transparent)\r
-}\r
-\r
-.hud-switch--on i {\r
-    transform: translateX(13px);\r
-    background: var(--text-notice)\r
-}\r
-\r
-.hud-picker {\r
-    display: grid;\r
-    gap: 8px;\r
-    min-width: 0;\r
-    color: var(--text-primary);\r
-    font-size: 12px\r
-}\r
-\r
-.hud-picker .hud-picker__toolbar {\r
-    display: flex;\r
-    gap: 6px\r
-}\r
-\r
-.hud-picker .hud-picker__search {\r
-    display: flex;\r
-    flex: 1;\r
-    align-items: center;\r
-    gap: 6px;\r
-    min-width: 0;\r
-    margin: 0;\r
-    padding: 0 9px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 6px;\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-picker .hud-picker__search:focus-within {\r
-    border-color: var(--text-notice)\r
-}\r
-\r
-.hud-picker .hud-picker__search span {\r
-    color: var(--text-muted);\r
-    font-size: 15px\r
-}\r
-\r
-.hud-picker .hud-picker__search input {\r
-    flex: 1;\r
-    min-width: 0;\r
-    height: 30px;\r
-    padding: 0;\r
-    border: 0;\r
-    outline: 0;\r
-    color: var(--text-primary);\r
-    background: transparent;\r
-    font-size: 12px;\r
-    box-sizing: border-box\r
-}\r
-\r
-.hud-picker button.hud-picker__bulk {\r
-    flex: 0 0 auto;\r
-    padding: 0 11px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 6px;\r
-    color: var(--text-secondary);\r
-    background: transparent;\r
-    font-size: 12px;\r
-    font-weight: 700\r
-}\r
-\r
-.hud-picker button.hud-picker__bulk:hover:not(:disabled) {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.hud-picker .hud-picker__filters {\r
-    display: flex;\r
-    flex-wrap: wrap;\r
-    gap: 4px\r
-}\r
-\r
-.hud-picker .hud-picker__filters button {\r
-    padding: 4px 9px;\r
-    border: 1px solid transparent;\r
-    border-radius: 999px;\r
-    color: var(--text-secondary);\r
-    background: var(--bg-secondary);\r
-    font-size: 11px;\r
-    font-weight: 600;\r
-    line-height: 1.3\r
-}\r
-\r
-.hud-picker .hud-picker__filters button:hover {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.hud-picker .hud-picker__filters button.active {\r
-    border-color: var(--text-notice);\r
-    color: var(--text-notice);\r
-    background: color-mix(in srgb, var(--text-notice) 12%, var(--bg-secondary))\r
-}\r
-\r
-.hud-picker .hud-picker__body {\r
-    display: grid;\r
-    gap: 12px\r
-}\r
-\r
-.hud-picker .hud-picker__group h4 {\r
-    display: flex;\r
-    justify-content: space-between;\r
-    margin: 0 0 6px;\r
-    color: var(--text-muted);\r
-    font-size: 10px;\r
-    font-weight: 700;\r
-    letter-spacing: .08em;\r
-    text-transform: uppercase\r
-}\r
-\r
-.hud-picker .hud-picker__grid {\r
-    display: grid;\r
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));\r
-    gap: 6px\r
-}\r
-\r
-.hud-picker--detailed .hud-picker__grid {\r
-    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr))\r
-}\r
-\r
-.hud-picker .hud-picker-tile {\r
-    position: relative;\r
-    min-width: 0\r
-}\r
-\r
-.hud-picker button.hud-picker-tile__toggle {\r
-    display: grid;\r
-    grid-template-columns: minmax(0, 1fr) auto;\r
-    grid-template-areas: "preview preview" "copy switch";\r
-    align-items: center;\r
-    gap: 7px 8px;\r
-    width: 100%;\r
-    height: 100%;\r
-    padding: 6px 8px 8px;\r
-    border: 1px solid rgba(255, 255, 255, .08);\r
-    border-radius: 8px;\r
-    color: var(--text-secondary);\r
-    background: var(--bg-secondary);\r
-    font-size: 12px;\r
-    font-weight: 400;\r
-    line-height: 1.25;\r
-    text-align: left;\r
-    cursor: pointer;\r
-    transition: border-color .12s, background-color .12s\r
-}\r
-\r
-.hud-picker button.hud-picker-tile__toggle:hover {\r
-    border-color: rgba(255, 255, 255, .2);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.hud-picker button.hud-picker-tile__toggle:focus-visible {\r
-    outline: 2px solid var(--text-notice);\r
-    outline-offset: 1px\r
-}\r
-\r
-.hud-picker .hud-picker-tile--on button.hud-picker-tile__toggle {\r
-    border-color: color-mix(in srgb, var(--text-notice) 55%, transparent);\r
-    color: var(--text-primary);\r
-    background: color-mix(in srgb, var(--text-notice) 9%, var(--bg-secondary))\r
-}\r
-\r
-.hud-picker .hud-picker-tile--selected button.hud-picker-tile__toggle {\r
-    box-shadow: inset 0 0 0 1px var(--text-notice)\r
-}\r
-\r
-.hud-picker .hud-picker-tile__preview {\r
-    grid-area: preview;\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    height: 38px;\r
-    border-radius: 5px;\r
-    background:\r
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 14px, transparent 14px 28px),\r
-        #4d6640;\r
-    overflow: hidden\r
-}\r
-\r
-.hud-picker .hud-picker-tile:not(.hud-picker-tile--on) .hud-picker-tile__preview {\r
-    filter: grayscale(.85) brightness(.75)\r
-}\r
-\r
-.hud-picker .hud-picker-tile__copy {\r
-    grid-area: copy;\r
-    display: grid;\r
-    gap: 2px;\r
-    min-width: 0\r
-}\r
-\r
-.hud-picker .hud-picker-tile__copy strong {\r
-    display: -webkit-box;\r
-    overflow: hidden;\r
-    font-size: 12px;\r
-    font-weight: 700;\r
-    -webkit-box-orient: vertical;\r
-    -webkit-line-clamp: 2\r
-}\r
-\r
-.hud-picker .hud-picker-tile__copy small {\r
-    display: -webkit-box;\r
-    overflow: hidden;\r
-    color: var(--text-muted);\r
-    font-size: 10.5px;\r
-    line-height: 1.3;\r
-    -webkit-box-orient: vertical;\r
-    -webkit-line-clamp: 2\r
-}\r
-\r
-.hud-picker .hud-switch {\r
-    grid-area: switch\r
-}\r
-\r
-.hud-picker button.hud-picker-tile__edit {\r
-    position: absolute;\r
-    top: 4px;\r
-    right: 4px;\r
-    width: 22px;\r
-    height: 22px;\r
-    padding: 0;\r
-    border: 0;\r
-    border-radius: 4px;\r
-    color: var(--text-primary);\r
-    background: rgba(0, 0, 0, .55);\r
-    font-size: 12px;\r
-    line-height: 22px;\r
-    opacity: .75\r
-}\r
-\r
-.hud-picker button.hud-picker-tile__edit:hover {\r
-    background: var(--btn-primary);\r
-    opacity: 1\r
-}\r
-\r
-.hud-picker .hud-picker__metrics {\r
-    display: flex;\r
-    flex-wrap: wrap;\r
-    align-items: center;\r
-    gap: 4px;\r
-    margin-top: 6px;\r
-    padding: 7px 8px;\r
-    border-radius: 6px;\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-picker .hud-picker__metrics>span {\r
-    margin-right: 4px;\r
-    color: var(--text-muted);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-picker .hud-picker__metrics button {\r
-    padding: 3px 8px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 999px;\r
-    color: var(--text-secondary);\r
-    background: transparent;\r
-    font-size: 11px;\r
-    font-weight: 600;\r
-    line-height: 1.3\r
-}\r
-\r
-.hud-picker .hud-picker__metrics button.active {\r
-    border-color: var(--text-notice);\r
-    color: var(--text-dark);\r
-    background: var(--text-notice)\r
-}\r
-\r
-.hud-picker .hud-picker__empty {\r
-    margin: 8px 0;\r
-    color: var(--text-muted);\r
-    text-align: center\r
-}\r
-\r
-/* Miniatures: mimic the default look of HUD widgets. */\r
-.hud-picker-sample {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 8px;\r
-    max-width: calc(100% - 12px);\r
-    padding: 3px 8px;\r
-    border-radius: 5px;\r
-    color: #fff;\r
-    background: rgba(17, 22, 25, .86);\r
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);\r
-    font-size: 11px;\r
-    white-space: nowrap;\r
-    overflow: hidden\r
-}\r
-\r
-.hud-picker-sample__stat {\r
-    display: inline-flex;\r
-    align-items: baseline;\r
-    gap: 4px\r
-}\r
-\r
-.hud-picker-sample small {\r
-    color: rgba(255, 255, 255, .6);\r
-    font-size: 8px;\r
-    font-weight: 800;\r
-    letter-spacing: .04em\r
-}\r
-\r
-.hud-picker-sample b {\r
-    font-weight: 700\r
-}\r
-\r
-.hud-picker-sample__keys {\r
-    display: grid;\r
-    grid-template-columns: repeat(3, 11px);\r
-    gap: 1px\r
-}\r
-\r
-.hud-picker-sample__keys i {\r
-    height: 11px;\r
-    border-radius: 2px;\r
-    background: rgba(255, 255, 255, .14);\r
-    font-size: 7px;\r
-    font-style: normal;\r
-    font-weight: 800;\r
-    line-height: 11px;\r
-    text-align: center\r
-}\r
-\r
-.hud-picker-sample__keys i:empty {\r
-    background: transparent\r
-}\r
-\r
-.hud-picker-sample__keys i.on {\r
-    color: #102019;\r
-    background: #8ed2ab\r
-}\r
-\r
-.hud-picker-sample__avatar {\r
-    display: inline-grid;\r
-    place-items: center;\r
-    width: 20px;\r
-    height: 20px;\r
-    border-radius: 50%;\r
-    background: #e56e56;\r
-    font-size: 9px;\r
-    font-weight: 800\r
-}\r
-\r
-.hud-picker-sample__shirts {\r
-    display: inline-flex;\r
-    gap: 4px\r
-}\r
-\r
-.hud-picker-sample__shirts i {\r
-    width: 15px;\r
-    height: 15px;\r
-    border-radius: 3px\r
-}\r
-\r
-.hud-picker-sample__score {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 6px\r
-}\r
-\r
-.hud-picker-sample__score .red {\r
-    color: #f08c78\r
-}\r
-\r
-.hud-picker-sample__score .blue {\r
-    color: #86aef2\r
-}\r
-\r
-.hud-picker-sample__possession {\r
-    display: flex;\r
-    width: 64px;\r
-    height: 7px;\r
-    border-radius: 4px;\r
-    overflow: hidden\r
-}\r
-\r
-.hud-picker-sample__possession i:first-child {\r
-    background: #e56e56\r
-}\r
-\r
-.hud-picker-sample__possession i:last-child {\r
-    background: #5689e5\r
-}\r
-\r
-.hud-picker-sample__music {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 6px\r
-}\r
-\r
-.hud-picker-sample__music>i {\r
-    display: inline-grid;\r
-    place-items: center;\r
-    width: 20px;\r
-    height: 20px;\r
-    border-radius: 3px;\r
-    background: #3a4952;\r
-    font-style: normal\r
-}\r
-\r
-.hud-picker-sample__music>span {\r
-    display: grid;\r
-    line-height: 1.05\r
-}\r
-\r
-/* --------------------------------------------------------- Settings > HUD */\r
-\r
-.hud-settings {\r
-    display: grid;\r
-    gap: 10px;\r
-    align-content: start\r
-}\r
-\r
-.hud-settings .hud-settings__hero {\r
-    display: flex;\r
-    align-items: stretch;\r
-    gap: 8px\r
-}\r
-\r
-.dialog .hud-settings button.hud-settings__power {\r
-    display: flex;\r
-    flex: 1;\r
-    align-items: center;\r
-    gap: 12px;\r
-    padding: 10px 12px;\r
-    border: 1px solid color-mix(in srgb, var(--text-notice) 45%, transparent);\r
-    border-radius: 8px;\r
-    background: color-mix(in srgb, var(--text-notice) 10%, var(--bg-secondary));\r
-    text-align: left;\r
-    font-size: 14px\r
-}\r
-\r
-.hud-settings .hud-settings__hero--off button.hud-settings__power {\r
-    border-color: rgba(255, 255, 255, .1);\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-settings button.hud-settings__power>span {\r
-    display: grid;\r
-    gap: 3px\r
-}\r
-\r
-.hud-settings button.hud-settings__power small {\r
-    color: var(--text-muted);\r
-    font-size: 11px;\r
-    font-weight: 400\r
-}\r
-\r
-.hud-settings button.hud-settings__power .hud-switch {\r
-    transform: scale(1.2)\r
-}\r
-\r
-.dialog .hud-settings button.hud-settings__edit {\r
-    padding: 0 18px;\r
-    border-radius: 8px;\r
-    font-size: 14px\r
-}\r
-\r
-.hud-settings .hud-settings__options {\r
-    display: flex;\r
-    flex-wrap: wrap;\r
-    gap: 6px\r
-}\r
-\r
-.dialog .hud-settings .hud-settings__options button {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 8px;\r
-    padding: 6px 10px;\r
-    border: 1px solid rgba(255, 255, 255, .1);\r
-    border-radius: 6px;\r
-    color: var(--text-secondary);\r
-    background: var(--bg-secondary);\r
-    font-size: 12px;\r
-    font-weight: 600\r
-}\r
-\r
-.dialog .hud-settings .hud-settings__options button:hover {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.hud-settings .hud-picker {\r
-    padding-top: 4px;\r
-    border-top: 1px solid rgba(255, 255, 255, .08)\r
-}\r
-\r
-.hud-settings .hud-picker__toolbar,\r
-.hud-settings .hud-picker__filters {\r
-    position: sticky;\r
-    z-index: 2;\r
-    background: var(--bg-primary)\r
-}\r
-\r
-.hud-settings .hud-picker__toolbar {\r
-    top: 0;\r
-    padding-top: 6px\r
-}\r
-\r
-.hud-settings .hud-picker__filters {\r
-    top: 38px;\r
-    padding-bottom: 6px\r
-}\r
-\r
-.hud-settings .hud-settings__footer {\r
-    display: flex;\r
-    flex-wrap: wrap;\r
-    align-items: center;\r
-    gap: 6px;\r
-    padding-top: 8px;\r
-    border-top: 1px solid rgba(255, 255, 255, .08)\r
-}\r
-\r
-.dialog .hud-settings .hud-settings__footer button {\r
-    padding: 5px 12px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 6px;\r
-    color: var(--text-secondary);\r
-    background: transparent;\r
-    font-size: 12px\r
-}\r
-\r
-.dialog .hud-settings .hud-settings__footer button:hover {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.dialog .hud-settings .hud-settings__footer button.hud-settings__reset:hover {\r
-    border-color: var(--btn-danger);\r
-    color: #fff;\r
-    background: var(--btn-danger)\r
-}\r
-\r
-.hud-settings .hud-settings__status {\r
-    margin-left: auto;\r
-    color: var(--text-notice);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-settings .hud-settings__status--error {\r
-    color: var(--btn-danger)\r
-}\r
-\r
-/* ------------------------------------------------------------ HUD profiles */\r
-\r
-.hud-profiles {\r
-    display: grid;\r
-    gap: 7px;\r
-    padding: 9px 10px;\r
-    border: 1px solid rgba(255, 255, 255, .08);\r
-    border-radius: 8px;\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-profiles__header {\r
-    display: flex;\r
-    align-items: baseline;\r
-    justify-content: space-between;\r
-    gap: 8px\r
-}\r
-\r
-.hud-profiles__header strong {\r
-    font-size: 13px\r
-}\r
-\r
-.hud-profiles__header small {\r
-    color: var(--text-muted);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-profiles__list {\r
-    display: flex;\r
-    flex-wrap: wrap;\r
-    gap: 5px\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__list button,\r
-.hud-profiles .hud-profiles__list button {\r
-    max-width: 180px;\r
-    overflow: hidden;\r
-    padding: 5px 12px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 999px;\r
-    color: var(--text-secondary);\r
-    background: var(--bg-primary);\r
-    font-size: 12px;\r
-    font-weight: 600;\r
-    white-space: nowrap;\r
-    text-overflow: ellipsis\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__list button:hover {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__list button.active {\r
-    border-color: var(--text-notice);\r
-    color: var(--text-dark);\r
-    background: var(--text-notice)\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__list button.hud-profiles__add {\r
-    border-style: dashed;\r
-    color: var(--text-muted);\r
-    background: transparent\r
-}\r
-\r
-.hud-profiles .hud-profiles__rename {\r
-    width: 150px;\r
-    padding: 4px 11px;\r
-    border: 1px solid var(--text-notice);\r
-    border-radius: 999px;\r
-    outline: 0;\r
-    color: var(--text-primary);\r
-    background: var(--bg-primary);\r
-    font-size: 12px\r
-}\r
-\r
-.hud-profiles__actions {\r
-    display: flex;\r
-    gap: 5px\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__actions button {\r
-    padding: 3px 9px;\r
-    border: 0;\r
-    border-radius: 5px;\r
-    color: var(--text-muted);\r
-    background: transparent;\r
-    font-size: 11px;\r
-    font-weight: 600\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__actions button:hover:not(:disabled) {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__actions button.danger {\r
-    color: #fff;\r
-    background: var(--btn-danger)\r
-}\r
-\r
-.dialog .hud-profiles .hud-profiles__actions button:disabled {\r
-    opacity: .4;\r
-    background: transparent\r
-}\r
-\r
-.hud-editor-panel .hud-profiles--compact {\r
-    display: grid;\r
-    grid-template-columns: auto minmax(0, 1fr) auto;\r
-    align-items: center;\r
-    gap: 6px;\r
-    margin-bottom: 8px;\r
-    padding: 5px 6px 5px 9px\r
-}\r
-\r
-.hud-editor-panel .hud-profiles--compact>span {\r
-    color: var(--text-muted);\r
-    font-size: 11px\r
-}\r
-\r
-.hud-editor-panel .hud-profiles--compact select {\r
-    min-width: 0;\r
-    height: 26px;\r
-    padding: 0 6px;\r
-    border: 1px solid rgba(255, 255, 255, .12);\r
-    border-radius: 5px;\r
-    color: var(--text-primary);\r
-    background: var(--bg-primary);\r
-    font-size: 12px\r
-}\r
-\r
-.hud-editor-panel .hud-profiles--compact button {\r
-    width: 28px;\r
-    height: 26px;\r
-    padding: 0;\r
-    border-radius: 5px;\r
-    background: var(--bg-primary);\r
-    font-size: 14px\r
-}\r
-\r
-/* ------------------------------------------------------- in-game editor tabs */\r
-\r
-.hud-editor-panel .hud-editor-tabs {\r
-    display: grid;\r
-    grid-template-columns: 1fr 1fr;\r
-    gap: 3px;\r
-    margin-bottom: 10px;\r
-    padding: 3px;\r
-    border-radius: 7px;\r
-    background: var(--bg-secondary)\r
-}\r
-\r
-.hud-editor-panel .hud-editor-tabs button {\r
-    display: flex;\r
-    align-items: center;\r
-    justify-content: center;\r
-    gap: 6px;\r
-    min-width: 0;\r
-    padding: 6px 8px;\r
-    border-radius: 5px;\r
-    color: var(--text-secondary);\r
-    background: transparent;\r
-    font-size: 12px\r
-}\r
-\r
-.hud-editor-panel .hud-editor-tabs button:hover {\r
-    color: var(--text-primary);\r
-    background: var(--bg-hover)\r
-}\r
-\r
-.hud-editor-panel .hud-editor-tabs button.active {\r
-    color: var(--text-primary);\r
-    background: var(--bg-selected)\r
-}\r
-\r
-.hud-editor-tabs button>span {\r
-    overflow: hidden;\r
-    padding: 1px 6px;\r
-    border-radius: 999px;\r
-    color: var(--text-muted);\r
-    background: rgba(255, 255, 255, .08);\r
-    font-size: 10px;\r
-    font-weight: 600;\r
-    white-space: nowrap;\r
-    text-overflow: ellipsis\r
-}\r
-\r
-.hud-editor-tabs button.active>span {\r
-    color: var(--text-dark);\r
-    background: var(--text-notice)\r
-}\r
-\r
-.hud-editor-panel .hud-editor-section {\r
-    margin: 12px 0 7px;\r
-    color: var(--text-muted);\r
-    font-size: 10px;\r
-    font-weight: 700;\r
-    letter-spacing: .08em;\r
-    text-transform: uppercase\r
-}\r
-\r
-.hud-editor-panel .hud-editor-section:first-of-type {\r
-    margin-top: 2px\r
-}\r
-\r
-.hud-editor-panel .hud-picker__toolbar,\r
-.hud-editor-panel .hud-picker__filters {\r
-    position: sticky;\r
-    z-index: 2;\r
-    background: var(--bg-primary)\r
-}\r
-\r
-.hud-editor-panel .hud-picker__toolbar {\r
-    top: -12px;\r
-    padding-top: 2px\r
-}\r
-\r
-.hud-editor-panel .hud-picker__filters {\r
-    top: 22px;\r
-    padding-bottom: 6px\r
-}\r
-\r
-.hud-shorts-readout {\r
-    position: absolute;\r
-    top: 12px;\r
-    left: 50%;\r
-    transform: translateX(-50%);\r
-    padding: 5px 12px;\r
-    border-radius: 6px;\r
-    background: rgba(0, 0, 0, .75);\r
-    color: #fff;\r
-    font-size: 13px;\r
-    font-weight: 700;\r
-    pointer-events: none;\r
-    z-index: 2\r
-}\r
+var hud_default = `.hud-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    /* Isolate HUD layout/paint from the rest of the page so widget updates stay cheap. */
+    contain: strict;
+    font-family: "Open Sans", Arial, sans-serif
+}
+
+/*
+ * No CSS animations or transitions in the HUD while playing. The app runs with
+ * --disable-frame-rate-limit and --disable-gpu-vsync, so any running animation makes the
+ * compositor produce frames uncapped (hundreds per second), competing with the game's own
+ * frames. The 50 ms key-press transition alone doubled the presented frame rate during play.
+ */
+.hud-overlay:not(.hud-overlay--editing),
+.hud-overlay:not(.hud-overlay--editing) * {
+    transition: none !important;
+    animation: none !important
+}
+
+.hud-overlay--editing {
+    z-index: 1100;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, .22);
+    background-image:
+        linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: 24px 24px
+}
+
+.hud-standalone-editor {
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    overflow: hidden;
+    background: #173f24
+}
+
+.hud-standalone-editor__field {
+    position: absolute;
+    inset: 5%;
+    border: 2px solid rgba(255,255,255,.32);
+    border-radius: 8px;
+    background:
+        radial-gradient(circle at center, transparent 0 64px, rgba(255,255,255,.26) 65px 66px, transparent 67px),
+        linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.26) 50%, transparent calc(50% + 1px)),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 9%, rgba(0,0,0,.025) 9% 18%)
+}
+
+.hud-standalone-editor__note {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    z-index: 2200;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border-radius: 16px;
+    color: var(--text-secondary);
+    background: var(--bg-primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    font-size: 11px;
+    white-space: nowrap;
+    pointer-events: none
+}
+
+.hud-widget {
+    position: absolute;
+    transform-origin: top left;
+    min-height: 30px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 520px;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    pointer-events: none;
+    contain: layout style
+}
+
+.hud-widget-group-background {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+    pointer-events: none
+}
+
+.hud-overlay--editing .hud-widget-group-background {
+    outline: 1px solid rgba(142, 210, 171, .34)
+}
+
+.hud-widget--grouped {
+    border-color: transparent;
+    box-shadow: none
+}
+
+.hud-widget--no-background {
+    border-color: transparent;
+    box-shadow: none
+}
+
+.hud-overlay--editing .hud-widget.selected.hud-widget--no-background {
+    box-shadow: none
+}
+
+.hud-widget__content {
+    display: flex;
+    align-items: center;
+    gap: 7px
+}
+
+.hud-widget__content>span:not(.hud-widget__icon):not(.hud-avatar):not(.hud-shirt) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px
+}
+
+.hud-widget__content small {
+    color: inherit;
+    opacity: .62;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .06em
+}
+
+.hud-overlay--editing .hud-widget {
+    cursor: move;
+    pointer-events: auto;
+    outline: 1px dashed rgba(255, 255, 255, .45)
+}
+
+.hud-overlay--editing .hud-widget.selected {
+    outline: 2px solid var(--text-notice);
+    box-shadow: 0 0 0 4px rgba(142, 210, 171, .18)
+}
+
+.hud-widget--hidden {
+    filter: grayscale(1)
+}
+
+.hud-widget__label {
+    color: inherit;
+    opacity: .62;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em
+}
+
+.hud-widget__icon {
+    font-size: 16px
+}
+
+.hud-widget--match {
+    gap: 9px;
+    font-size: 14px
+}
+
+.hud-match-red {
+    color: var(--team-red-text)
+}
+
+.hud-match-blue {
+    color: var(--team-blue-text)
+}
+
+.hud-widget--keystrokes {
+    display: block;
+    padding: 5px
+}
+
+.hud-widget--keystrokes .hud-widget__content {
+    display: block
+}
+
+.hud-widget--music {
+    min-width: 220px;
+    max-width: 330px
+}
+
+.hud-widget--music .hud-widget__content {
+    min-width: 0;
+    width: 100%
+}
+
+.hud-music {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    gap: 9px
+}
+
+.hud-music__artwork {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: rgba(255,255,255,.08)
+}
+
+.hud-music__artwork--placeholder,
+.hud-music__note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-notice);
+    font-size: 20px
+}
+
+.hud-music__copy,
+.hud-music--empty>span:last-child {
+    display: grid;
+    min-width: 0;
+    gap: 3px
+}
+
+.hud-music__copy strong,
+.hud-music__copy>span,
+.hud-music__copy em {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.hud-music__copy>span {
+    opacity: .8;
+    font-size: 11px
+}
+
+.hud-music__copy em {
+    opacity: .58;
+    font-size: 10px;
+    font-style: normal
+}
+
+.hud-widget--shorts .hud-widget__content {
+    padding: 0
+}
+
+.hud-shorts {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #000
+}
+
+.hud-shorts__body {
+    position: relative;
+    width: 100%;
+    height: 100%
+}
+
+.hud-shorts iframe,
+.hud-shorts-split iframe,
+.hud-shorts-login iframe {
+    display: block;
+    border: 0;
+    transform-origin: 0 0;
+    pointer-events: auto;
+    background: #000
+}
+
+.hud-overlay--editing .hud-shorts iframe,
+.hud-overlay--editing .hud-shorts-card {
+    pointer-events: none
+}
+
+.hud-shorts--hidden {
+    background: rgba(0, 0, 0, .55)
+}
+
+.hud-shorts__hidden {
+    display: block;
+    padding: 6px 10px;
+    font-size: 11px;
+    opacity: .8
+}
+
+.hud-shorts-card {
+    pointer-events: auto;
+    white-space: normal;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    min-height: 120px;
+    padding: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #fff;
+    background: #0b0d0f
+}
+
+.hud-shorts-card strong {
+    font-size: 15px
+}
+
+.hud-shorts-card button,
+.hud-shorts-login__head button {
+    border: 0;
+    border-radius: 6px;
+    background: var(--text-notice, #8ed2ab);
+    color: #111;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-shorts-card button {
+    padding: 7px 22px
+}
+
+.hud-shorts-split {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 5;
+    overflow: hidden;
+    background: #000
+}
+
+.hud-shorts-split--right,
+.split-panel--right {
+    right: 0
+}
+
+.hud-shorts-split--left,
+.split-panel--left {
+    left: 0
+}
+
+.hud-shorts-split--right>.split-edge,
+.split-panel--right>.split-edge {
+    left: 0
+}
+
+.hud-shorts-split--left>.split-edge,
+.split-panel--left>.split-edge {
+    right: 0
+}
+
+.hud-shorts-chip {
+    display: none;
+    padding: 6px 10px;
+    font-size: 11px;
+    white-space: nowrap
+}
+
+.hud-overlay--editing .hud-shorts-chip {
+    display: block
+}
+
+.hud-shorts-login {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .6)
+}
+
+.hud-shorts-login__box--small {
+    height: auto
+}
+
+.hud-shorts-login__box--small .hud-shorts-login__head {
+    height: auto
+}
+
+.hud-shorts-login__actions {
+    padding: 0 12px 14px
+}
+
+.hud-shorts-login__actions button {
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--text-notice, #8ed2ab);
+    color: #111;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-shorts-login__box {
+    display: flex;
+    flex-direction: column;
+    width: 460px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #111619;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .6)
+}
+
+.hud-shorts-login__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    height: 74px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    color: #fff
+}
+
+.hud-shorts-login__head div {
+    flex: 1;
+    min-width: 0
+}
+
+.hud-shorts-login__head small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.3;
+    opacity: .75
+}
+
+.hud-shorts-login__head button {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+    line-height: 1
+}
+
+.hud-shorts-login__frame {
+    flex: 1;
+    overflow: hidden;
+    background: #fff
+}
+
+.hud-picker-sample__shorts i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 36px;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    font-style: normal;
+    font-size: 11px;
+    text-shadow: -1px -1px 0 #25f4ee, 1px 1px 0 #fe2c55
+}
+
+.media-shortcuts__group {
+    display: block;
+    margin-top: 12px
+}
+
+.hud-radar {
+    display: block
+}
+
+.hud-widget--radar .hud-widget__content {
+    padding: 0
+}
+
+.hud-picker-sample__radar {
+    position: relative;
+    display: block;
+    width: 64px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% - .5px), rgba(255, 255, 255, .45) calc(50% + .5px), transparent calc(50% + .5px)), rgba(70, 120, 70, .45)
+}
+
+.hud-picker-sample__radar i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%
+}
+
+.hud-picker-sample__radar .r {
+    background: #E56E56
+}
+
+.hud-picker-sample__radar .b {
+    background: #5689E5
+}
+
+.hud-picker-sample__radar .ball {
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    background: #fff
+}
+
+.hud-music-wrap {
+    display: grid;
+    min-width: 0;
+    width: 100%;
+    gap: 6px
+}
+
+/* Bottom bar: flat icons spread across the widget, under a thin separator. */
+.hud-music__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, .12)
+}
+
+/* The overlay ignores the mouse so the game gets it; only the media buttons take clicks. */
+.hud-overlay .hud-music__control {
+    pointer-events: auto;
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: 700 13px/1 "Open Sans", Arial, sans-serif;
+    cursor: pointer
+}
+
+.hud-overlay .hud-music__control:hover {
+    background: rgba(255, 255, 255, .12)
+}
+
+.hud-overlay .hud-music__control--main {
+    color: var(--text-notice);
+    font-size: 16px
+}
+
+.hud-overlay .hud-music__control.active {
+    color: #ff8b7d
+}
+
+.hud-overlay--editing .hud-music__control {
+    pointer-events: none
+}
+
+.hud-music__divider {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
+    background: rgba(255, 255, 255, .22)
+}
+
+.hud-music__volume {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 4px;
+    overflow: hidden;
+    font-size: 10px;
+    opacity: .75;
+    white-space: nowrap;
+    text-overflow: ellipsis
+}
+
+.hud-overlay .hud-music__control--search {
+    font-size: 15px
+}
+
+.hud-music-search {
+    pointer-events: auto;
+    display: grid;
+    gap: 6px;
+    min-width: 0
+}
+
+.hud-overlay--editing .hud-music-search {
+    pointer-events: none
+}
+
+.hud-music-search__services {
+    display: flex;
+    gap: 4px
+}
+
+.hud-music-search button {
+    border: 0;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .1);
+    color: inherit;
+    font: 600 10px "Open Sans", Arial, sans-serif;
+    cursor: pointer
+}
+
+.hud-music-search__services button {
+    padding: 3px 7px
+}
+
+.hud-music-search__services button.active {
+    background: var(--text-notice);
+    color: var(--text-dark, #111)
+}
+
+.hud-music-search .hud-music-search__close {
+    margin-left: auto;
+    padding: 3px 6px
+}
+
+.hud-music-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 6px;
+    outline: none;
+    background: rgba(0, 0, 0, .35);
+    color: inherit;
+    font: 12px "Open Sans", Arial, sans-serif
+}
+
+.hud-music-search input:focus {
+    border-color: var(--text-notice)
+}
+
+.hud-music-search p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.35;
+    opacity: .75;
+    white-space: normal
+}
+
+.hud-music-search .hud-music-search__error {
+    color: #ff8b7d;
+    opacity: 1
+}
+
+.hud-music-search__results {
+    display: grid;
+    gap: 3px;
+    max-height: 210px;
+    overflow-y: auto
+}
+
+.hud-music-search__results button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px;
+    background: transparent;
+    text-align: left
+}
+
+.hud-music-search__results button.active {
+    background: rgba(255, 255, 255, .16)
+}
+
+.hud-music-search__results img,
+.hud-music-search__art {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 4px;
+    object-fit: cover;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .08)
+}
+
+.hud-music-search__results span {
+    display: grid;
+    min-width: 0
+}
+
+.hud-music-search__results strong,
+.hud-music-search__results small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.hud-music-search__results strong {
+    font-size: 11px
+}
+
+.hud-music-search__results small {
+    font-size: 10px;
+    opacity: .7
+}
+
+.hud-music-guide {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    font-size: 11px;
+    line-height: 1.4
+}
+
+.hud-music-guide summary {
+    cursor: pointer;
+    font-weight: 700
+}
+
+.hud-music-guide h4 {
+    margin: 10px 0 4px;
+    color: var(--text-notice);
+    font-size: 11px
+}
+
+.hud-music-guide ul {
+    margin: 0;
+    padding-left: 16px
+}
+
+.hud-music-guide li {
+    margin-bottom: 4px;
+    color: var(--text-secondary)
+}
+
+.hud-music-guide b {
+    color: var(--text-primary)
+}
+
+.hud-media-shortcuts {
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 6px;
+    background: var(--bg-secondary)
+}
+
+.hud-media-shortcuts>span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px
+}
+
+.hud-media-shortcuts kbd {
+    font: 700 10px "Open Sans", Arial, sans-serif;
+    color: var(--text-notice)
+}
+
+.hud-media-shortcuts small {
+    color: var(--text-muted);
+    font-size: 10px
+}
+
+.hud-avatar,
+.hud-shirt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 25px;
+    height: 25px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    text-shadow: 0 1px 2px #000
+}
+
+.hud-shirt {
+    border-radius: 5px
+}
+
+.hud-team-colors {
+    display: grid;
+    gap: 7px
+}
+
+.hud-team-palette {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hud-team-palette>span {
+    display: grid;
+    gap: 3px
+}
+
+.hud-team-palette small {
+    font-size: 10px;
+    letter-spacing: .025em;
+    opacity: .82
+}
+
+.hud-shirt-canvas {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px
+}
+
+.hud-system,
+.hud-goal-feed {
+    display: grid;
+    gap: 5px
+}
+
+.hud-system>span {
+    display: grid;
+    grid-template-columns: 40px 55px;
+    gap: 8px
+}
+
+.hud-system--grid {
+    grid-template-columns: repeat(2, minmax(82px, 1fr));
+    column-gap: 12px
+}
+
+.hud-system--grid .hud-system__title {
+    grid-column: 1 / -1
+}
+
+.hud-goal-feed span {
+    font-size: 11px
+}
+
+.hud-keystrokes>div {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 3px
+}
+
+.hud-keystrokes>div:last-child {
+    margin-bottom: 0
+}
+
+.hud-keystrokes--horizontal {
+    display: flex;
+    gap: 3px
+}
+
+.hud-key {
+    width: var(--hud-key-size, 25px);
+    height: var(--hud-key-size, 25px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, .22);
+    font-size: 10px;
+    font-weight: 800
+}
+
+.hud-key.active {
+    color: var(--text-dark);
+    background: var(--hud-key-active, var(--text-primary));
+    transform: scale(.92)
+}
+
+.hud-key--wide {
+    width: calc(var(--hud-key-size, 25px) * 3 + 6px)
+}
+
+.hud-editor-banner {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .4);
+    font-size: 12px;
+    font-weight: 700
+}
+
+.hud-editor-panel {
+    position: absolute;
+    top: 54px;
+    right: 12px;
+    z-index: 2000;
+    width: min(348px, calc(100vw - 24px));
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 8px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, .5);
+    max-height: calc(100vh - 70px);
+    overflow-y: auto;
+    font-size: 12px
+}
+
+.hud-editor-panel--minimized {
+    position: absolute;
+    top: 54px;
+    right: 12px;
+    z-index: 2000;
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 6px;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    cursor: pointer
+}
+
+.hud-editor-panel__title,
+.hud-editor-panel label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px
+}
+
+.hud-editor-panel__title {
+    margin-bottom: 13px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+    font-size: 15px
+}
+
+.hud-editor-panel__title>span {
+    display: flex;
+    min-width: 0;
+    gap: 5px
+}
+
+.hud-editor-panel__title .hud-editor-panel__minimize {
+    width: 32px;
+    padding-right: 0;
+    padding-left: 0
+}
+
+.hud-editor-panel>label {
+    min-height: 27px;
+    margin-bottom: 7px
+}
+
+.hud-editor-panel>label>span:first-child {
+    min-width: 67px
+}
+
+.hud-editor-panel input[type=range] {
+    min-width: 75px;
+    flex: 1
+}
+
+.hud-editor-control .hud-number {
+    display: flex;
+    align-items: center;
+    min-width: 58px;
+    gap: 2px;
+    color: var(--text-secondary)
+}
+
+.hud-editor-panel .hud-editor-control {
+    display: grid;
+    grid-template-columns: 76px minmax(72px, 1fr) 58px;
+    gap: 8px
+}
+
+.hud-editor-panel .hud-editor-control>span:first-child {
+    min-width: 0
+}
+
+.hud-editor-control input[type=number] {
+    width: 48px;
+    padding: 3px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    text-align: right
+}
+
+.hud-editor-panel input[type=color] {
+    width: 42px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent
+}
+
+.hud-editor-checkbox input[type=checkbox] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--text-notice);
+    cursor: pointer
+}
+
+.hud-editor-panel output {
+    width: 36px;
+    color: var(--text-secondary);
+    text-align: right
+}
+
+.hud-editor-panel button {
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 4px;
+    color: var(--text-primary);
+    background: var(--btn-primary);
+    font-weight: 700;
+    cursor: pointer
+}
+
+.hud-editor-panel button:hover {
+    background: var(--btn-primary-hover)
+}
+
+.hud-editor-panel .hud-editor-panel__reset {
+    width: 100%;
+    margin-top: 5px
+}
+
+.hud-editor-panel__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px
+}
+
+.hud-editor-panel__actions button {
+    min-width: 0
+}
+
+.hud-editor-panel button:disabled {
+    cursor: not-allowed;
+    opacity: .42
+}
+
+.hud-editor-advanced {
+    display: grid;
+    gap: 7px;
+    margin: 12px 0;
+    padding: 9px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 5px
+}
+
+.hud-editor-advanced legend {
+    padding: 0 5px;
+    color: var(--text-secondary);
+    font-weight: 700
+}
+
+.hud-editor-advanced label {
+    min-height: 27px
+}
+
+.hud-editor-advanced select {
+    min-width: 112px;
+    padding: 4px 6px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary)
+}
+
+.hud-editor-music .sensitive-input {
+    width: 172px
+}
+
+.hud-editor-music input[type=text],
+.hud-editor-music input[type=password] {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 7px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary)
+}
+
+.hud-editor-music p {
+    margin: 2px 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.35
+}
+
+.hud-editor-music a {
+    color: var(--text-notice);
+    font-size: 11px
+}
+
+.hud-editor-spotify {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px
+}
+
+.hud-editor-spotify>span:last-child {
+    display: flex;
+    gap: 4px
+}
+
+.hud-editor-spotify button {
+    padding: 4px 8px;
+    font-size: 11px
+}
+
+.hud-editor-spotify__state {
+    color: var(--text-muted)
+}
+
+.hud-editor-spotify__state.connected {
+    color: #1ed760
+}
+
+.hud-editor-music .hud-editor-spotify__message {
+    color: var(--text-notice)
+}
+
+.hud-editor-spotify__redirect {
+    width: 100%;
+    padding: 4px 6px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 11px ui-monospace, Consolas, monospace;
+    cursor: copy
+}
+
+.hud-editor-advanced .hud-editor-control {
+    grid-template-columns: 76px minmax(65px, 1fr) 58px
+}
+
+.hud-editor-option button {
+    min-width: 44px;
+    padding: 4px 7px;
+    color: var(--text-muted);
+    background: var(--bg-secondary)
+}
+
+.hud-editor-option button.active {
+    color: var(--text-dark);
+    background: var(--text-notice)
+}
+
+.hud-editor-metrics {
+    display: grid;
+    gap: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255,255,255,.08)
+}
+
+.hud-resize-handle {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 1px solid #10201a;
+    border-radius: 2px;
+    background: var(--text-notice);
+    cursor: nwse-resize
+}
+
+.hud-snap-guide {
+    position: absolute;
+    z-index: 1000;
+    display: block;
+    pointer-events: none;
+    background: #ff4fb4;
+    box-shadow: 0 0 3px rgba(255,79,180,.6)
+}
+
+.hud-snap-guide--vertical {
+    top: 0;
+    bottom: 0;
+    width: 1px
+}
+
+.hud-snap-guide--horizontal {
+    left: 0;
+    right: 0;
+    height: 1px
+}
+
+.hud-editor-panel p {
+    margin-top: 10px;
+    color: var(--text-muted);
+    line-height: 1.35
+}
+
+.settings-view .media-shortcuts {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--bg-hover)
+}
+
+.settings-view .media-shortcuts__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px
+}
+
+.settings-view .media-shortcuts p {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 12px
+}
+
+.settings-view .media-shortcuts__recording,
+.settings-view .media-shortcuts__conflict {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--bg-selected);
+    font-size: 12px
+}
+
+.settings-view .media-shortcuts__conflict {
+    background: var(--btn-danger)
+}
+
+/* ---------------------------------------------------------------- HUD picker
+   Shared by Settings > HUD and the in-game editor. Selectors are doubled up on .hud-picker so they
+   win over the generic .dialog / .hud-editor-panel button styles. */
+
+.hud-switch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 17px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .16);
+    transition: background-color .15s
+}
+
+.hud-switch i {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    transition: transform .15s, background-color .15s
+}
+
+.hud-switch--on {
+    background: color-mix(in srgb, var(--text-notice) 45%, transparent)
+}
+
+.hud-switch--on i {
+    transform: translateX(13px);
+    background: var(--text-notice)
+}
+
+.hud-picker {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 12px
+}
+
+.hud-picker .hud-picker__toolbar {
+    display: flex;
+    gap: 6px
+}
+
+.hud-picker .hud-picker__search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 6px;
+    background: var(--bg-secondary)
+}
+
+.hud-picker .hud-picker__search:focus-within {
+    border-color: var(--text-notice)
+}
+
+.hud-picker .hud-picker__search span {
+    color: var(--text-muted);
+    font-size: 15px
+}
+
+.hud-picker .hud-picker__search input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--text-primary);
+    background: transparent;
+    font-size: 12px;
+    box-sizing: border-box
+}
+
+.hud-picker button.hud-picker__bulk {
+    flex: 0 0 auto;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700
+}
+
+.hud-picker button.hud-picker__bulk:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.hud-picker .hud-picker__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px
+}
+
+.hud-picker .hud-picker__filters button {
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3
+}
+
+.hud-picker .hud-picker__filters button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.hud-picker .hud-picker__filters button.active {
+    border-color: var(--text-notice);
+    color: var(--text-notice);
+    background: color-mix(in srgb, var(--text-notice) 12%, var(--bg-secondary))
+}
+
+.hud-picker .hud-picker__body {
+    display: grid;
+    gap: 12px
+}
+
+.hud-picker .hud-picker__group h4 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 6px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase
+}
+
+.hud-picker .hud-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 6px
+}
+
+.hud-picker--detailed .hud-picker__grid {
+    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr))
+}
+
+.hud-picker .hud-picker-tile {
+    position: relative;
+    min-width: 0
+}
+
+.hud-picker button.hud-picker-tile__toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "preview preview" "copy switch";
+    align-items: center;
+    gap: 7px 8px;
+    width: 100%;
+    height: 100%;
+    padding: 6px 8px 8px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .12s, background-color .12s
+}
+
+.hud-picker button.hud-picker-tile__toggle:hover {
+    border-color: rgba(255, 255, 255, .2);
+    background: var(--bg-hover)
+}
+
+.hud-picker button.hud-picker-tile__toggle:focus-visible {
+    outline: 2px solid var(--text-notice);
+    outline-offset: 1px
+}
+
+.hud-picker .hud-picker-tile--on button.hud-picker-tile__toggle {
+    border-color: color-mix(in srgb, var(--text-notice) 55%, transparent);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-notice) 9%, var(--bg-secondary))
+}
+
+.hud-picker .hud-picker-tile--selected button.hud-picker-tile__toggle {
+    box-shadow: inset 0 0 0 1px var(--text-notice)
+}
+
+.hud-picker .hud-picker-tile__preview {
+    grid-area: preview;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    border-radius: 5px;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 14px, transparent 14px 28px),
+        #4d6640;
+    overflow: hidden
+}
+
+.hud-picker .hud-picker-tile:not(.hud-picker-tile--on) .hud-picker-tile__preview {
+    filter: grayscale(.85) brightness(.75)
+}
+
+.hud-picker .hud-picker-tile__copy {
+    grid-area: copy;
+    display: grid;
+    gap: 2px;
+    min-width: 0
+}
+
+.hud-picker .hud-picker-tile__copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 700;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2
+}
+
+.hud-picker .hud-picker-tile__copy small {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2
+}
+
+.hud-picker .hud-switch {
+    grid-area: switch
+}
+
+.hud-picker button.hud-picker-tile__edit {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    color: var(--text-primary);
+    background: rgba(0, 0, 0, .55);
+    font-size: 12px;
+    line-height: 22px;
+    opacity: .75
+}
+
+.hud-picker button.hud-picker-tile__edit:hover {
+    background: var(--btn-primary);
+    opacity: 1
+}
+
+.hud-picker .hud-picker__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    background: var(--bg-secondary)
+}
+
+.hud-picker .hud-picker__metrics>span {
+    margin-right: 4px;
+    color: var(--text-muted);
+    font-size: 11px
+}
+
+.hud-picker .hud-picker__metrics button {
+    padding: 3px 8px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3
+}
+
+.hud-picker .hud-picker__metrics button.active {
+    border-color: var(--text-notice);
+    color: var(--text-dark);
+    background: var(--text-notice)
+}
+
+.hud-picker .hud-picker__empty {
+    margin: 8px 0;
+    color: var(--text-muted);
+    text-align: center
+}
+
+/* Miniatures: mimic the default look of HUD widgets. */
+.hud-picker-sample {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 12px);
+    padding: 3px 8px;
+    border-radius: 5px;
+    color: #fff;
+    background: rgba(17, 22, 25, .86);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden
+}
+
+.hud-picker-sample__stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px
+}
+
+.hud-picker-sample small {
+    color: rgba(255, 255, 255, .6);
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .04em
+}
+
+.hud-picker-sample b {
+    font-weight: 700
+}
+
+.hud-picker-sample__keys {
+    display: grid;
+    grid-template-columns: repeat(3, 11px);
+    gap: 1px
+}
+
+.hud-picker-sample__keys i {
+    height: 11px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, .14);
+    font-size: 7px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 11px;
+    text-align: center
+}
+
+.hud-picker-sample__keys i:empty {
+    background: transparent
+}
+
+.hud-picker-sample__keys i.on {
+    color: #102019;
+    background: #8ed2ab
+}
+
+.hud-picker-sample__avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #e56e56;
+    font-size: 9px;
+    font-weight: 800
+}
+
+.hud-picker-sample__shirts {
+    display: inline-flex;
+    gap: 4px
+}
+
+.hud-picker-sample__shirts i {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px
+}
+
+.hud-picker-sample__score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px
+}
+
+.hud-picker-sample__score .red {
+    color: #f08c78
+}
+
+.hud-picker-sample__score .blue {
+    color: #86aef2
+}
+
+.hud-picker-sample__possession {
+    display: flex;
+    width: 64px;
+    height: 7px;
+    border-radius: 4px;
+    overflow: hidden
+}
+
+.hud-picker-sample__possession i:first-child {
+    background: #e56e56
+}
+
+.hud-picker-sample__possession i:last-child {
+    background: #5689e5
+}
+
+.hud-picker-sample__music {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px
+}
+
+.hud-picker-sample__music>i {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background: #3a4952;
+    font-style: normal
+}
+
+.hud-picker-sample__music>span {
+    display: grid;
+    line-height: 1.05
+}
+
+/* --------------------------------------------------------- Settings > HUD */
+
+.hud-settings {
+    display: grid;
+    gap: 10px;
+    align-content: start
+}
+
+.hud-settings .hud-settings__hero {
+    display: flex;
+    align-items: stretch;
+    gap: 8px
+}
+
+.dialog .hud-settings button.hud-settings__power {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--text-notice) 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--text-notice) 10%, var(--bg-secondary));
+    text-align: left;
+    font-size: 14px
+}
+
+.hud-settings .hud-settings__hero--off button.hud-settings__power {
+    border-color: rgba(255, 255, 255, .1);
+    background: var(--bg-secondary)
+}
+
+.hud-settings button.hud-settings__power>span {
+    display: grid;
+    gap: 3px
+}
+
+.hud-settings button.hud-settings__power small {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 400
+}
+
+.hud-settings button.hud-settings__power .hud-switch {
+    transform: scale(1.2)
+}
+
+.dialog .hud-settings button.hud-settings__edit {
+    padding: 0 18px;
+    border-radius: 8px;
+    font-size: 14px
+}
+
+.hud-settings .hud-settings__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.dialog .hud-settings .hud-settings__options button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    font-size: 12px;
+    font-weight: 600
+}
+
+.dialog .hud-settings .hud-settings__options button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.hud-settings .hud-picker {
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, .08)
+}
+
+.hud-settings .hud-picker__toolbar,
+.hud-settings .hud-picker__filters {
+    position: sticky;
+    z-index: 2;
+    background: var(--bg-primary)
+}
+
+.hud-settings .hud-picker__toolbar {
+    top: 0;
+    padding-top: 6px
+}
+
+.hud-settings .hud-picker__filters {
+    top: 38px;
+    padding-bottom: 6px
+}
+
+.hud-settings .hud-settings__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, .08)
+}
+
+.dialog .hud-settings .hud-settings__footer button {
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: transparent;
+    font-size: 12px
+}
+
+.dialog .hud-settings .hud-settings__footer button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.dialog .hud-settings .hud-settings__footer button.hud-settings__reset:hover {
+    border-color: var(--btn-danger);
+    color: #fff;
+    background: var(--btn-danger)
+}
+
+.hud-settings .hud-settings__status {
+    margin-left: auto;
+    color: var(--text-notice);
+    font-size: 11px
+}
+
+.hud-settings .hud-settings__status--error {
+    color: var(--btn-danger)
+}
+
+/* ------------------------------------------------------------ HUD profiles */
+
+.hud-profiles {
+    display: grid;
+    gap: 7px;
+    padding: 9px 10px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 8px;
+    background: var(--bg-secondary)
+}
+
+.hud-profiles__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px
+}
+
+.hud-profiles__header strong {
+    font-size: 13px
+}
+
+.hud-profiles__header small {
+    color: var(--text-muted);
+    font-size: 11px
+}
+
+.hud-profiles__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px
+}
+
+.dialog .hud-profiles .hud-profiles__list button,
+.hud-profiles .hud-profiles__list button {
+    max-width: 180px;
+    overflow: hidden;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    background: var(--bg-primary);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis
+}
+
+.dialog .hud-profiles .hud-profiles__list button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.dialog .hud-profiles .hud-profiles__list button.active {
+    border-color: var(--text-notice);
+    color: var(--text-dark);
+    background: var(--text-notice)
+}
+
+.dialog .hud-profiles .hud-profiles__list button.hud-profiles__add {
+    border-style: dashed;
+    color: var(--text-muted);
+    background: transparent
+}
+
+.hud-profiles .hud-profiles__rename {
+    width: 150px;
+    padding: 4px 11px;
+    border: 1px solid var(--text-notice);
+    border-radius: 999px;
+    outline: 0;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    font-size: 12px
+}
+
+.hud-profiles__actions {
+    display: flex;
+    gap: 5px
+}
+
+.dialog .hud-profiles .hud-profiles__actions button {
+    padding: 3px 9px;
+    border: 0;
+    border-radius: 5px;
+    color: var(--text-muted);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 600
+}
+
+.dialog .hud-profiles .hud-profiles__actions button:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.dialog .hud-profiles .hud-profiles__actions button.danger {
+    color: #fff;
+    background: var(--btn-danger)
+}
+
+.dialog .hud-profiles .hud-profiles__actions button:disabled {
+    opacity: .4;
+    background: transparent
+}
+
+.hud-editor-panel .hud-profiles--compact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 5px 6px 5px 9px
+}
+
+.hud-editor-panel .hud-profiles--compact>span {
+    color: var(--text-muted);
+    font-size: 11px
+}
+
+.hud-editor-panel .hud-profiles--compact select {
+    min-width: 0;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 5px;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    font-size: 12px
+}
+
+.hud-editor-panel .hud-profiles--compact button {
+    width: 28px;
+    height: 26px;
+    padding: 0;
+    border-radius: 5px;
+    background: var(--bg-primary);
+    font-size: 14px
+}
+
+/* ------------------------------------------------------- in-game editor tabs */
+
+.hud-editor-panel .hud-editor-tabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 3px;
+    margin-bottom: 10px;
+    padding: 3px;
+    border-radius: 7px;
+    background: var(--bg-secondary)
+}
+
+.hud-editor-panel .hud-editor-tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 5px;
+    color: var(--text-secondary);
+    background: transparent;
+    font-size: 12px
+}
+
+.hud-editor-panel .hud-editor-tabs button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover)
+}
+
+.hud-editor-panel .hud-editor-tabs button.active {
+    color: var(--text-primary);
+    background: var(--bg-selected)
+}
+
+.hud-editor-tabs button>span {
+    overflow: hidden;
+    padding: 1px 6px;
+    border-radius: 999px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, .08);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis
+}
+
+.hud-editor-tabs button.active>span {
+    color: var(--text-dark);
+    background: var(--text-notice)
+}
+
+.hud-editor-panel .hud-editor-section {
+    margin: 12px 0 7px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase
+}
+
+.hud-editor-panel .hud-editor-section:first-of-type {
+    margin-top: 2px
+}
+
+.hud-editor-panel .hud-picker__toolbar,
+.hud-editor-panel .hud-picker__filters {
+    position: sticky;
+    z-index: 2;
+    background: var(--bg-primary)
+}
+
+.hud-editor-panel .hud-picker__toolbar {
+    top: -12px;
+    padding-top: 2px
+}
+
+.hud-editor-panel .hud-picker__filters {
+    top: 22px;
+    padding-bottom: 6px
+}
+
+.hud-shorts-readout {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .75);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2
+}
+
+/* Plugins (HudPlugins.jsx): plugin tiles and settings with the editor's look. */
+.hud-plugin-mark {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-notice)
+}
+
+.hud-plugin-settings {
+    margin-top: 10px
+}
+
+.hud-plugin-settings .hud-editor-section small {
+    color: var(--text-muted);
+    font-weight: 400
+}
+
+.hud-plugin-variable {
+    margin-bottom: 6px
+}
+
+.hud-plugin-variable__hint {
+    display: block;
+    margin-top: 1px;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.3
+}
+
+.hud-plugin-field input[type=number] {
+    width: 90px
+}
+
+.hud-plugin-field--text input {
+    padding: 3px 5px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    flex: 1;
+    min-width: 0
+}
+
+.hud-plugin-action,
+.hud-plugin-key {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px
+}
+
+.hud-plugin-action button:disabled {
+    opacity: .45;
+    cursor: default
+}
+
+.hud-plugins__error {
+    color: #ff8a80
+}
+
+/* Settings \u2192 HUD: the same panel in the page instead of floating over the field. */
+.hud-editor-panel.hud-editor-panel--inline {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 12px;
+    box-shadow: none;
+    overflow: visible;
+    z-index: auto
+}
 `;
 
 // plugins-src/_shared/style.js
@@ -3269,6 +3341,182 @@ function HudElementPicker({ hud, onToggle, onToggleMany, detailed = false, selec
       ] }, category)),
       !groups.length && /* @__PURE__ */ jsx("p", { className: "hud-picker__empty", children: filter === "on" && !query ? "No elements are on yet." : "No elements match your search." })
     ] })
+  ] });
+}
+
+// plugins-src/hud/HudControls.jsx
+function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
+  const update = (event) => onChange(Math.min(max, Math.max(min, Number(event.target.value))));
+  return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control", children: [
+    /* @__PURE__ */ jsx("span", { children: label }),
+    /* @__PURE__ */ jsx("input", { type: "range", min, max, step, value, onChange: update }),
+    /* @__PURE__ */ jsxs("span", { className: "hud-number", children: [
+      /* @__PURE__ */ jsx("input", { type: "number", min, max, step, value, onChange: update }),
+      suffix
+    ] })
+  ] });
+}
+function OptionToggle({ label, checked, onChange }) {
+  return /* @__PURE__ */ jsxs("label", { className: "hud-editor-option", children: [
+    /* @__PURE__ */ jsx("span", { children: label }),
+    /* @__PURE__ */ jsx("button", { type: "button", className: checked ? "active" : "", "aria-pressed": checked, onClick: () => onChange(!checked), children: checked ? "ON" : "OFF" })
+  ] });
+}
+
+// plugins-src/hud/HudPlugins.jsx
+var KNOWN = {
+  autoJoin: { label: "Auto Join", mark: "\u21BB" },
+  clips: { label: "Clips & replays", mark: "\u25B6" },
+  discordPresence: { label: "Discord Rich Presence", mark: "\u25C9" },
+  modifyPlayerPing: { label: "Modify ping", mark: "\u224B" }
+};
+var SELF = "hud";
+var labelOf = (plugin) => KNOWN[plugin.name]?.label ?? plugin.name;
+var markOf = (plugin) => KNOWN[plugin.name]?.mark ?? plugin.name.slice(0, 1).toUpperCase();
+var humanize = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])(?=[a-z])/g, (m) => m.toLowerCase());
+function usePlugins(api) {
+  const store = useMemo(() => {
+    let snapshot = api ? api.list() : [];
+    return {
+      subscribe: (listener) => api ? api.subscribe(() => {
+        snapshot = api.list();
+        listener();
+      }) : () => {
+      },
+      get: () => snapshot
+    };
+  }, [api]);
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+function KeyField({ label, value, onChange }) {
+  const [listening, setListening] = useState(false);
+  useEffect(() => {
+    if (!listening) return void 0;
+    const onKey = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setListening(false);
+      if (event.key !== "Escape") onChange([event.code]);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [listening, onChange]);
+  const keys = Array.isArray(value) && value.length ? value.join(" / ") : "None";
+  return /* @__PURE__ */ jsxs("label", { className: "hud-editor-option hud-plugin-key", children: [
+    /* @__PURE__ */ jsx("span", { children: label }),
+    /* @__PURE__ */ jsx("button", { type: "button", className: listening ? "active" : "", onClick: () => setListening((on) => !on), children: listening ? "Press a key\u2026" : keys })
+  ] });
+}
+function VariableControl({ plugin, variable, api }) {
+  const label = humanize(variable.name);
+  const set = (value2) => api.setVariable(plugin.name, variable.name, value2);
+  const { type, range, value } = variable;
+  switch (type) {
+    case "Boolean":
+      return /* @__PURE__ */ jsx(OptionToggle, { label, checked: !!value, onChange: set });
+    case "Integer":
+    case "Number":
+      if (range?.min != null && range?.max != null) {
+        return /* @__PURE__ */ jsx(RangeNumber, { label, value: Number(value) || 0, min: range.min, max: range.max, step: range.step ?? (type === "Integer" ? 1 : 0.1), onChange: set });
+      }
+      return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("input", { type: "number", step: type === "Integer" ? 1 : "any", value: value ?? "", onChange: (event) => event.target.value !== "" && set(type === "Integer" ? Math.round(Number(event.target.value)) : Number(event.target.value)) })
+      ] });
+    case "PlayerId":
+    case "Team":
+    case "TeamWithSpec":
+      return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("input", { type: "number", step: 1, value: value ?? "", onChange: (event) => event.target.value !== "" && set(Math.round(Number(event.target.value))) })
+      ] });
+    case "String":
+      return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field hud-plugin-field--text", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("input", { type: "text", value: value ?? "", maxLength: range?.max, onChange: (event) => set(event.target.value) })
+      ] });
+    case "Color":
+      return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("input", { type: "color", value: typeof value === "string" ? value : "#ffffff", onChange: (event) => set(event.target.value) })
+      ] });
+    case "Keys":
+      return /* @__PURE__ */ jsx(KeyField, { label, value, onChange: set });
+    case "Void":
+      return /* @__PURE__ */ jsxs("div", { className: "hud-editor-option hud-plugin-action", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("button", { type: "button", disabled: !variable.runnable, title: variable.runnable ? variable.description : "In a room with the plugin on", onClick: () => api.run(plugin.name, variable.name), children: "Run" })
+      ] });
+    default:
+      return /* @__PURE__ */ jsxs("div", { className: "hud-editor-option hud-plugin-action", children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsx("small", { children: "Settings \u2192 Plugins" })
+      ] });
+  }
+}
+function PluginSettings({ plugin, api }) {
+  const variables = [...plugin.variables].sort((a, b) => (a.type === "Void") - (b.type === "Void"));
+  return /* @__PURE__ */ jsxs("div", { className: "hud-plugin-settings", children: [
+    /* @__PURE__ */ jsxs("h5", { className: "hud-editor-section", children: [
+      labelOf(plugin),
+      plugin.version != null && /* @__PURE__ */ jsxs("small", { children: [
+        " v",
+        plugin.version
+      ] })
+    ] }),
+    plugin.description && /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: plugin.description }),
+    !plugin.enabled && /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "Off: turn it on above for these settings to take effect." }),
+    variables.map((variable) => /* @__PURE__ */ jsxs("div", { className: "hud-plugin-variable", title: variable.description, children: [
+      /* @__PURE__ */ jsx(VariableControl, { plugin, variable, api }),
+      variable.description && /* @__PURE__ */ jsx("small", { className: "hud-plugin-variable__hint", children: variable.description })
+    ] }, variable.name)),
+    !variables.length && /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "This plugin has no settings." })
+  ] });
+}
+function PluginTile({ plugin, selected, detailed, onToggle, onSelect }) {
+  const broken = !!plugin.error;
+  return /* @__PURE__ */ jsxs("div", { className: `hud-picker-tile${plugin.enabled ? " hud-picker-tile--on" : ""}${selected ? " hud-picker-tile--selected" : ""}`, children: [
+    /* @__PURE__ */ jsxs("button", { type: "button", className: "hud-picker-tile__toggle", "aria-pressed": plugin.enabled, disabled: broken, title: broken ? plugin.error : plugin.description, onClick: () => onToggle(plugin, !plugin.enabled), children: [
+      /* @__PURE__ */ jsx("span", { className: "hud-picker-tile__preview", children: /* @__PURE__ */ jsx("span", { className: "hud-picker-sample hud-plugin-mark", children: markOf(plugin) }) }),
+      /* @__PURE__ */ jsxs("span", { className: "hud-picker-tile__copy", children: [
+        /* @__PURE__ */ jsx("strong", { children: labelOf(plugin) }),
+        (detailed || broken) && /* @__PURE__ */ jsx("small", { children: broken ? "Could not be loaded" : plugin.description })
+      ] }),
+      /* @__PURE__ */ jsx(HudSwitch, { on: plugin.enabled })
+    ] }),
+    !broken && /* @__PURE__ */ jsx("button", { type: "button", className: "hud-picker-tile__edit", title: `Settings of ${labelOf(plugin)}`, "aria-label": `Settings of ${labelOf(plugin)}`, onClick: () => onSelect(selected ? null : plugin.name), children: "\u270E" })
+  ] });
+}
+function HudPlugins({ api, detailed = false }) {
+  const plugins = usePlugins(api).filter((plugin) => plugin.name !== SELF);
+  const [selectedName, setSelectedName] = useState(null);
+  const [error, setError] = useState("");
+  if (!api) return null;
+  const selected = plugins.find((plugin) => plugin.name === selectedName) ?? null;
+  const toggle = (plugin, on) => {
+    setError("");
+    try {
+      api.setEnabled(plugin.name, on);
+    } catch (e) {
+      setError(e?.message ?? String(e));
+    }
+  };
+  const onCount = plugins.filter((plugin) => plugin.enabled).length;
+  return /* @__PURE__ */ jsxs("div", { className: `hud-picker hud-plugins${detailed ? " hud-picker--detailed" : ""}`, children: [
+    /* @__PURE__ */ jsxs("section", { className: "hud-picker__group", children: [
+      /* @__PURE__ */ jsxs("h4", { children: [
+        "Plugins",
+        /* @__PURE__ */ jsxs("span", { children: [
+          onCount,
+          "/",
+          plugins.length
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("div", { className: "hud-picker__grid", children: plugins.map((plugin) => /* @__PURE__ */ jsx(PluginTile, { plugin, detailed, selected: plugin === selected, onToggle: toggle, onSelect: setSelectedName }, plugin.name)) }),
+      !plugins.length && /* @__PURE__ */ jsx("p", { className: "hud-picker__empty", children: "No plugins." })
+    ] }),
+    error && /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint hud-plugins__error", children: error }),
+    selected ? /* @__PURE__ */ jsx(PluginSettings, { plugin: selected, api }) : /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "Click a tile to turn a plugin on or off. \u270E opens its settings." })
   ] });
 }
 
@@ -4593,7 +4841,7 @@ function mediaShortcuts(stored) {
 
 // plugins-src/hud/musicSearch.js
 var PEAR_URL = "http://127.0.0.1:26538";
-var PEAR_CLIENT_ID = "node-haxball-client";
+var PEAR_CLIENT_ID = "haxballcito";
 var TOKEN_KEY = "musicSearch.pearToken";
 var REQUEST_TIMEOUT_MS = 6e3;
 var MAX_RESULTS = 6;
@@ -5405,23 +5653,6 @@ var HudWidgetFrame = memo(function HudWidgetFrame2({ id, widget, selected, group
   if (previous.context.store !== next.context.store) return false;
   return (CONTEXT_DEPENDENCIES[next.id] || []).every((key) => previous.context[key] === next.context[key]);
 });
-function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
-  const update = (event) => onChange(Math.min(max, Math.max(min, Number(event.target.value))));
-  return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control", children: [
-    /* @__PURE__ */ jsx("span", { children: label }),
-    /* @__PURE__ */ jsx("input", { type: "range", min, max, step, value, onChange: update }),
-    /* @__PURE__ */ jsxs("span", { className: "hud-number", children: [
-      /* @__PURE__ */ jsx("input", { type: "number", min, max, step, value, onChange: update }),
-      suffix
-    ] })
-  ] });
-}
-function OptionToggle({ label, checked, onChange }) {
-  return /* @__PURE__ */ jsxs("label", { className: "hud-editor-option", children: [
-    /* @__PURE__ */ jsx("span", { children: label }),
-    /* @__PURE__ */ jsx("button", { type: "button", className: checked ? "active" : "", "aria-pressed": checked, onClick: () => onChange(!checked), children: checked ? "ON" : "OFF" })
-  ] });
-}
 var MUSIC_PROVIDER_OPTIONS = [
   ["local", "This PC (free)"],
   ["youtube", "YouTube Music (free)"],
@@ -5588,7 +5819,7 @@ function SpotifyConnection({ options = {}, onOptionsChange }) {
     /* @__PURE__ */ jsx("a", { href: "https://developer.spotify.com/dashboard", target: "_blank", rel: "noreferrer", children: "Open Spotify developer dashboard" })
   ] });
 }
-function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEdit, editRequest, onClose, keys, onMusicOptionsChange, profiles, mediaShortcuts: shortcuts }) {
+function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEdit, editRequest, onClose, keys, onMusicOptionsChange, profiles, mediaShortcuts: shortcuts, pluginsApi }) {
   const [minimized, setMinimized] = useState(false);
   const [tab, setTab] = useState("elements");
   useEffect(() => {
@@ -5622,8 +5853,10 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
       /* @__PURE__ */ jsxs("button", { type: "button", role: "tab", "aria-selected": tab === "edit", className: tab === "edit" ? "active" : "", onClick: () => setTab("edit"), children: [
         "Edit",
         /* @__PURE__ */ jsx("span", { className: "hud-editor-tabs__selection", children: selectionLabel })
-      ] })
+      ] }),
+      pluginsApi && /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": tab === "plugins", className: tab === "plugins" ? "active" : "", onClick: () => setTab("plugins"), children: "Plugins" })
     ] }),
+    tab === "plugins" && /* @__PURE__ */ jsx(HudPlugins, { api: pluginsApi }),
     tab === "elements" && /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx(HudElementPicker, { hud, onToggle, onToggleMany, selectedIds, onEdit }),
       /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "Click a tile to show or hide it. \u270E or clicking it on screen opens its settings." })
@@ -5781,7 +6014,7 @@ var sameGroupBounds = (a, b) => a.length === b.length && a.every((group, index) 
   const other = b[index];
   return group.groupId === other.groupId && Math.abs(group.left - other.left) < 0.5 && Math.abs(group.top - other.top) < 0.5 && Math.abs(group.width - other.width) < 0.5 && Math.abs(group.height - other.height) < 0.5 && group.backgroundEnabled === other.backgroundEnabled && group.color === other.color && group.opacity === other.opacity && group.zIndex === other.zIndex;
 });
-function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap: handicap2, extrapolation, keys, geo, matchStats: matchStats2, profiles, mediaShortcuts: storedMediaShortcuts }) {
+function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap: handicap2, extrapolation, keys, geo, matchStats: matchStats2, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi }) {
   const overlayRef = useRef(null);
   const actionRef = useRef(null);
   const widgetRefs = useRef({});
@@ -6003,7 +6236,7 @@ function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomNa
     }),
     editMode && /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("div", { className: "hud-editor-banner", children: "HUD editor \xB7 drag, arrows, multi-select and resize" }),
-      /* @__PURE__ */ jsx(HudInspector, { hud, selectedIds, onChange: onHudChange, onToggle: toggleWidget, onToggleMany: toggleWidgets, onEdit: editWidget, editRequest, onClose: onCloseEditor, keys, onMusicOptionsChange: updateMusicOptions, profiles, mediaShortcuts: shortcuts })
+      /* @__PURE__ */ jsx(HudInspector, { hud, selectedIds, onChange: onHudChange, onToggle: toggleWidget, onToggleMany: toggleWidgets, onEdit: editWidget, editRequest, onClose: onCloseEditor, keys, onMusicOptionsChange: updateMusicOptions, profiles, mediaShortcuts: shortcuts, pluginsApi })
     ] })
   ] });
 }
@@ -6032,7 +6265,7 @@ function HudContent({ player, setPlayerField, onOpenEditor }) {
     const anchor = document.createElement("a");
     anchor.href = url;
     const safeName = (profiles.active?.name || "hud").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "hud";
-    anchor.download = `node-haxball-hud-${safeName}.json`;
+    anchor.download = `haxballcito-hud-${safeName}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
     setImportError("");
@@ -6368,6 +6601,7 @@ function GameHud({ app, settings, playerStore, latencyStore }) {
       onHudChange: (hud) => settings.setField("hud", hud),
       editMode: editing,
       onCloseEditor: () => editor.set(false),
+      pluginsApi: app.plugins ?? null,
       roomRef,
       roomName,
       latency,
@@ -6433,6 +6667,7 @@ function StandaloneEditor({ app, settings, playerStore }) {
         onHudChange: (hud) => settings.setField("hud", hud),
         editMode: true,
         onCloseEditor: () => editor.set(false),
+        pluginsApi: app.plugins ?? null,
         roomRef,
         roomName: "Room name preview",
         latency: null,
@@ -6460,7 +6695,9 @@ function SettingsTab({ app, settings, close }) {
         } : null
       }
     ),
-    /* @__PURE__ */ jsx("div", { className: "hud-settings hud-settings--shortcuts", children: /* @__PURE__ */ jsx(MediaShortcutsEditor, { stored: data.mediaShortcuts, setPlayerField: settings.setField }) })
+    /* @__PURE__ */ jsx("div", { className: "hud-settings hud-settings--shortcuts", children: /* @__PURE__ */ jsx(MediaShortcutsEditor, { stored: data.mediaShortcuts, setPlayerField: settings.setField }) }),
+    app.plugins && // Every plugin, also those with no HUD element, with the HUD editor's controls.
+    /* @__PURE__ */ jsx("div", { className: "hud-settings hud-settings--plugins hud-editor-panel hud-editor-panel--inline", children: /* @__PURE__ */ jsx(HudPlugins, { api: app.plugins, detailed: true }) })
   ] });
 }
 var mount = (container, element) => {

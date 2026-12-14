@@ -174,7 +174,7 @@ export default function InstanceTabs() {
     <div className={`instance-tabs${isBarCollapsed ? ' instance-tabs--collapsed' : ''}`}>
       <header className="instance-tabs__bar">
         <div className="instance-tabs__info" ref={infoRef}>
-          <button className="instance-tabs__appmark" aria-label="About node haxball client" aria-expanded={isInfoOpen} aria-controls="instance-app-info" onClick={() => setIsInfoOpen((open) => !open)}>
+          <button className="instance-tabs__appmark" aria-label="About Haxballcito" aria-expanded={isInfoOpen} aria-controls="instance-app-info" onClick={() => setIsInfoOpen((open) => !open)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 16v-4M12 8h.01" />
@@ -182,7 +182,7 @@ export default function InstanceTabs() {
           </button>
           {isInfoOpen && (
             <aside className="instance-tabs__info-card" id="instance-app-info" role="tooltip">
-              <strong>node haxball client</strong>
+              <strong>Haxballcito</strong>
               <p>A desktop HaxBall client built with React, Vite, NW.js, and node-haxball, with multiple instances and extended game tools.</p>
               <dl>
                 <div><dt>Version</dt><dd>{window.nw?.App?.manifest?.version || '-'}</dd></div>
@@ -190,7 +190,7 @@ export default function InstanceTabs() {
                 <div><dt>License</dt><dd>MIT</dd></div>
               </dl>
               <p className="instance-tabs__info-credits">Contributors: fran9, magga, captain tekla, envvenena, francisco, tutu, enso, yves, and abc.</p>
-              <a href="https://github.com/wxyz-abcd/node-haxball-client" target="_blank" rel="noreferrer">GitHub repository</a>
+              <a href="https://github.com/EduMejorado/node-haxball-client" target="_blank" rel="noreferrer">GitHub repository</a>
             </aside>
           )}
         </div>

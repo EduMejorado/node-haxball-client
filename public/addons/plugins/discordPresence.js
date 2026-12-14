@@ -1,4 +1,4 @@
-// discordPresence: built from plugins-src/discordPresence of node-haxball-client-fork 2.0.2 (npm run build:plugins). Edit the sources, not this file.
+// discordPresence: built from plugins-src/discordPresence of haxballcito 2.0.2 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -173,7 +173,7 @@ function connect({ net, Buffer: Buffer2, clientId, onClose = () => {
 var DEFAULT_APPLICATION_ID = "1546333305178169374";
 var DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
 var DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/EduMejorado/node-haxball-client" };
-var APP_NAME = "node haxball client";
+var APP_NAME = "Haxballcito";
 var UPDATE_MS = 5e3;
 function DiscordPresence(API) {
   const { Plugin, VariableType } = API;

@@ -1,9 +1,10 @@
 // Reads the localStorage of another NW.js app from its profile folder, without that app running.
 //
-// The client is named "node-haxball-client-fork" from 2.0 on, so its data folder and its origin
-// (chrome-extension://<id from the name>) are its own, apart from the official client's. Before,
-// it was "node-haxball-client" and kept the player's accounts and settings in that profile's
-// localStorage: main.js copies them over once with this, on the first start after the update.
+// The app's name sets its data folder and its origin (chrome-extension://<id from the name>). The
+// client was "node-haxball-client" up to 1.3 (the official client's name), "node-haxball-client-fork"
+// in 2.0.1 and is "haxballcito" from 2.0.2 on; each kept the player's accounts and settings in its own
+// profile's localStorage. main.js copies them over once with this, on the first start after the
+// update, from the newest previous name that has a profile.
 //
 // Chromium keeps localStorage in a LevelDB ("Local Storage/leveldb"): a write-ahead log (*.log)
 // and sorted tables (*.ldb, blocks compressed with Snappy). This reads both, keeps the newest
@@ -213,11 +214,21 @@ const IMPORTED_KEY = "legacyProfileImported";
  * one does not have yet.
  * @returns {{ imported: number, from: string } | null} what was done, or null if nothing to do
  */
-export function importPreviousLocalStorage({ storage, dataPath, name, previousName }) {
-  if (!previousName || storage.getItem(IMPORTED_KEY)) return null;
-  const oldDataPath = previousDataPath(dataPath, name, previousName);
-  const dir = oldDataPath && path.join(oldDataPath, "Local Storage", "leveldb");
-  if (!dir || !fs.existsSync(dir)) {
+export function importPreviousLocalStorage({ storage, dataPath, name, previousNames = [], previousName }) {
+  const names = [...previousNames, previousName].filter(Boolean);
+  if (!names.length || storage.getItem(IMPORTED_KEY)) return null;
+  // The newest previous name (listed first) whose profile has a localStorage.
+  let oldDataPath = null;
+  let dir = null;
+  for (const candidate of names) {
+    const candidatePath = previousDataPath(dataPath, name, candidate);
+    const candidateDir = candidatePath && path.join(candidatePath, "Local Storage", "leveldb");
+    if (candidateDir && fs.existsSync(candidateDir)) {
+      [oldDataPath, dir, previousName] = [candidatePath, candidateDir, candidate];
+      break;
+    }
+  }
+  if (!dir) {
     storage.setItem(IMPORTED_KEY, "none");
     return null;
   }

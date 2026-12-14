@@ -6,7 +6,7 @@
 // Web API needs Premium), so for Spotify the search opens in the Spotify app instead.
 
 const PEAR_URL = "http://127.0.0.1:26538";
-const PEAR_CLIENT_ID = "node-haxball-client";
+const PEAR_CLIENT_ID = "haxballcito";
 const TOKEN_KEY = "musicSearch.pearToken";
 const REQUEST_TIMEOUT_MS = 6000;
 const MAX_RESULTS = 6;

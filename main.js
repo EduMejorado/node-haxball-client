@@ -207,11 +207,11 @@ function showUpdateProgress(remoteManifest) {
   });
 }
 
-// From 2.0 this client is "node-haxball-client-fork": its data folder and its storage are apart
-// from the official client's. The first start brings over the accounts and settings saved under
-// the previous name ("previousName" in package.json). The tabs window calls this (src/main.jsx)
-// before any game tab starts: this background page has no working localStorage (Node's stands in
-// for it here).
+// This client is "haxballcito" (2.0.1 was "node-haxball-client-fork", 1.3 "node-haxball-client"): its
+// data folder and its storage are apart from the official client's. The first start brings over the
+// accounts and settings saved under the newest previous name ("previousNames" in package.json).
+// The tabs window calls this (src/main.jsx) before any game tab starts: this background page has
+// no working localStorage (Node's stands in for it here).
 // Loaded here: a require() inside the function would resolve from the page that calls it.
 const { importPreviousLocalStorage } = require("./updater/legacyLocalStorage.js");
 global.importPreviousSettings = isDev ? null : (storage) => {
@@ -219,7 +219,7 @@ global.importPreviousSettings = isDev ? null : (storage) => {
     storage,
     dataPath: nw.App.dataPath,
     name: nw.App.manifest.name,
-    previousName: nw.App.manifest.previousName,
+    previousNames: nw.App.manifest.previousNames,
   });
 };
 
@@ -238,13 +238,16 @@ if (updateInstallArg) {
     // The folder (and, from package-win.mjs, the exe) carry the version in their names.
     const installedPath = updater.renameAppDirForVersion(targetPath, nw.App.manifest.version);
     const installedExecPath = updater.getAppExecAt(installedPath);
-    updater.run(installedExecPath, [], { cwd: installedPath }, (runErr) => {
-      if (runErr) {
-        console.error("Could not relaunch installed app:", runErr.message);
-        openMainWindow();
-        return;
-      }
-      nw.App.quit();
+    // The shortcuts opened the old exe: point them at the new one before relaunching.
+    updater.fixShortcuts(targetPath, installedExecPath, () => {
+      updater.run(installedExecPath, [], { cwd: installedPath }, (runErr) => {
+        if (runErr) {
+          console.error("Could not relaunch installed app:", runErr.message);
+          openMainWindow();
+          return;
+        }
+        nw.App.quit();
+      });
     });
   });
 } else {

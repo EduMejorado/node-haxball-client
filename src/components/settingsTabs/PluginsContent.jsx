@@ -2,7 +2,8 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import {
   addAddonFile, canOpenAddonsFolder, getCachedAddons, loadAddons, openAddonsFolder, removeAddon, subscribeAddons,
 } from "../../features/plugins/addonStore.js";
-import { createAddonInstance, getSessionFile, isAllowedIn, isPersistable, setSessionFile } from "../../features/plugins/addons.js";
+import { getSessionFile, isAllowedIn } from "../../features/plugins/addons.js";
+import { setAddonVariable, setPluginEnabled } from "../../features/plugins/pluginControls.js";
 import VariableEditor from "./PluginComponents/VariableEditor.jsx";
 import { t, useT } from "../../i18n/index.js";
 
@@ -133,43 +134,15 @@ export default function PluginsContent({ player, setPlayerField, roomRef: room }
 
   const addons = player.addons ?? { plugins: {}, libraries: {} };
   const savedFor = (entry) => addons[entry.kind === "plugin" ? "plugins" : "libraries"]?.[entry.name];
-  const save = (entry, patch) => {
-    const group = entry.kind === "plugin" ? "plugins" : "libraries";
-    const prev = addons[group]?.[entry.name] ?? {};
-    const next = { ...prev, ...patch(prev) };
-    setPlayerField("addons", { ...addons, [group]: { ...addons[group], [entry.name]: next } });
-  };
+  const saveAddons = (next) => setPlayerField("addons", next);
 
   const onToggle = (entry, active) => {
-    save(entry, () => ({ enabled: active }));
-    if (room) {
-      try {
-        if (room.pluginsMap?.[entry.name]) {
-          room.setPluginActive(entry.name, active);
-        } else if (active && room.addPlugin && isAllowedIn(entry.metadata, window.API, room.isHost ? "create" : "join")) {
-          room.addPlugin(createAddonInstance(entry, window.API, { ...savedFor(entry), enabled: true }));
-        }
-      } catch (e) {
-        console.error(`Could not change plugin ${entry.name}`, e);
-      }
-    }
+    setPluginEnabled({ entry, active, addons, saveAddons, room });
     refresh();
   };
 
   const onVariable = (entry, def, value) => {
-    if (isPersistable(def, window.API.VariableType)) {
-      save(entry, (prev) => ({ vars: { ...prev.vars, [def.name]: value } }));
-    } else if (def.type === window.API.VariableType.File) {
-      setSessionFile(entry.name, def.name, value);
-    }
-    const live = liveInstance(room, entry.kind, entry.name);
-    if (live) {
-      try {
-        live[def.name] = value;
-      } catch (e) {
-        console.error(`Could not set ${entry.name}.${def.name}`, e);
-      }
-    }
+    setAddonVariable({ entry, def, value, addons, saveAddons, room });
     refresh();
   };
 

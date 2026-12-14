@@ -26,7 +26,7 @@ export default function HudContent({ player, setPlayerField, onOpenEditor }) {
     const anchor = document.createElement("a");
     anchor.href = url;
     const safeName = (profiles.active?.name || "hud").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "hud";
-    anchor.download = `node-haxball-hud-${safeName}.json`;
+    anchor.download = `haxballcito-hud-${safeName}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
     setImportError("");

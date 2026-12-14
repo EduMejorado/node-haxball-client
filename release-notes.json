@@ -1,5 +1,8 @@
 {
   "2.0.2": [
+    "Ahora se llama Haxballcito (carpeta de datos, ventana, exe, acceso directo y carpeta de clips «Haxballcito Clips»). Al actualizar trae tus cuentas y ajustes de la versión anterior.",
+    "Los accesos directos al cliente (escritorio, menú Inicio, barra de tareas) se actualizan solos al nuevo exe en cada actualización.",
+    "Plugins desde el HUD: en el editor del HUD (pestaña Plugins) y en Ajustes → HUD, cada plugin tiene su tarjeta para activarlo y sus opciones con los controles del HUD (Discord, clips, Auto Join...).",
     "Discord Rich Presence ya no necesita librerías: habla directo con Discord, y el plugin también funciona en el cliente oficial (copia discordPresence.js a su carpeta addons/plugins).",
     "Cada botón de la lista de salas tiene su propio ícono (Entypo): Link Join, Auto Join, HUD, Sandbox, Replays, Accounts y Change Nick."
   ],

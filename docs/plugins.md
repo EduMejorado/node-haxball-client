@@ -177,8 +177,9 @@ app.addOverlay(({ ctx, state, toScreen }) => {
 | `app.gameAudio` | A `MediaStream` with the game's sounds while in a room (to record it with `app.gameCanvas`), or `null`. *(v3)* |
 | `app.instance` | `{ id, active }`: this game tab. Each tab of the app runs its own copy of every plugin; `active` is whether this tab is the one on screen. *(v3)* |
 | `app.ui` | The client's `React`, `ReactDOM` (with `createRoot` and `createPortal`), `jsxRuntime`, and `split` (the split-screen column helpers), for panels and tabs drawn with React. A plugin must use these and not a React of its own. *(v3)* |
+| `app.plugins` | Every plugin, to show and change them with a plugin's own look (the HUD does: its editor's Plugins tab and Settings → HUD). `list()` gives `[{ name, version, author, description, enabled, client, error, inRoom, variables: [{ name, type, description, range, value, runnable }] }]` (`type` is the name of the `VariableType`, e.g. `"Boolean"`); `setEnabled(name, on)`, `setVariable(name, variable, value)` and `run(name, variable)` (a `Void` variable of the plugin running in the room) do what Settings → Plugins does, saved with the active account; `subscribe(listener)` calls `listener()` after any change (call `list()` again) and returns a function that stops it. *(v3)*
 | `app.name` | The plugin's name. |
-| `app.version` | The version of this API (`3`). Things marked *(v2)* or *(v3)* need that version. Version 3 is this fork's (node-haxball-client by EduMejorado). |
+| `app.version` | The version of this API (`3`). Things marked *(v2)* or *(v3)* need that version. Version 3 is Haxballcito's (EduMejorado's fork of node-haxball-client). |
 
 ### Example: a hotkey and a toast
 

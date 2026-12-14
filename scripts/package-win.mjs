@@ -1,9 +1,9 @@
 // Builds the Windows release with the version in every name, so each download is easy to tell apart:
 //
-//   ../node-haxball-client-out/<version>/
-//     node-haxball-client-<version>/                the app folder
-//       node-haxball-client-<version>.exe
-//     node-haxball-client-<version>-win.zip          the same folder's contents, ready to upload
+//   ../<name>-out/<version>/                     (<name>: package.json "name", haxballcito)
+//     <name>-<version>/                          the app folder
+//       <name>-<version>.exe
+//     <name>-<version>-win.zip                   the same folder's contents, ready to upload
 //     manifest.json                                  what installed copies read to find updates
 //
 // The manifest points at the versioned zip and names the versioned exe ("execPath"), which is what

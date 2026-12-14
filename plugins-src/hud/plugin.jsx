@@ -18,6 +18,7 @@ import MediaShortcutsEditor from "./MediaShortcutsEditor.jsx";
 import { cloneDefaultHud, importHud } from "./hudConfig.js";
 import { useHudProfiles } from "./hudProfiles.js";
 import useMediaShortcuts from "./useMediaShortcuts.js";
+import HudPlugins from "./HudPlugins.jsx";
 
 // ---- Stores shared by the room part and the client part (one copy per game tab) ----
 
@@ -197,6 +198,7 @@ function GameHud({ app, settings, playerStore, latencyStore }) {
       onHudChange={(hud) => settings.setField("hud", hud)}
       editMode={editing}
       onCloseEditor={() => editor.set(false)}
+      pluginsApi={app.plugins ?? null}
       roomRef={roomRef}
       roomName={roomName}
       latency={latency}
@@ -265,6 +267,7 @@ function StandaloneEditor({ app, settings, playerStore }) {
         onHudChange={(hud) => settings.setField("hud", hud)}
         editMode
         onCloseEditor={() => editor.set(false)}
+        pluginsApi={app.plugins ?? null}
         roomRef={roomRef}
         roomName="Room name preview"
         latency={null}
@@ -291,6 +294,12 @@ function SettingsTab({ app, settings, close }) {
       <div className="hud-settings hud-settings--shortcuts">
         <MediaShortcutsEditor stored={data.mediaShortcuts} setPlayerField={settings.setField} />
       </div>
+      {app.plugins && (
+        // Every plugin, also those with no HUD element, with the HUD editor's controls.
+        <div className="hud-settings hud-settings--plugins hud-editor-panel hud-editor-panel--inline">
+          <HudPlugins api={app.plugins} detailed />
+        </div>
+      )}
     </>
   );
 }

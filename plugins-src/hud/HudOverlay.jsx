@@ -5,6 +5,8 @@ import { useHudValue } from "./hudStore.js";
 import useHudTelemetry from "./useHudTelemetry.js";
 import useMusicNowPlaying, { isLocalMusicProvider, musicProvider } from "./useMusicNowPlaying.js";
 import HudElementPicker from "./HudElementPicker.jsx";
+import { OptionToggle, RangeNumber } from "./HudControls.jsx";
+import HudPlugins from "./HudPlugins.jsx";
 import RadarWidget from "./HudRadar.jsx";
 import ShortVideosWidget from "./HudShortVideos.jsx";
 import { SHORT_VIDEO_PROVIDERS } from "./shortVideos.js";
@@ -458,14 +460,6 @@ const HudWidgetFrame = memo(function HudWidgetFrame({ id, widget, selected, grou
 
 /* ------------------------------------------------------------------- editor */
 
-function RangeNumber({ label, value, min, max, step, suffix = "", onChange }) {
-  const update = (event) => onChange(Math.min(max, Math.max(min, Number(event.target.value))));
-  return <label className="hud-editor-control"><span>{label}</span><input type="range" min={min} max={max} step={step} value={value} onChange={update} /><span className="hud-number"><input type="number" min={min} max={max} step={step} value={value} onChange={update} />{suffix}</span></label>;
-}
-
-function OptionToggle({ label, checked, onChange }) {
-  return <label className="hud-editor-option"><span>{label}</span><button type="button" className={checked ? "active" : ""} aria-pressed={checked} onClick={() => onChange(!checked)}>{checked ? "ON" : "OFF"}</button></label>;
-}
 
 const MUSIC_PROVIDER_OPTIONS = [
   ["local", "This PC (free)"],
@@ -588,7 +582,7 @@ function SpotifyConnection({ options = {}, onOptionsChange }) {
   </>;
 }
 
-function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEdit, editRequest, onClose, keys, onMusicOptionsChange, profiles, mediaShortcuts: shortcuts }) {
+function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEdit, editRequest, onClose, keys, onMusicOptionsChange, profiles, mediaShortcuts: shortcuts, pluginsApi }) {
   const [minimized, setMinimized] = useState(false);
   const [tab, setTab] = useState("elements");
   // Picking an element on screen (or its ✎ in the list) jumps to its settings.
@@ -610,7 +604,9 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
     <div className="hud-editor-tabs" role="tablist">
       <button type="button" role="tab" aria-selected={tab === "elements"} className={tab === "elements" ? "active" : ""} onClick={() => setTab("elements")}>Elements<span>{Object.values(hud.widgets).filter((item) => item.visible).length}</span></button>
       <button type="button" role="tab" aria-selected={tab === "edit"} className={tab === "edit" ? "active" : ""} onClick={() => setTab("edit")}>Edit<span className="hud-editor-tabs__selection">{selectionLabel}</span></button>
+      {pluginsApi && <button type="button" role="tab" aria-selected={tab === "plugins"} className={tab === "plugins" ? "active" : ""} onClick={() => setTab("plugins")}>Plugins</button>}
     </div>
+    {tab === "plugins" && <HudPlugins api={pluginsApi} />}
     {tab === "elements" && <>
       <HudElementPicker hud={hud} onToggle={onToggle} onToggleMany={onToggleMany} selectedIds={selectedIds} onEdit={onEdit} />
       <p className="hud-editor-panel__hint">Click a tile to show or hide it. ✎ or clicking it on screen opens its settings.</p>
@@ -708,7 +704,7 @@ const sameGroupBounds = (a, b) => a.length === b.length && a.every((group, index
     && group.color === other.color && group.opacity === other.opacity && group.zIndex === other.zIndex;
 });
 
-function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats, profiles, mediaShortcuts: storedMediaShortcuts }) {
+function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi }) {
   const overlayRef = useRef(null); const actionRef = useRef(null); const widgetRefs = useRef({});
   const [groupBounds, setGroupBounds] = useState([]);
   const [selectedIds, setSelectedIds] = useState(["keystrokes"]);
@@ -884,7 +880,7 @@ function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomNa
       return <HudWidgetFrame key={id} id={id} widget={widget} selected={editMode && selectedIds.includes(id)} grouped={Boolean(widget.groupId) && groupedIds.has(widget.groupId)}
         editMode={editMode} context={context} onStartAction={startAction} registerElement={registerElement} />;
     })}
-    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={toggleWidget} onToggleMany={toggleWidgets} onEdit={editWidget} editRequest={editRequest} onClose={onCloseEditor} keys={keys} onMusicOptionsChange={updateMusicOptions} profiles={profiles} mediaShortcuts={shortcuts} /></>}
+    {editMode && <><div className="hud-editor-banner">HUD editor · drag, arrows, multi-select and resize</div><HudInspector hud={hud} selectedIds={selectedIds} onChange={onHudChange} onToggle={toggleWidget} onToggleMany={toggleWidgets} onEdit={editWidget} editRequest={editRequest} onClose={onCloseEditor} keys={keys} onMusicOptionsChange={updateMusicOptions} profiles={profiles} mediaShortcuts={shortcuts} pluginsApi={pluginsApi} /></>}
   </div>;
 }
 

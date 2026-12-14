@@ -93,6 +93,13 @@ export default function ClientPluginsHost() {
     setPlayerField("addons", next);
   }, [setPlayerField]);
 
+  // app.plugins saves plugins' on/off and variables here (only the addons field).
+  const setAddonsField = useCallback((field, value) => {
+    if (field !== "addons") return;
+    playerRef.current = { ...playerRef.current, addons: value };
+    setPlayerField("addons", value);
+  }, [setPlayerField]);
+
   const askText = useCallback((options) => new Promise((resolve) => {
     const finish = (value) => {
       setPrompt(null);
@@ -111,8 +118,8 @@ export default function ClientPluginsHost() {
   }), []);
 
   useEffect(() => {
-    setHost({ navigate, getLanguage, getPlayer: () => playerRef.current, setPluginData, prompt: askText });
-  }, [navigate, setPluginData, askText]);
+    setHost({ navigate, getLanguage, getPlayer: () => playerRef.current, setPluginData, prompt: askText, setPlayerField: setAddonsField });
+  }, [navigate, setPluginData, askText, setAddonsField]);
 
   // Plugins reading app.data or app.player hear about changes (an account switch, settings...).
   useEffect(() => {

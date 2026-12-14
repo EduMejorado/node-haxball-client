@@ -1,4 +1,4 @@
-// Creates a "Node Haxball Client" shortcut on the desktop and in the Start menu that opens the
+// Creates a "Haxballcito" shortcut on the desktop and in the Start menu that opens the
 // client with no terminal (see scripts/launch.mjs). Usage: npm run shortcut
 
 import { spawnSync } from "node:child_process";
@@ -20,12 +20,12 @@ const command = `
 $shell = New-Object -ComObject WScript.Shell
 $targets = @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('Programs')) ''))
 foreach ($folder in $targets) {
-  $link = $shell.CreateShortcut((Join-Path $folder 'Node Haxball Client (fork).lnk'))
+  $link = $shell.CreateShortcut((Join-Path $folder 'Haxballcito.lnk'))
   $link.TargetPath = Join-Path $env:WINDIR 'System32\\wscript.exe'
   $link.Arguments = '"' + ${quote(launcher)} + '"'
   $link.WorkingDirectory = ${quote(projectRoot)}
   $link.IconLocation = ${quote(icon)} + ',0'
-  $link.Description = 'Node Haxball Client'
+  $link.Description = 'Haxballcito'
   $link.Save()
   Write-Output $link.FullName
 }
