@@ -291,6 +291,50 @@ class Updater {
   }
 
   /**
+   * Deletes, from the folder of the running exe, the exes earlier versions left there (an update
+   * installs over the old files, and each version's exe carries its version in its name): the app's
+   * name or a previous one, with or without a version, other than the running exe. Windows only.
+   * An exe still closing is retried a few times; anything else is only logged.
+   *
+   * @param {string} currentExec  the running exe
+   * @param {string[]} names       the app's name, then its previous names
+   * @param {(removed: string[]) => void} [cb]
+   */
+  removeOldExecs(currentExec, names, cb = () => {}) {
+    if (platform !== 'win') return cb([]);
+    const dir = path.dirname(currentExec);
+    const keep = path.basename(currentExec).toLowerCase();
+    const pattern = names.filter(Boolean).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (!pattern) return cb([]);
+    const ours = new RegExp(`^(?:${pattern})(?:-\\d+(?:\\.\\d+)*)?\\.exe$`, 'i');
+    let files;
+    try {
+      files = fs.readdirSync(dir).filter((file) => ours.test(file) && file.toLowerCase() !== keep);
+    } catch (err) {
+      console.warn(`Could not list ${dir}: ${err.message}`);
+      return cb([]);
+    }
+    const removed = [];
+    const attempt = (left, tries) => {
+      const busy = [];
+      for (const file of left) {
+        try {
+          fs.unlinkSync(path.join(dir, file));
+          removed.push(file);
+        } catch (err) {
+          if (['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) busy.push(file);
+          else if (err.code !== 'ENOENT') console.warn(`Could not delete ${file}: ${err.message}`);
+        }
+      }
+      if (busy.length && tries < 10) return setTimeout(() => attempt(busy, tries + 1), 3000);
+      if (busy.length) console.warn(`Could not delete ${busy.join(', ')}: in use`);
+      if (removed.length) console.log(`Deleted old exes: ${removed.join(', ')}`);
+      cb(removed);
+    };
+    attempt(files, 0);
+  }
+
+  /**
    * After an update renamed the app folder and its exe, points the user's shortcuts (desktop,
    * Start menu, pinned to the taskbar) that opened an exe of the old folder at the new exe, so they
    * keep working. Windows only; any failure is only logged.

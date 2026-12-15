@@ -264,11 +264,13 @@ if (updateInstallArg) {
     });
   });
 } else {
-  // Shortcuts left pointing at an exe an earlier update moved or renamed open this one again. Only
-  // the packaged app (in development the exe is nw.exe), in the background.
+  // Old exes go, and shortcuts left pointing at an exe an earlier update moved, renamed or deleted
+  // open this one again. Only the packaged app (in development the exe is nw.exe), in the background.
   const manifest = nw.App.manifest;
   if (path.basename(process.execPath).toLowerCase().startsWith(manifest.name)) {
-    updater.repairShortcuts(process.execPath, [manifest.name, ...(manifest.previousNames ?? [])]);
+    const names = [manifest.name, ...(manifest.previousNames ?? [])];
+    // Only this version's exe stays in the folder; shortcuts to the deleted ones open this one.
+    updater.removeOldExecs(process.execPath, names, () => updater.repairShortcuts(process.execPath, names));
   }
   updater.checkNewVersion((err, newerVersionExists, remoteManifest) => {
     if (err) {

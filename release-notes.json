@@ -1,6 +1,7 @@
 {
   "2.0.4": [
-    "Las sesiones iniciadas en TikTok, Instagram, YouTube y otros sitios dentro del cliente se mantienen al actualizar. Si vienes de una versión con otro nombre (1.3 o el fork 2.0.1), se traen solas de esa versión la primera vez que abres esta."
+    "Las sesiones iniciadas en TikTok, Instagram, YouTube y otros sitios dentro del cliente se mantienen al actualizar. Si vienes de una versión con otro nombre (1.3 o el fork 2.0.1), se traen solas de esa versión la primera vez que abres esta.",
+    "Al actualizar quedan solo los archivos de la versión nueva: se borran los .exe de versiones anteriores que se juntaban en la carpeta, y los accesos directos que los abrían pasan a abrir el nuevo."
   ],
   "2.0.3": [
     "Los botones del widget de música (play/pausa, anterior, siguiente, volumen) ahora responden al mouse aunque el widget esté en la parte de abajo de la pantalla, encima de la zona del chat."
