@@ -223,6 +223,19 @@ global.importPreviousSettings = isDev ? null : (storage) => {
   });
 };
 
+// The same for the sign-ins (TikTok, Instagram, YouTube...): the cookies of that previous profile.
+if (!isDev) {
+  const { importPreviousCookies } = require("./updater/legacyCookies.js");
+  importPreviousCookies({
+    cookiesApi: chrome.cookies,
+    dataPath: nw.App.dataPath,
+    name: nw.App.manifest.name,
+    previousNames: nw.App.manifest.previousNames,
+  }).then((result) => {
+    if (result) console.log(`Imported ${result.imported} cookies from ${result.from}`);
+  }, (err) => console.warn("Could not import the previous profile's cookies:", err.message));
+}
+
 const updater = new Updater(nw.App.manifest);
 
 if (updateInstallArg) {

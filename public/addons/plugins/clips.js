@@ -1,4 +1,4 @@
-// clips: built from plugins-src/clips of haxballcito 2.0.2 (npm run build:plugins). Edit the sources, not this file.
+// clips: built from plugins-src/clips of haxballcito 2.0.3 (npm run build:plugins). Edit the sources, not this file.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;

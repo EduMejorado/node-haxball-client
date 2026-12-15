@@ -1,4 +1,4 @@
-// discordPresence: built from plugins-src/discordPresence of haxballcito 2.0.2 (npm run build:plugins). Edit the sources, not this file.
+// discordPresence: built from plugins-src/discordPresence of haxballcito 2.0.3 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
