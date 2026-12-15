@@ -10678,6 +10678,20 @@ var hud_default = `.hud-overlay {
     animation: none !important
 }
 
+/* Over the chat strip (same z-index, later in the page), so music buttons placed low on the screen
+ * take clicks; under the room menu (Escape) and the top bar, as before. */
+.game-view .hud-overlay:not(.hud-overlay--editing) {
+    z-index: 3
+}
+
+.game-view:has(.room-view) .hud-overlay:not(.hud-overlay--editing) {
+    z-index: 1
+}
+
+.game-view > .buttons {
+    z-index: 4 !important
+}
+
 .hud-overlay--editing {
     z-index: 1100;
     pointer-events: auto;

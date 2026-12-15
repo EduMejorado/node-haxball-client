@@ -1,4 +1,7 @@
 {
+  "2.0.3": [
+    "Los botones del widget de música (play/pausa, anterior, siguiente, volumen) ahora responden al mouse aunque el widget esté en la parte de abajo de la pantalla, encima de la zona del chat."
+  ],
   "2.0.2": [
     "Ahora se llama Haxballcito (carpeta de datos, ventana, exe, acceso directo y carpeta de clips «Haxballcito Clips»). Al actualizar trae tus cuentas y ajustes de la versión anterior.",
     "Los accesos directos al cliente (escritorio, menú Inicio, barra de tareas) se actualizan solos al nuevo exe en cada actualización, y los que quedaron rotos por versiones anteriores (1.3, fork 2.0.1) se arreglan solos al abrir la app.",
