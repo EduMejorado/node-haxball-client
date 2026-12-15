@@ -1,4 +1,4 @@
-// autoJoin: built from plugins-src/autoJoin of haxballcito 2.0.3 (npm run build:plugins). Edit the sources, not this file.
+// autoJoin: built from plugins-src/autoJoin of haxballcito 2.0.4 (npm run build:plugins). Edit the sources, not this file.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;

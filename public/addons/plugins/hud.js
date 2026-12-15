@@ -1,4 +1,4 @@
-// hud: built from plugins-src/hud of haxballcito 2.0.3 (npm run build:plugins). Edit the sources, not this file.
+// hud: built from plugins-src/hud of haxballcito 2.0.4 (npm run build:plugins). Edit the sources, not this file.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
