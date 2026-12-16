@@ -1,11 +1,11 @@
 {
   "plugins": [
     "autoJoin.js",
+    "AvatarSync.js",
     "clips.js",
     "discordPresence.js",
     "hud.js",
     "modifyPlayerPing.js"
   ],
-  "libraries": [
-  ]
+  "libraries": []
 }
