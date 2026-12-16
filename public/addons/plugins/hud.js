@@ -12747,6 +12747,14 @@ var hud_default = `.hud-overlay {
     width: 90px
 }
 
+.hud-plugin-field select {
+    padding: 3px 5px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px;
+    color: var(--text-primary);
+    background: var(--bg-secondary)
+}
+
 .hud-plugin-field--text input {
     padding: 3px 5px;
     box-sizing: border-box;
@@ -13796,6 +13804,16 @@ function VariableControl({ plugin, variable, api }) {
         /* @__PURE__ */ jsx("input", { type: "number", step: 1, value: value ?? "", onChange: (event) => event.target.value !== "" && set(Math.round(Number(event.target.value))) })
       ] });
     case "String":
+      if (Array.isArray(range?.options) && range.options.length) {
+        let options = range.options.map((option) => Array.isArray(option) ? [String(option[0]), String(option[1] ?? option[0])] : [String(option), String(option)]);
+        return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
+          /* @__PURE__ */ jsx("span", { children: label }),
+          /* @__PURE__ */ jsxs("select", { value: value ?? "", onChange: (event) => set(event.target.value), children: [
+            !options.some(([v]) => v === value) && /* @__PURE__ */ jsx("option", { value: value ?? "", children: value == null || value === "" ? "-" : String(value) }),
+            options.map(([v, text2]) => /* @__PURE__ */ jsx("option", { value: v, children: text2 }, v))
+          ] })
+        ] });
+      }
       return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field hud-plugin-field--text", children: [
         /* @__PURE__ */ jsx("span", { children: label }),
         /* @__PURE__ */ jsx("input", { type: "text", value: value ?? "", maxLength: range?.max, onChange: (event) => set(event.target.value) })

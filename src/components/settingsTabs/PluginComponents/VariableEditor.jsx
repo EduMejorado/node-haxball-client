@@ -48,6 +48,10 @@ function NumberField({ value, range, integer, onChange, width = 80 }) {
 }
 
 // options: [[value, label], ...]; values can be numbers, strings, booleans or null.
+// range.options of a String variable: "value" or [value, label] items -> [[value, label]].
+const stringOptions = (options) =>
+  options.map((option) => (Array.isArray(option) ? [String(option[0]), String(option[1] ?? option[0])] : [String(option), String(option)]));
+
 function Select({ value, options, onChange }) {
   const index = options.findIndex(([v]) => v === value);
   return (
@@ -172,6 +176,9 @@ function Field({ def, value, room, onChange, onRun, canRun }) {
         ? <span className="addon-meta">-</span>
         : <progress className="addon-progress" max={100} value={value} title={`${value}%`} />;
     case T.String:
+      // range.options: the allowed values (or [value, label] pairs), shown as a dropdown.
+      if (Array.isArray(range?.options) && range.options.length)
+        return <Select value={value} options={stringOptions(range.options)} onChange={onChange} />;
       return (
         <input
           key={String(value)}

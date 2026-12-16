@@ -81,7 +81,7 @@ edited in Settings → Plugins. Every node-haxball `VariableType` has an editor:
 | `Void` | "Run" button (only inside a room) | a function |
 | `Boolean` | toggle | `true` / `false` |
 | `Integer`, `Number` | number field (`range`: `min`, `max`, `step`) | number |
-| `String` | text field (`range.max`: max length) | string |
+| `String` | text field (`range.max`: max length); with `range.options` (values, or `[value, label]` pairs) a dropdown in Haxballcito *(the official client shows the text field)* | string |
 | `Color` | color picker + "none" | integer, `-1` for none |
 | `CollisionFlags` | one checkbox per flag | bit mask (`API.CollisionFlags`) |
 | `Coordinate` | two number fields | `[x, y]` |

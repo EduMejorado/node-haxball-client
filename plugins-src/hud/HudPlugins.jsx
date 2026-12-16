@@ -77,6 +77,16 @@ function VariableControl({ plugin, variable, api }) {
         <input type="number" step={1} value={value ?? ""} onChange={(event) => event.target.value !== "" && set(Math.round(Number(event.target.value)))} />
       </label>;
     case "String":
+      // range.options: the allowed values (or [value, label] pairs), shown as a dropdown.
+      if (Array.isArray(range?.options) && range.options.length) {
+        const options = range.options.map((option) => (Array.isArray(option) ? [String(option[0]), String(option[1] ?? option[0])] : [String(option), String(option)]));
+        return <label className="hud-editor-control hud-plugin-field"><span>{label}</span>
+          <select value={value ?? ""} onChange={(event) => set(event.target.value)}>
+            {!options.some(([v]) => v === value) && <option value={value ?? ""}>{value == null || value === "" ? "-" : String(value)}</option>}
+            {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+          </select>
+        </label>;
+      }
       return <label className="hud-editor-control hud-plugin-field hud-plugin-field--text"><span>{label}</span>
         <input type="text" value={value ?? ""} maxLength={range?.max} onChange={(event) => set(event.target.value)} />
       </label>;

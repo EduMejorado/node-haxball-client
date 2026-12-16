@@ -34,11 +34,12 @@ module.exports = function (API) {
   this.defineVariable({
     name: "teamStyle",
     description:
-      "Cómo se ve el equipo en los jugadores con avatar: anillo (anillo con el uniforme alrededor del avatar), " +
-      "borde (borde grueso del color del equipo), tinte (el avatar teñido del color del equipo) o ninguno.",
+      "Cómo se ve el equipo en los jugadores con avatar. Anillo: el uniforme alrededor del avatar. " +
+      "Borde: borde grueso del color del equipo. Tinte: el avatar teñido del color del equipo. Ninguno: solo el avatar.",
     type: VariableType.String,
     value: "anillo",
-    range: { max: 10 },
+    // Haxballcito lo muestra como menú; el cliente oficial, como texto.
+    range: { max: 10, options: [["anillo", "Anillo"], ["borde", "Borde"], ["tinte", "Tinte"], ["ninguno", "Ninguno"]] },
   });
   this.defineVariable({
     name: "syncEverySec",
