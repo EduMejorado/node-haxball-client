@@ -1,4 +1,4 @@
-// clips: built from plugins-src/clips of haxballcito 2.0.4 (npm run build:plugins). Edit the sources, not this file.
+// clips: built from plugins-src/clips of haxballcito 2.1.0 (npm run build:plugins). Edit the sources, not this file.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1901,7 +1901,6 @@ Clips.client = function(app) {
   };
   syncButtons();
   var buttonsTimer = setInterval(syncButtons, 1e3);
-  app.addButton({ place: "roomList", label: "Clips folder", title: "Choose the folder for clips", onClick: () => chooseFolder() });
   let addCommand = (...args) => {
     try {
       app.addChatCommand(...args);

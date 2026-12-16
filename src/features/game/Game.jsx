@@ -37,7 +37,8 @@ import { t, useT } from "../../i18n/index.js";
 import Icon from "../../components/Icon.jsx";
 
 // Plugins whose game buttons sit right after the volume (the HUD), before Rooms and Menu.
-const TOP_BAR_PLUGINS = ["hud"];
+// Plugins whose game buttons go right after the volume, in this order (the rest go before settings).
+const TOP_BAR_PLUGINS = ["clips", "hud"];
 
 function Sound(volume) {
   this.audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -785,9 +786,9 @@ export default function Game({ roomRef, usingCustomAPI }) {
           // Touch screens have no Enter key to open the chat, and it may be hidden during play.
           <button data-hook="chat" onClick={onTouchChat} aria-label={t("Chat")}><ChatIcon /></button>
         )}
-        {/* Volume, HUD, Rooms, Menu, other plugins' buttons, settings. */}
+        {/* Volume, Clips, HUD, Rooms, Menu, other plugins' buttons, settings. */}
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
-        <PluginButtons place="game" only={TOP_BAR_PLUGINS} />
+        {TOP_BAR_PLUGINS.map((plugin) => <PluginButtons key={plugin} place="game" only={[plugin]} />)}
         <button data-hook="rooms" className={roomsOpen ? "active" : ""} onClick={toggleRooms} aria-label={t("Rooms")}><Icon name="list" /><span className="tooltip">{t("Rooms")}: {t("Room list beside the game, without leaving this room")}</span></button>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}>{t("Menu")}<span className="tooltip">{t("Toggle room view")} [Escape]</span></button>
         <PluginButtons place="game" except={TOP_BAR_PLUGINS} />

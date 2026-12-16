@@ -559,7 +559,7 @@ Clips.client = function(app){
   };
 
   // ---- Top bar: pinned buttons, then » with the others (from GifClip) ----
-  // [Menu] [pinned] [»] [folded, while open] [settings]. app.addButton cannot change a button's
+  // [volume] [pinned] [»] [folded, while open] [HUD] [Rooms] [Menu] [settings]. app.addButton cannot change a button's
   // label, so they are all added again in order when something changes (» or a setting).
   const GAME_BUTTONS = {
     clip: { label: "Clip", title: "Save the last seconds [/clip]", run: saveNow },
@@ -617,7 +617,6 @@ Clips.client = function(app){
   syncButtons();
   var buttonsTimer = setInterval(syncButtons, 1000); // follows the settings
 
-  app.addButton({ place: "roomList", label: "Clips folder", title: "Choose the folder for clips", onClick: () => chooseFolder() });
   // Another plugin may own these names (GifClip has /clip): the rest of Clips works without them.
   const addCommand = (...args) => {
     try {
