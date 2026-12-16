@@ -85,7 +85,7 @@ var require_react_production = __commonJS({
     function cloneAndReplaceKey(oldElement, newKey) {
       return ReactElement(oldElement.type, newKey, oldElement.props);
     }
-    function isValidElement(object) {
+    function isValidElement2(object) {
       return typeof object == "object" && object !== null && object.$$typeof === REACT_ELEMENT_TYPE;
     }
     function escape(key) {
@@ -152,7 +152,7 @@ var require_react_production = __commonJS({
       if (invokeCallback)
         return callback = callback(children), invokeCallback = nameSoFar === "" ? "." + getElementKey(children, 0) : nameSoFar, isArrayImpl(callback) ? (escapedPrefix = "", invokeCallback != null && (escapedPrefix = invokeCallback.replace(userProvidedKeyEscapeRegex, "$&/") + "/"), mapIntoArray(callback, array, escapedPrefix, "", function(c) {
           return c;
-        })) : callback != null && (isValidElement(callback) && (callback = cloneAndReplaceKey(
+        })) : callback != null && (isValidElement2(callback) && (callback = cloneAndReplaceKey(
           callback,
           escapedPrefix + (callback.key == null || children && children.key === callback.key ? "" : ("" + callback.key).replace(
             userProvidedKeyEscapeRegex,
@@ -230,7 +230,7 @@ var require_react_production = __commonJS({
         return;
       }
       console.error(error);
-    }, Children = {
+    }, Children2 = {
       map: mapChildren,
       forEach: function(children, forEachFunc, forEachContext) {
         mapChildren(
@@ -253,7 +253,7 @@ var require_react_production = __commonJS({
         }) || [];
       },
       only: function(children) {
-        if (!isValidElement(children))
+        if (!isValidElement2(children))
           throw Error(
             "React.Children.only expected to receive a single React element child."
           );
@@ -261,7 +261,7 @@ var require_react_production = __commonJS({
       }
     };
     exports.Activity = REACT_ACTIVITY_TYPE;
-    exports.Children = Children;
+    exports.Children = Children2;
     exports.Component = Component;
     exports.Fragment = REACT_FRAGMENT_TYPE;
     exports.Profiler = REACT_PROFILER_TYPE;
@@ -337,7 +337,7 @@ var require_react_production = __commonJS({
     exports.forwardRef = function(render) {
       return { $$typeof: REACT_FORWARD_REF_TYPE, render };
     };
-    exports.isValidElement = isValidElement;
+    exports.isValidElement = isValidElement2;
     exports.lazy = function(ctor) {
       return {
         $$typeof: REACT_LAZY_TYPE,
@@ -443,7 +443,7 @@ var require_react = __commonJS({
 var require_react_dom_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
     "use strict";
-    var React3 = require_react();
+    var React2 = require_react();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
       if (1 < arguments.length) {
@@ -482,7 +482,7 @@ var require_react_dom_production = __commonJS({
         implementation
       };
     }
-    var ReactSharedInternals = React3.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React2.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     function getCrossOriginStringAs(as, input) {
       if (as === "font") return "";
       if (typeof input == "string")
@@ -841,7 +841,7 @@ var require_scheduler = __commonJS({
 var require_react_dom_client_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
     "use strict";
-    var Scheduler = require_scheduler(), React3 = require_react(), ReactDOM = require_react_dom();
+    var Scheduler = require_scheduler(), React2 = require_react(), ReactDOM = require_react_dom();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
       if (1 < arguments.length) {
@@ -996,7 +996,7 @@ var require_react_dom_client_production = __commonJS({
         }
       return null;
     }
-    var isArrayImpl = Array.isArray, ReactSharedInternals = React3.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, sharedNotPendingObject = {
+    var isArrayImpl = Array.isArray, ReactSharedInternals = React2.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, sharedNotPendingObject = {
       pending: !1,
       data: null,
       method: null,
@@ -10515,7 +10515,7 @@ Error generating stack: ` + x.message + `
         queuedExplicitHydrationTargets.splice(i, 0, target2), i === 0 && attemptExplicitHydrationTarget(target2);
       }
     };
-    var isomorphicReactPackageVersion$jscomp$inline_1840 = React3.version;
+    var isomorphicReactPackageVersion$jscomp$inline_1840 = React2.version;
     if (isomorphicReactPackageVersion$jscomp$inline_1840 !== "19.2.4")
       throw Error(
         formatProdErrorMessage(
@@ -10646,9 +10646,35 @@ module.exports = __toCommonJS(plugin_exports);
 var React = __toESM(require_react(), 1), ReactDOMBase = __toESM(require_react_dom(), 1), ReactDOMClient = __toESM(require_client(), 1), jsxRuntime = __toESM(require_jsx_runtime(), 1), fallbackUi = { React, ReactDOM: { ...ReactDOMBase, ...ReactDOMClient }, jsxRuntime }, chosen = null, clientUi = () => chosen ??= globalThis.__nodeHaxballClientUi?.React ? globalThis.__nodeHaxballClientUi : fallbackUi;
 
 // plugins-src/_shared/react.js
-var R = () => clientUi().React, useState = (...a) => R().useState(...a), useEffect = (...a) => R().useEffect(...a), useLayoutEffect = (...a) => R().useLayoutEffect(...a), useRef = (...a) => R().useRef(...a), useMemo = (...a) => R().useMemo(...a), useCallback = (...a) => R().useCallback(...a);
-var useSyncExternalStore = (...a) => R().useSyncExternalStore(...a);
-var memo = (type, compare = null) => ({ $$typeof: /* @__PURE__ */ Symbol.for("react.memo"), type, compare }), forwardRef = (render) => ({ $$typeof: /* @__PURE__ */ Symbol.for("react.forward_ref"), render });
+var R = () => clientUi().React, useState = (...a) => R().useState(...a), useEffect = (...a) => R().useEffect(...a), useLayoutEffect = (...a) => R().useLayoutEffect(...a), useRef = (...a) => R().useRef(...a), useMemo = (...a) => R().useMemo(...a), useCallback = (...a) => R().useCallback(...a), useReducer = (...a) => R().useReducer(...a), useContext = (...a) => R().useContext(...a), useId = (...a) => R().useId(...a), useSyncExternalStore = (...a) => R().useSyncExternalStore(...a), useImperativeHandle = (...a) => R().useImperativeHandle(...a), createElement = (...a) => R().createElement(...a), cloneElement = (...a) => R().cloneElement(...a), isValidElement = (...a) => R().isValidElement(...a), createContext = (...a) => R().createContext(...a), createRef = (...a) => R().createRef(...a), memo = (type, compare = null) => ({ $$typeof: /* @__PURE__ */ Symbol.for("react.memo"), type, compare }), forwardRef = (render) => ({ $$typeof: /* @__PURE__ */ Symbol.for("react.forward_ref"), render }), Fragment = /* @__PURE__ */ Symbol.for("react.fragment"), StrictMode = /* @__PURE__ */ Symbol.for("react.strict_mode"), Children = {
+  map: (...a) => R().Children.map(...a),
+  forEach: (...a) => R().Children.forEach(...a),
+  count: (...a) => R().Children.count(...a),
+  toArray: (...a) => R().Children.toArray(...a),
+  only: (...a) => R().Children.only(...a)
+}, react_default = {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  useReducer,
+  useContext,
+  useId,
+  useSyncExternalStore,
+  useImperativeHandle,
+  createElement,
+  cloneElement,
+  isValidElement,
+  createContext,
+  createRef,
+  memo,
+  forwardRef,
+  Fragment,
+  StrictMode,
+  Children
+};
 
 // plugins-src/_shared/react-dom.js
 var D = () => clientUi().ReactDOM, createPortal = (...a) => D().createPortal(...a);
@@ -10887,7 +10913,7 @@ var hud_default = `.hud-overlay {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-notice);
+    color: var(--hud-music-accent, currentColor);
     font-size: 20px
 }
 
@@ -11216,7 +11242,7 @@ var hud_default = `.hud-overlay {
 }
 
 .hud-overlay .hud-music__control--main {
-    color: var(--text-notice);
+    color: var(--hud-music-accent, currentColor);
     font-size: 16px
 }
 
@@ -12823,6 +12849,451 @@ var hud_default = `.hud-overlay {
 .hud-all-style__toggle:hover {
     color: var(--text-primary)
 }
+
+/* Ping: same look as the other metrics; with "Colors by ping", only the value takes the color. */
+.hud-widget--latency .hud-widget__content {
+    position: relative
+}
+
+.hud-ping__bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 10px
+}
+
+.hud-ping__bars i {
+    width: 3px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .22)
+}
+
+.hud-ping__bars i:nth-child(1) { height: 25% }
+.hud-ping__bars i:nth-child(2) { height: 50% }
+.hud-ping__bars i:nth-child(3) { height: 75% }
+.hud-ping__bars i:nth-child(4) { height: 100% }
+
+/* The technical numbers, on hover while playing (the element takes the mouse only for this). */
+.hud-overlay:not(.hud-overlay--editing) .hud-widget--latency:has(.hud-ping__details) {
+    pointer-events: auto
+}
+
+.hud-ping__details {
+    position: absolute;
+    left: -9px;
+    top: calc(100% + 10px);
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(17, 22, 25, .95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+    color: #fff;
+    font-size: 11px
+}
+
+.hud-ping__details--up {
+    top: auto;
+    bottom: calc(100% + 10px)
+}
+
+.hud-widget__content .hud-ping__details span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px
+}
+
+.hud-overlay:not(.hud-overlay--editing) .hud-widget--latency:hover .hud-ping__details {
+    display: flex
+}
+
+/* ---------------------------------------------------------- music designs */
+/* "classic" is the base rules above; the others only override them. */
+
+/* Compact: one line, cover + title, buttons at the right. */
+.hud-widget--music:has(.hud-music-wrap--compact),
+.hud-widget--music:has(.hud-music-wrap--pill) {
+    min-width: 300px;
+    max-width: 460px
+}
+
+.hud-music-wrap--compact {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hud-music-wrap--compact .hud-music {
+    flex: 1 1 0;
+    gap: 7px
+}
+
+.hud-music-wrap--compact .hud-music__artwork {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    font-size: 14px
+}
+
+.hud-music-wrap--compact .hud-music__copy {
+    gap: 1px
+}
+
+.hud-music-wrap--compact .hud-music__copy small,
+.hud-music-wrap--compact .hud-music__copy em,
+.hud-music-wrap--compact .hud-music--empty small {
+    display: none
+}
+
+.hud-music-wrap--compact .hud-music__controls {
+    flex: 0 0 auto;
+    padding: 0 0 0 6px;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, .12)
+}
+
+.hud-overlay .hud-music-wrap--compact .hud-music__control {
+    flex: 0 0 22px;
+    height: 22px
+}
+
+.hud-music-wrap--compact .hud-music__volume {
+    margin: 0 2px
+}
+
+/* Card: big cover on top, centered text. */
+.hud-widget--music:has(.hud-music-wrap--card) {
+    min-width: 170px;
+    max-width: 210px
+}
+
+.hud-music-wrap--card .hud-music {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px
+}
+
+.hud-music-wrap--card .hud-music__artwork {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    border-radius: 6px;
+    font-size: 42px
+}
+
+.hud-music-wrap--card .hud-music__copy {
+    width: 100%;
+    justify-items: center
+}
+
+.hud-music-wrap--card .hud-music__copy strong {
+    font-size: 14px
+}
+
+.hud-music-wrap--card .hud-music--empty .hud-music__note {
+    font-size: 32px
+}
+
+/* Vinyl: round cover that spins while the track plays. */
+.hud-music-wrap--vinyl .hud-music__artwork {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, .55), 0 0 0 4px rgba(255, 255, 255, .14);
+    -webkit-mask: radial-gradient(circle, transparent 0 4px, #000 4.5px);
+    mask: radial-gradient(circle, transparent 0 4px, #000 4.5px)
+}
+
+.hud-music-wrap--vinyl .hud-music__artwork--placeholder {
+    -webkit-mask: none;
+    mask: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .25) 0 5px, #151515 6px 100%)
+}
+
+.hud-music-wrap--vinyl.hud-music-wrap--playing .hud-music__artwork {
+    animation: hud-music-spin 6s linear infinite
+}
+
+.hud-music-wrap--vinyl .hud-music__controls {
+    border-top: 0;
+    padding-top: 0
+}
+
+.hud-overlay .hud-music-wrap--vinyl .hud-music__control--main {
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--hud-music-accent, currentColor)
+}
+
+@keyframes hud-music-spin {
+    to { transform: rotate(360deg) }
+}
+
+/* Minimal: text only, no cover or labels, thin buttons. */
+.hud-widget--music:has(.hud-music-wrap--minimal) {
+    min-width: 150px
+}
+
+.hud-music-wrap--minimal {
+    gap: 3px
+}
+
+.hud-music-wrap--minimal .hud-music__artwork,
+.hud-music-wrap--minimal .hud-music__note,
+.hud-music-wrap--minimal .hud-music__copy small,
+.hud-music-wrap--minimal .hud-music__copy em {
+    display: none
+}
+
+.hud-music-wrap--minimal .hud-music__copy {
+    gap: 1px
+}
+
+.hud-music-wrap--minimal .hud-music__controls {
+    justify-content: flex-start;
+    padding-top: 0;
+    border-top: 0
+}
+
+.hud-overlay .hud-music-wrap--minimal .hud-music__control {
+    flex: 0 0 20px;
+    height: 18px;
+    font-size: 11px;
+    opacity: .75
+}
+
+.hud-overlay .hud-music-wrap--minimal .hud-music__control--main {
+    font-size: 13px;
+    opacity: 1
+}
+
+/* Wide: bigger cover on the left, text and buttons stacked beside it. */
+.hud-widget--music:has(.hud-music-wrap--wide) {
+    max-width: 380px
+}
+
+.hud-music-wrap--wide {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px
+}
+
+.hud-music-wrap--wide .hud-music {
+    display: contents
+}
+
+.hud-music-wrap--wide .hud-music__artwork {
+    grid-row: 1 / span 2;
+    width: 66px;
+    height: 66px;
+    align-self: center;
+    border-radius: 6px;
+    font-size: 28px
+}
+
+.hud-music-wrap--wide .hud-music__note {
+    grid-row: 1 / span 2;
+    align-self: center
+}
+
+.hud-music-wrap--wide .hud-music__copy,
+.hud-music-wrap--wide .hud-music--empty>span:last-child,
+.hud-music-wrap--wide .hud-music__controls {
+    grid-column: 2
+}
+
+.hud-music-wrap--wide .hud-music__controls {
+    padding-top: 3px
+}
+
+/* Pill: one rounded line with a round cover. */
+.hud-widget--music:has(.hud-music-wrap--pill) {
+    border-radius: 999px;
+    padding-left: 6px;
+    padding-right: 14px
+}
+
+.hud-music-wrap--pill {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hud-music-wrap--pill .hud-music {
+    flex: 1 1 0
+}
+
+.hud-music-wrap--pill .hud-music__artwork {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 50%;
+    font-size: 15px
+}
+
+.hud-music-wrap--pill .hud-music__copy {
+    gap: 0
+}
+
+.hud-music-wrap--pill .hud-music__copy small,
+.hud-music-wrap--pill .hud-music__copy em,
+.hud-music-wrap--pill .hud-music--empty small {
+    display: none
+}
+
+.hud-music-wrap--pill .hud-music__controls {
+    flex: 0 0 auto;
+    padding: 0;
+    border-top: 0
+}
+
+.hud-overlay .hud-music-wrap--pill .hud-music__control {
+    flex: 0 0 22px;
+    height: 22px;
+    border-radius: 50%
+}
+
+/* Neon: glowing title and accent, glowing edge. */
+.hud-widget--music:has(.hud-music-wrap--neon) {
+    border-color: var(--hud-music-accent, currentColor);
+    box-shadow: 0 0 8px -1px var(--hud-music-accent, currentColor), inset 0 0 8px -3px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__copy strong {
+    text-shadow: 0 0 6px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__artwork {
+    box-shadow: 0 0 8px var(--hud-music-accent, currentColor)
+}
+
+.hud-overlay .hud-music-wrap--neon .hud-music__control--main,
+.hud-music-wrap--neon .hud-music__note {
+    text-shadow: 0 0 8px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__controls {
+    border-top-color: var(--hud-music-accent, currentColor)
+}
+
+/* Equalizer: classic look with bars beside the label that move while the track plays. */
+.hud-music__eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 9px;
+    margin-right: 5px;
+    vertical-align: -1px
+}
+
+.hud-music__eq i {
+    width: 2px;
+    height: 30%;
+    border-radius: 1px;
+    background: var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--playing .hud-music__eq i {
+    animation: hud-music-eq .9s ease-in-out infinite alternate
+}
+
+.hud-music-wrap--playing .hud-music__eq i:nth-child(2) { animation-duration: .7s; animation-delay: -.3s }
+.hud-music-wrap--playing .hud-music__eq i:nth-child(3) { animation-duration: 1.1s; animation-delay: -.6s }
+.hud-music-wrap--playing .hud-music__eq i:nth-child(4) { animation-duration: .8s; animation-delay: -.2s }
+
+@keyframes hud-music-eq {
+    from { height: 20% }
+    to { height: 100% }
+}
+
+/* Cover background: the cover, blurred, or its color behind the whole widget. */
+.hud-widget--music:has(.hud-music-wrap--cover-blur),
+.hud-widget--music:has(.hud-music-wrap--cover-color) {
+    overflow: hidden;
+    isolation: isolate
+}
+
+.hud-music-wrap--cover-blur::before,
+.hud-music-wrap--cover-color::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none
+}
+
+.hud-music-wrap--cover-blur::before {
+    inset: -20px;
+    background: var(--hud-music-cover) center / cover no-repeat;
+    filter: blur(14px) brightness(.5) saturate(1.3)
+}
+
+.hud-music-wrap--cover-color::before {
+    background: var(--hud-music-cover-color, transparent);
+    opacity: .9
+}
+
+/* Long titles scroll back and forth instead of being cut. While playing (no animations) they keep the "\u2026". */
+.hud-overlay--editing .hud-music__marquee,
+.hud-music-wrap--animated .hud-music__marquee {
+    text-overflow: clip !important
+}
+
+.hud-overlay--editing .hud-music__marquee>span,
+.hud-music-wrap--animated .hud-music__marquee>span {
+    display: inline-block;
+    animation: hud-music-marquee var(--hud-marquee-time, 8s) ease-in-out infinite alternate
+}
+
+@keyframes hud-music-marquee {
+    0%, 15% { transform: translateX(0) }
+    85%, 100% { transform: translateX(var(--hud-marquee-shift, 0)) }
+}
+
+
+/* The search box always takes its own full-width row. */
+.hud-music-wrap--compact,
+.hud-music-wrap--pill {
+    flex-wrap: wrap
+}
+
+.hud-music-wrap--compact .hud-music-search,
+.hud-music-wrap--pill .hud-music-search {
+    flex: 1 0 100%
+}
+
+.hud-music-wrap--wide .hud-music-search {
+    grid-column: 1 / -1
+}
+
+/* "Animate while playing": the music widget's own animations beat the HUD-wide no-animation rule. */
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--vinyl.hud-music-wrap--playing .hud-music__artwork {
+    animation: hud-music-spin 6s linear infinite !important
+}
+
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i {
+    animation: hud-music-eq .9s ease-in-out infinite alternate !important
+}
+
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(2) { animation-duration: .7s !important; animation-delay: -.3s !important }
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(3) { animation-duration: 1.1s !important; animation-delay: -.6s !important }
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(4) { animation-duration: .8s !important; animation-delay: -.2s !important }
+
+.hud-overlay .hud-music-wrap--animated .hud-music__marquee>span {
+    animation: hud-music-marquee var(--hud-marquee-time, 8s) ease-in-out infinite alternate !important
+}
+
+/* Still equalizer bars (no animation): uneven heights so they still read as bars. */
+.hud-music__eq i:nth-child(1) { height: 45% }
+.hud-music__eq i:nth-child(2) { height: 90% }
+.hud-music__eq i:nth-child(3) { height: 60% }
+.hud-music__eq i:nth-child(4) { height: 75% }
 `;
 
 // plugins-src/_shared/style.js
@@ -12833,8 +13304,75 @@ function addStyle(id, css) {
   return element.dataset.plugin = id, element.textContent = css, document.head.appendChild(element), () => element.remove();
 }
 
+// plugins-src/hud/pingQuality.js
+var PING_LEVEL_COLORS = ["#4ade80", "#facc15", "#fb923c", "#f87171"], PING_LIMITS = [50, 100, 150], JITTER_LIMITS = [5, 10, 20], LOSS_LIMITS = [0, 1, 3], LAG_PING = PING_LIMITS[2], levelFor = (value, limits) => {
+  if (!Number.isFinite(value)) return null;
+  let index = limits.findIndex((limit) => value <= limit);
+  return index === -1 ? limits.length : index;
+}, pingLevel = (ping) => levelFor(ping, PING_LIMITS), connectionLevel = ({ ping, jitter, packetLoss }) => {
+  let levels = [levelFor(ping, PING_LIMITS), levelFor(jitter, JITTER_LIMITS), levelFor(packetLoss, LOSS_LIMITS)].filter((level) => level != null);
+  return levels.length ? Math.max(...levels) : null;
+}, TEXT = {
+  english: {
+    levels: ["Excellent", "Good", "Fair", "Bad"],
+    status: "STATUS",
+    connection: "CONNECTION",
+    host: "HOST",
+    hostNote: "You are the host: you have no ping.",
+    ping: "Ping to host",
+    players: "Ping in the player list",
+    transport: "Transport (WebRTC)",
+    jitter: "Jitter (variation)",
+    loss: "Packet loss",
+    na: "N/A",
+    lag: (ping) => `\u26A0 Lag: your ping is at ${ping} ms.`
+  },
+  spanish: {
+    levels: ["Excelente", "Bueno", "Regular", "Malo"],
+    status: "ESTADO",
+    connection: "CONEXI\xD3N",
+    host: "HOST",
+    hostNote: "Sos el host: no ten\xE9s ping.",
+    ping: "Ping al host",
+    players: "Ping en la lista de jugadores",
+    transport: "Transporte (WebRTC)",
+    jitter: "Jitter (variaci\xF3n)",
+    loss: "P\xE9rdida de paquetes",
+    na: "N/D",
+    lag: (ping) => `\u26A0 Lag: tu ping est\xE1 en ${ping} ms.`
+  },
+  portuguese: {
+    levels: ["Excelente", "Bom", "Regular", "Ruim"],
+    status: "ESTADO",
+    connection: "CONEX\xC3O",
+    host: "HOST",
+    hostNote: "Voc\xEA \xE9 o host: n\xE3o tem ping.",
+    ping: "Ping para o host",
+    players: "Ping na lista de jogadores",
+    transport: "Transporte (WebRTC)",
+    jitter: "Jitter (varia\xE7\xE3o)",
+    loss: "Perda de pacotes",
+    na: "N/D",
+    lag: (ping) => `\u26A0 Lag: seu ping est\xE1 em ${ping} ms.`
+  },
+  turkish: {
+    levels: ["M\xFCkemmel", "\u0130yi", "Orta", "K\xF6t\xFC"],
+    status: "DURUM",
+    connection: "BA\u011ELANTI",
+    host: "HOST",
+    hostNote: "Host sensin: pingin yok.",
+    ping: "Host'a ping",
+    players: "Oyuncu listesindeki ping",
+    transport: "Ta\u015F\u0131ma (WebRTC)",
+    jitter: "Jitter (dalgalanma)",
+    loss: "Paket kayb\u0131",
+    na: "Yok",
+    lag: (ping) => `\u26A0 Lag: pingin ${ping} ms.`
+  }
+}, pingText = (language) => TEXT[language] || TEXT.english;
+
 // plugins-src/_shared/jsx-runtime.js
-var J = () => clientUi().jsxRuntime, jsx = (...a) => J().jsx(...a), jsxs = (...a) => J().jsxs(...a), Fragment = /* @__PURE__ */ Symbol.for("react.fragment");
+var J = () => clientUi().jsxRuntime, jsx = (...a) => J().jsx(...a), jsxs = (...a) => J().jsxs(...a), Fragment2 = /* @__PURE__ */ Symbol.for("react.fragment");
 
 // plugins-src/_shared/SensitiveInput.jsx
 var SensitiveInput = forwardRef(function({ multiline = !1, className = "", ...props }, ref) {
@@ -12864,7 +13402,7 @@ var HUD_WIDGET_DEFINITIONS = {
   room: { label: "Room name", description: "Displays the complete room name without truncation.", category: "Player & room", defaultPosition: { x: 42, y: 12 } },
   map: { label: "Map", description: "Shows the stadium or map currently loaded.", category: "Player & room", defaultPosition: { x: 42, y: 20 } },
   teamColors: { label: "Team shirts", description: "Previews every Red and Blue shirt stripe and its hexadecimal color.", category: "Player & room", defaultPosition: { x: 42, y: 28 } },
-  latency: { label: "Host vs player ping", description: "Compares WebRTC transport RTT, your ping, and the host player ping.", category: "Network", defaultPosition: { x: 3, y: 20 } },
+  latency: { label: "Ping", description: "Your ping to the host, with a chat notice when it lags. In its settings: colors by ping, status in words, signal bars, connection quality and details on hover.", category: "Network", defaultPosition: { x: 3, y: 20 } },
   network: { label: "Packet loss / choke / jitter", description: "Measures packet loss, queued data congestion, and latency variation.", category: "Network", defaultPosition: { x: 3, y: 28 } },
   extrapolation: { label: "Extrapolation", description: "Shows the configured client-side extrapolation in milliseconds.", category: "Network", defaultPosition: { x: 3, y: 36 } },
   handicap: { label: "Handicap", description: "Shows the artificial ping handicap applied to your connection.", category: "Network", defaultPosition: { x: 3, y: 44 } },
@@ -12894,7 +13432,7 @@ var HUD_WIDGET_DEFINITIONS = {
   backgroundOpacity: 0.82,
   zIndex: 10,
   groupId: null,
-  options: id === "keystrokes" ? { layout: "classic", showKick: !0, kickKey: "KeyX", keySize: 25, pressedColor: "#8ed2ab" } : id === "system" ? { layout: "rows", showTitle: !0, showUnavailable: !0 } : id === "shorts" ? { provider: "tiktok", placement: "overlay", splitSide: "right", width: 300, keysToGame: !0, cleanScreen: !0 } : id === "radar" ? { size: 220, fps: 30, showBall: !0, highlightMe: !0 } : id === "music" ? { provider: "local", listenBrainzUsername: "", libreFmUsername: "", lastFmUsername: "", lastFmApiKey: "", spotifyClientId: "", spotifyRefreshToken: "", refreshSeconds: 15, showArtwork: !0, showAlbum: !0, showLastPlayed: !0 } : {}
+  options: id === "keystrokes" ? { layout: "classic", showKick: !0, kickKey: "KeyX", keySize: 25, pressedColor: "#8ed2ab" } : id === "system" ? { layout: "rows", showTitle: !0, showUnavailable: !0 } : id === "shorts" ? { provider: "tiktok", placement: "overlay", splitSide: "right", width: 300, keysToGame: !0, cleanScreen: !0 } : id === "latency" ? { showColors: !1, showStatus: !1, showBars: !1, showQuality: !1, showDetails: !1, lagNotice: !0 } : id === "radar" ? { size: 220, fps: 30, showBall: !0, highlightMe: !0 } : id === "music" ? { provider: "local", listenBrainzUsername: "", libreFmUsername: "", lastFmUsername: "", lastFmApiKey: "", spotifyClientId: "", spotifyRefreshToken: "", refreshSeconds: 15, showArtwork: !0, showAlbum: !0, showLastPlayed: !0, design: "classic", accentColor: "", coverBackground: "off", artworkShape: "auto", artworkSize: 0, showLabel: !0, scrollText: !1, animateInGame: !1 } : {}
 }), DEFAULT_LAYOUT = {
   keystrokes: { visible: !0, x: 75, y: 86.5, scale: 1.45, backgroundEnabled: !0, backgroundOpacity: 0, groupId: "group-bottom-right" },
   latency: { visible: !0, x: 1.28, y: 5.96, scale: 1, backgroundEnabled: !0, backgroundOpacity: 0, groupId: "group-top-left" },
@@ -12998,7 +13536,7 @@ var TELEMETRY_INTERVAL_MS = 500, SYSTEM_INTERVAL_MS = 2e3, NETWORK_INTERVAL_MS =
   packetLoss: null,
   choke: null,
   latency: null,
-  hostPing: null,
+  isHost: !1,
   playerName: null,
   playerAvatar: null,
   playerPing: null,
@@ -13073,7 +13611,7 @@ function useHudTelemetry(roomRef, latency, enabled, systemEnabled) {
         }
         nearestTeam && nearestDistance <= (ball.radius || 10) + 22 && (nearestTeam === 1 && possessionRef.current.red++, nearestTeam === 2 && possessionRef.current.blue++);
       }
-      let possession = possessionRef.current, possessionTotal = possession.red + possession.blue, current = room?.currentPlayer, renderer = room?.renderer, transportPing = store.get("transportPing"), currentLatency = latencyRef.current, patch = {
+      let possession = possessionRef.current, possessionTotal = possession.red + possession.blue, current = room?.currentPlayer, renderer = room?.renderer, patch = {
         fps: round(callMetric(renderer, "fps")),
         inputLag: round(callMetric(renderer, "inputLag"), 1),
         renderTime: round(callMetric(renderer, "renderTime"), 2),
@@ -13081,7 +13619,7 @@ function useHudTelemetry(roomRef, latency, enabled, systemEnabled) {
         playerName: current?.name ?? null,
         playerAvatar: current && (current.avatar || current.avatarNumber) || null,
         playerPing: Number.isFinite(current?.ping) ? current.ping : null,
-        hostPing: room?.isHost ? 0 : Number.isFinite(transportPing) ? Math.round(transportPing) : Number.isFinite(current?.ping) ? current.ping : Number.isFinite(currentLatency) ? Math.round(currentLatency) : null,
+        isHost: !!room?.isHost,
         map: gameState?.stadium?.name || room?.stadium?.name || store.get("map")
       };
       gameState && (patch.matchRed = gameState.redScore, patch.matchBlue = gameState.blueScore, patch.matchTime = Math.max(0, Math.floor(gameState.timeElapsed || 0))), possessionTotal && (patch.possessionRed = Math.round(possession.red * 100 / possessionTotal), patch.possessionBlue = Math.round(possession.blue * 100 / possessionTotal));
@@ -13645,7 +14183,7 @@ var WIDGET_IDS = Object.keys(HUD_WIDGET_DEFINITIONS), Stat = ({ label, value }) 
   fps: /* @__PURE__ */ jsx(Stat, { label: "FPS", value: "144" }),
   inputLag: /* @__PURE__ */ jsx(Stat, { label: "INPUT", value: "4.2 ms" }),
   render: /* @__PURE__ */ jsx(Stat, { label: "RENDER", value: "1.1 ms" }),
-  system: /* @__PURE__ */ jsxs(Fragment, { children: [
+  system: /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx(Stat, { label: "CPU", value: "12%" }),
     /* @__PURE__ */ jsx(Stat, { label: "GPU", value: "31%" })
   ] }),
@@ -13944,7 +14482,7 @@ function HudAllStyle({ hud, onChange }) {
       open ? "\u25BE" : "\u25B8",
       " Look of all elements"
     ] }) }),
-    open && /* @__PURE__ */ jsxs(Fragment, { children: [
+    open && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(RangeNumber, { label: label("Content", (w) => w.contentOpacity ?? 1), value: Math.round((reference.contentOpacity ?? 1) * 100), min: 0, max: 100, step: 1, suffix: "%", onChange: (value) => change({ contentOpacity: value / 100 }) }),
       /* @__PURE__ */ jsxs("label", { className: "hud-editor-checkbox", children: [
         /* @__PURE__ */ jsx("span", { children: label("Background", (w) => w.backgroundEnabled !== !1) }),
@@ -14461,7 +14999,7 @@ function SeparateLoginWindow({ provider, onClose }) {
 function LoginCard({ provider, checking, onLogin }) {
   return /* @__PURE__ */ jsxs("div", { className: "hud-shorts-card", children: [
     /* @__PURE__ */ jsx("strong", { children: provider.label }),
-    checking ? /* @__PURE__ */ jsx("span", { children: "Checking your session\u2026" }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+    checking ? /* @__PURE__ */ jsx("span", { children: "Checking your session\u2026" }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("span", { children: [
         "Log in to watch ",
         provider.label,
@@ -14509,9 +15047,9 @@ function ShortVideosWidget({ options = {}, onOptionsChange }) {
   }, [hidden, covered]);
   let dragEdge = (event) => startSplitDrag(event, side, setDragWidth, (width2) => {
     setDragWidth(null), onOptionsChange?.({ splitRatio: Math.round(width2 / window.innerWidth * 1e3) / 1e3 });
-  }), resetEdge = () => onOptionsChange?.({ splitRatio: null }), content = (width2, height2) => supported ? showFeed ? /* @__PURE__ */ jsx(SiteFrame, { url: feedUrlOf(providerId, options.feed), width: width2, height: height2, frameRef, feedOf: providerId, keysToGame, clean, title: provider.label }, `${providerId}-${keysToGame}`) : /* @__PURE__ */ jsx(LoginCard, { provider, checking: loginState === "checking", onLogin: () => setLoginOpen(!0) }) : /* @__PURE__ */ jsx("div", { className: "hud-shorts-card", children: /* @__PURE__ */ jsx("span", { children: "Short videos need the desktop client." }) }), loginWindow = /* @__PURE__ */ jsx(Fragment, { children: loginOpen && loginState === "out" && (provider.loginInWindow ? /* @__PURE__ */ jsx(SeparateLoginWindow, { provider, onClose: () => setLoginOpen(!1) }) : /* @__PURE__ */ jsx(LoginWindow, { title: `Log in to ${provider.label}`, hint: `${provider.loginHint} This window closes by itself once you are in.`, url: provider.loginUrl, onClose: () => setLoginOpen(!1) })) });
+  }), resetEdge = () => onOptionsChange?.({ splitRatio: null }), content = (width2, height2) => supported ? showFeed ? /* @__PURE__ */ jsx(SiteFrame, { url: feedUrlOf(providerId, options.feed), width: width2, height: height2, frameRef, feedOf: providerId, keysToGame, clean, title: provider.label }, `${providerId}-${keysToGame}`) : /* @__PURE__ */ jsx(LoginCard, { provider, checking: loginState === "checking", onLogin: () => setLoginOpen(!0) }) : /* @__PURE__ */ jsx("div", { className: "hud-shorts-card", children: /* @__PURE__ */ jsx("span", { children: "Short videos need the desktop client." }) }), loginWindow = /* @__PURE__ */ jsx(Fragment2, { children: loginOpen && loginState === "out" && (provider.loginInWindow ? /* @__PURE__ */ jsx(SeparateLoginWindow, { provider, onClose: () => setLoginOpen(!1) }) : /* @__PURE__ */ jsx(LoginWindow, { title: `Log in to ${provider.label}`, hint: `${provider.loginHint} This window closes by itself once you are in.`, url: provider.loginUrl, onClose: () => setLoginOpen(!1) })) });
   if (split)
-    return /* @__PURE__ */ jsxs(Fragment, { children: [
+    return /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("div", { className: "hud-shorts-chip", children: [
         provider.label,
         " \xB7 split screen (",
@@ -15170,36 +15708,67 @@ function TeamColorsWidget({ store }) {
 }
 function NickWidget({ store }) {
   let name = useHudValue(store, "playerName");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { className: "hud-widget__label", children: "NICK" }),
     /* @__PURE__ */ jsx("strong", { children: name || "--" })
   ] });
 }
 function AvatarWidget({ store }) {
   let avatar = useHudValue(store, "playerAvatar");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { className: "hud-avatar", children: avatar || "?" }),
     /* @__PURE__ */ jsx("strong", { children: "Avatar" })
   ] });
 }
 function MapWidget({ store }) {
   let map = useHudValue(store, "map");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { className: "hud-widget__label", children: "MAP" }),
     /* @__PURE__ */ jsx("strong", { children: map })
   ] });
 }
-function LatencyWidget({ store }) {
-  let transportPing = useHudValue(store, "transportPing"), latency = useHudValue(store, "latency"), playerPing = useHudValue(store, "playerPing"), hostPing = useHudValue(store, "hostPing");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsx(Metric, { label: "TRANSPORT", value: fixed(transportPing), suffix: " ms" }),
-    /* @__PURE__ */ jsx(Metric, { label: "PLAYER", value: latency ?? playerPing, suffix: " ms" }),
-    /* @__PURE__ */ jsx(Metric, { label: "HOST", value: hostPing, suffix: " ms" })
+function LatencyWidget({ store, options = {}, language, detailsUp }) {
+  let latency = useHudValue(store, "latency"), playerPing = useHudValue(store, "playerPing"), transportPing = useHudValue(store, "transportPing"), jitter = useHudValue(store, "jitter"), packetLoss = useHudValue(store, "packetLoss"), isHost = useHudValue(store, "isHost"), text2 = pingText(language), ping = isHost ? 0 : latency ?? playerPing, level = isHost ? 0 : pingLevel(ping), colored = options.showColors === !0, color = !colored || level == null ? void 0 : PING_LEVEL_COLORS[level], quality = isHost ? 0 : connectionLevel({ ping, jitter, packetLoss }), ms = (value2, digits = 0) => Number.isFinite(value2) ? `${value2.toFixed(digits)} ms` : text2.na, value = isHost ? text2.host : options.showBars === !0 ? /* @__PURE__ */ jsx("span", { className: "hud-ping__bars", "aria-label": Number.isFinite(ping) ? `${ping} ms` : text2.na, children: [0, 1, 2, 3].map((bar) => /* @__PURE__ */ jsx("i", { style: level != null && bar < 4 - level ? { background: color || "currentColor" } : void 0 }, bar)) }) : Number.isFinite(ping) ? `${ping} ms` : "N/D";
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
+    /* @__PURE__ */ jsxs("span", { children: [
+      /* @__PURE__ */ jsx("small", { children: "PING" }),
+      /* @__PURE__ */ jsx("strong", { style: { color }, children: value })
+    ] }),
+    options.showStatus === !0 && !isHost && level != null && /* @__PURE__ */ jsxs("span", { children: [
+      /* @__PURE__ */ jsx("small", { children: text2.status }),
+      /* @__PURE__ */ jsx("strong", { style: { color }, children: text2.levels[level] })
+    ] }),
+    options.showQuality === !0 && quality != null && /* @__PURE__ */ jsxs("span", { children: [
+      /* @__PURE__ */ jsx("small", { children: text2.connection }),
+      /* @__PURE__ */ jsx("strong", { style: { color: colored ? PING_LEVEL_COLORS[quality] : void 0 }, children: text2.levels[quality] })
+    ] }),
+    options.showDetails === !0 && /* @__PURE__ */ jsx("div", { className: `hud-ping__details${detailsUp ? " hud-ping__details--up" : ""}`, children: isHost ? /* @__PURE__ */ jsx("span", { children: text2.hostNote }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs("span", { children: [
+        /* @__PURE__ */ jsx("small", { children: text2.ping }),
+        /* @__PURE__ */ jsx("b", { children: ms(latency) })
+      ] }),
+      /* @__PURE__ */ jsxs("span", { children: [
+        /* @__PURE__ */ jsx("small", { children: text2.players }),
+        /* @__PURE__ */ jsx("b", { children: ms(playerPing) })
+      ] }),
+      /* @__PURE__ */ jsxs("span", { children: [
+        /* @__PURE__ */ jsx("small", { children: text2.transport }),
+        /* @__PURE__ */ jsx("b", { children: ms(transportPing) })
+      ] }),
+      /* @__PURE__ */ jsxs("span", { children: [
+        /* @__PURE__ */ jsx("small", { children: text2.jitter }),
+        /* @__PURE__ */ jsx("b", { children: ms(jitter, 1) })
+      ] }),
+      /* @__PURE__ */ jsxs("span", { children: [
+        /* @__PURE__ */ jsx("small", { children: text2.loss }),
+        /* @__PURE__ */ jsx("b", { children: Number.isFinite(packetLoss) ? `${packetLoss.toFixed(1)}%` : text2.na })
+      ] })
+    ] }) })
   ] });
 }
 function NetworkWidget({ store }) {
   let packetLoss = useHudValue(store, "packetLoss"), choke = useHudValue(store, "choke"), jitter = useHudValue(store, "jitter");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx(Metric, { label: "LOSS", value: fixed(packetLoss, 1), suffix: "%" }),
     /* @__PURE__ */ jsx(Metric, { label: "CHOKE", value: fixed(choke, 1), suffix: "%" }),
     /* @__PURE__ */ jsx(Metric, { label: "JITTER", value: fixed(jitter, 1), suffix: " ms" })
@@ -15228,7 +15797,7 @@ function SystemWidget({ store, enabled, options = {} }) {
 }
 function MatchWidget({ store }) {
   let red = useHudValue(store, "matchRed"), blue = useHudValue(store, "matchBlue"), time = useHudValue(store, "matchTime");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("strong", { className: "hud-match-red", children: red }),
     /* @__PURE__ */ jsx("span", { children: "\u2014" }),
     /* @__PURE__ */ jsx("strong", { className: "hud-match-blue", children: blue }),
@@ -15237,7 +15806,7 @@ function MatchWidget({ store }) {
 }
 function PossessionWidget({ store }) {
   let red = useHudValue(store, "possessionRed"), blue = useHudValue(store, "possessionBlue");
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx(Metric, { label: "RED POS", value: red, suffix: "%" }),
     /* @__PURE__ */ jsx(Metric, { label: "BLUE POS", value: blue, suffix: "%" })
   ] });
@@ -15247,7 +15816,7 @@ function ClockWidget() {
   return useEffect(() => {
     let interval = setInterval(() => setTime(format()), 1e3);
     return () => clearInterval(interval);
-  }, []), /* @__PURE__ */ jsxs(Fragment, { children: [
+  }, []), /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { className: "hud-widget__icon", children: "\u25F7" }),
     /* @__PURE__ */ jsx("strong", { children: time })
   ] });
@@ -15278,13 +15847,13 @@ function useWeather(geo, enabled) {
 }
 function WeatherWidget({ geo }) {
   let weather = useWeather(geo, !0);
-  return weather?.temperature_2m != null ? /* @__PURE__ */ jsxs(Fragment, { children: [
+  return weather?.temperature_2m != null ? /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { children: weatherIcons[weather.weather_code] || "\u{1F321}" }),
     /* @__PURE__ */ jsxs("strong", { children: [
       Math.round(weather.temperature_2m),
       "\xB0C"
     ] })
-  ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+  ] }) : /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx("span", { children: "\u{1F321}" }),
     /* @__PURE__ */ jsx("strong", { children: weather?.error || "Loading" })
   ] });
@@ -15423,21 +15992,21 @@ function MusicControls({ app, playing, shortcuts, groups }) {
       children: icon
     }
   ), muted = audio?.muted, status = notice || (groups.volume && audio ? muted ? "Muted" : `${audio.volume}%` : ""), showRow = groups.player || groups.volume || groups.search || !!status;
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     showRow && /* @__PURE__ */ jsxs("div", { className: "hud-music__controls", children: [
-      groups.player && /* @__PURE__ */ jsxs(Fragment, { children: [
+      groups.player && /* @__PURE__ */ jsxs(Fragment2, { children: [
         button("previous", "Previous track", "\u23EE"),
         button("toggle", playing ? "Pause" : "Play", playing ? "\u23F8" : "\u25B6", " hud-music__control--main"),
         button("next", "Next track", "\u23ED")
       ] }),
       groups.player && groups.volume && /* @__PURE__ */ jsx("span", { className: "hud-music__divider" }),
-      groups.volume && /* @__PURE__ */ jsxs(Fragment, { children: [
+      groups.volume && /* @__PURE__ */ jsxs(Fragment2, { children: [
         button("volumeDown", "Music volume down", "\u2212"),
         button("mute", muted ? "Unmute music" : "Mute music", muted ? "\u{1F507}" : "\u{1F50A}", muted ? " active" : ""),
         button("volumeUp", "Music volume up", "+")
       ] }),
       status && /* @__PURE__ */ jsx("span", { className: "hud-music__volume", children: status }),
-      groups.search && /* @__PURE__ */ jsxs(Fragment, { children: [
+      groups.search && /* @__PURE__ */ jsxs(Fragment2, { children: [
         (groups.player || groups.volume) && /* @__PURE__ */ jsx("span", { className: "hud-music__divider" }),
         /* @__PURE__ */ jsx(
           "button",
@@ -15460,28 +16029,112 @@ function MusicControls({ app, playing, shortcuts, groups }) {
     searching && /* @__PURE__ */ jsx(MusicSearch, { app, onClose: () => setSearching(!1) })
   ] });
 }
+var MUSIC_DESIGNS = [
+  ["classic", "Classic"],
+  ["compact", "Compact (one line)"],
+  ["card", "Card (big cover)"],
+  ["wide", "Wide (cover beside buttons)"],
+  ["vinyl", "Vinyl (spinning cover)"],
+  ["pill", "Pill (rounded)"],
+  ["neon", "Neon (glow)"],
+  ["equalizer", "Equalizer (moving bars)"],
+  ["minimal", "Minimal (text only)"]
+], MUSIC_COVER_BACKGROUNDS = [["off", "Off"], ["blur", "Blurred cover"], ["color", "Cover color"]], MUSIC_ARTWORK_SHAPES = [["auto", "Design default"], ["square", "Square"], ["rounded", "Rounded"], ["circle", "Circle"]], ARTWORK_RADIUS = { square: "0", rounded: "8px", circle: "50%" }, musicDesign = (options) => MUSIC_DESIGNS.some(([id]) => id === options.design) ? options.design : "classic", coverColorCache = /* @__PURE__ */ new Map();
+function useCoverColor(url, enabled) {
+  let [color, setColor] = useState(() => url && coverColorCache.get(url) || "");
+  return useEffect(() => {
+    if (!enabled || !url) {
+      setColor("");
+      return;
+    }
+    if (coverColorCache.has(url)) {
+      setColor(coverColorCache.get(url));
+      return;
+    }
+    let cancelled = !1, image = new Image();
+    return image.crossOrigin = "anonymous", image.onload = () => {
+      let result = "";
+      try {
+        let canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 16;
+        let context = canvas.getContext("2d", { willReadFrequently: !0 });
+        context.drawImage(image, 0, 0, 16, 16);
+        let data = context.getImageData(0, 0, 16, 16).data, r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < data.length; i += 4)
+          data[i + 3] < 128 || (r += data[i], g += data[i + 1], b += data[i + 2], n++);
+        if (n) {
+          let scale = Math.min(1, 150 / Math.max(1, r / n, g / n, b / n));
+          result = `rgb(${Math.round(r / n * scale)}, ${Math.round(g / n * scale)}, ${Math.round(b / n * scale)})`;
+        }
+      } catch {
+        result = "";
+      }
+      coverColorCache.set(url, result), cancelled || setColor(result);
+    }, image.onerror = () => {
+      coverColorCache.set(url, ""), cancelled || setColor("");
+    }, image.src = url, () => {
+      cancelled = !0;
+    };
+  }, [url, enabled]), enabled ? color : "";
+}
+function MusicText({ as = "span", text: text2, scroll }) {
+  let ref = useRef(null), [overflow, setOverflow] = useState(0);
+  useLayoutEffect(() => {
+    let element = ref.current;
+    if (!scroll || !element) {
+      setOverflow(0);
+      return;
+    }
+    let measure = () => {
+      let inner = element.firstElementChild;
+      setOverflow(inner ? Math.max(0, Math.ceil(inner.getBoundingClientRect().width / (element.getBoundingClientRect().width / element.clientWidth || 1)) - element.clientWidth) : 0);
+    };
+    if (measure(), typeof ResizeObserver != "function") return;
+    let observer = new ResizeObserver(measure);
+    return observer.observe(element), () => observer.disconnect();
+  }, [scroll, text2]);
+  let moving = scroll && overflow > 2;
+  return react_default.createElement(as, {
+    ref,
+    title: text2,
+    className: moving ? "hud-music__marquee" : void 0,
+    style: moving ? { "--hud-marquee-shift": `-${overflow}px`, "--hud-marquee-time": `${Math.max(4, overflow / 18 + 3)}s` } : void 0
+  }, /* @__PURE__ */ jsx("span", { children: text2 }));
+}
 function MusicWidget({ options = {}, onOptionsChange, mediaShortcuts: shortcuts }) {
   let music = useMusicNowPlaying(options, !0, onOptionsChange), track = music.track, app = isLocalMusicProvider(musicProvider(options)) && track?.app || "", groups = musicButtonGroups(options), controls = MEDIA_SUPPORTED;
   useEffect(() => {
     setMediaTarget(app);
   }, [app]), useEffect(() => () => setMediaTarget(""), []);
-  let showTrack = track && (track.nowPlaying || track.paused || options.showLastPlayed !== !1), controlBar = controls && /* @__PURE__ */ jsx(MusicControls, { app, playing: !!track?.nowPlaying, shortcuts, groups });
-  return showTrack ? /* @__PURE__ */ jsxs("div", { className: "hud-music-wrap", children: [
+  let showTrack = track && (track.nowPlaying || track.paused || options.showLastPlayed !== !1), controlBar = controls && /* @__PURE__ */ jsx(MusicControls, { app, playing: !!track?.nowPlaying, shortcuts, groups }), design = musicDesign(options), coverBackground = MUSIC_COVER_BACKGROUNDS.some(([id]) => id === options.coverBackground) ? options.coverBackground : "off", artwork = showTrack ? track.artwork : "", coverColor = useCoverColor(artwork, coverBackground === "color"), scroll = options.scrollText === !0, wrapClass = `hud-music-wrap hud-music-wrap--${design}${track?.nowPlaying ? " hud-music-wrap--playing" : ""}${coverBackground !== "off" && artwork ? ` hud-music-wrap--cover-${coverBackground}` : ""}${options.animateInGame === !0 ? " hud-music-wrap--animated" : ""}`, wrapStyle = {};
+  options.accentColor && (wrapStyle["--hud-music-accent"] = options.accentColor), coverBackground === "blur" && artwork && (wrapStyle["--hud-music-cover"] = `url("${String(artwork).replace(/["\\]/g, "\\$&")}")`), coverBackground === "color" && coverColor && (wrapStyle["--hud-music-cover-color"] = coverColor);
+  let artworkStyle = {};
+  options.artworkSize && design !== "card" && Object.assign(artworkStyle, { width: options.artworkSize, height: options.artworkSize, flexBasis: options.artworkSize, fontSize: Math.round(options.artworkSize * 0.45) }), ARTWORK_RADIUS[options.artworkShape] && (artworkStyle.borderRadius = ARTWORK_RADIUS[options.artworkShape]);
+  let label = options.showLabel !== !1, bars = design === "equalizer" && /* @__PURE__ */ jsxs("span", { className: "hud-music__eq", "aria-hidden": "true", children: [
+    /* @__PURE__ */ jsx("i", {}),
+    /* @__PURE__ */ jsx("i", {}),
+    /* @__PURE__ */ jsx("i", {}),
+    /* @__PURE__ */ jsx("i", {})
+  ] });
+  return showTrack ? /* @__PURE__ */ jsxs("div", { className: wrapClass, style: wrapStyle, children: [
     /* @__PURE__ */ jsxs("div", { className: "hud-music", children: [
-      options.showArtwork !== !1 && (track.artwork ? /* @__PURE__ */ jsx("img", { className: "hud-music__artwork", src: track.artwork, alt: "" }) : /* @__PURE__ */ jsx("span", { className: "hud-music__artwork hud-music__artwork--placeholder", children: "\u266B" })),
+      options.showArtwork !== !1 && (track.artwork ? /* @__PURE__ */ jsx("img", { className: "hud-music__artwork", src: track.artwork, alt: "", style: artworkStyle }) : /* @__PURE__ */ jsx("span", { className: "hud-music__artwork hud-music__artwork--placeholder", style: artworkStyle, children: "\u266B" })),
       /* @__PURE__ */ jsxs("span", { className: "hud-music__copy", children: [
-        /* @__PURE__ */ jsx("small", { children: track.nowPlaying ? "NOW PLAYING" : track.paused ? "PAUSED" : "LAST PLAYED" }),
-        /* @__PURE__ */ jsx("strong", { title: track.title, children: track.title }),
-        /* @__PURE__ */ jsx("span", { title: track.artist, children: track.artist }),
-        options.showAlbum !== !1 && track.album && /* @__PURE__ */ jsx("em", { title: track.album, children: track.album })
+        (label || bars) && /* @__PURE__ */ jsxs("small", { children: [
+          bars,
+          label && (track.nowPlaying ? "NOW PLAYING" : track.paused ? "PAUSED" : "LAST PLAYED")
+        ] }),
+        /* @__PURE__ */ jsx(MusicText, { as: "strong", text: track.title, scroll }),
+        /* @__PURE__ */ jsx(MusicText, { text: track.artist, scroll }),
+        options.showAlbum !== !1 && track.album && /* @__PURE__ */ jsx(MusicText, { as: "em", text: track.album, scroll })
       ] })
     ] }),
     controlBar
-  ] }) : /* @__PURE__ */ jsxs("div", { className: "hud-music-wrap", children: [
+  ] }) : /* @__PURE__ */ jsxs("div", { className: wrapClass, style: wrapStyle, children: [
     /* @__PURE__ */ jsxs("div", { className: "hud-music hud-music--empty", children: [
       /* @__PURE__ */ jsx("span", { className: "hud-music__note", children: "\u266B" }),
       /* @__PURE__ */ jsxs("span", { children: [
-        /* @__PURE__ */ jsx("small", { children: "MUSIC" }),
+        label && /* @__PURE__ */ jsx("small", { children: "MUSIC" }),
         /* @__PURE__ */ jsx("strong", { children: music.message })
       ] })
     ] }),
@@ -15498,7 +16151,7 @@ function renderWidgetContent(id, widget, context) {
     case "avatar":
       return /* @__PURE__ */ jsx(AvatarWidget, { store });
     case "room":
-      return /* @__PURE__ */ jsxs(Fragment, { children: [
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx("span", { className: "hud-widget__label", children: "ROOM" }),
         /* @__PURE__ */ jsx("strong", { children: context.roomName || "--" })
       ] });
@@ -15507,7 +16160,7 @@ function renderWidgetContent(id, widget, context) {
     case "teamColors":
       return /* @__PURE__ */ jsx(TeamColorsWidget, { store });
     case "latency":
-      return /* @__PURE__ */ jsx(LatencyWidget, { store });
+      return /* @__PURE__ */ jsx(LatencyWidget, { store, options: widget.options, language: context.language, detailsUp: widget.y > 60 });
     case "network":
       return /* @__PURE__ */ jsx(NetworkWidget, { store });
     case "extrapolation":
@@ -15527,12 +16180,12 @@ function renderWidgetContent(id, widget, context) {
     case "possession":
       return /* @__PURE__ */ jsx(PossessionWidget, { store });
     case "shots":
-      return /* @__PURE__ */ jsxs(Fragment, { children: [
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx(Metric, { label: "RED SHOTS", value: stats.shots.red }),
         /* @__PURE__ */ jsx(Metric, { label: "BLUE SHOTS", value: stats.shots.blue })
       ] });
     case "streak":
-      return /* @__PURE__ */ jsxs(Fragment, { children: [
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx("span", { className: "hud-widget__label", children: "STREAK" }),
         /* @__PURE__ */ jsx("strong", { className: stats.streak.teamId === 1 ? "hud-match-red" : "hud-match-blue", children: stats.streak.count ? `${stats.streak.teamId === 1 ? "RED" : "BLUE"} \xD7${stats.streak.count}` : "--" })
       ] });
@@ -15562,6 +16215,7 @@ function renderWidgetContent(id, widget, context) {
 }
 var CONTEXT_DEPENDENCIES = {
   keystrokes: ["keys"],
+  latency: ["language"],
   room: ["roomName"],
   extrapolation: ["extrapolation"],
   handicap: ["handicap"],
@@ -15668,7 +16322,7 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
     /* @__PURE__ */ jsx("span", { children: "Username" }),
     /* @__PURE__ */ jsx("input", { value: options[key] || "", placeholder, autoComplete: "off", spellCheck: !1, onChange: (event) => onChange({ [key]: event.target.value }) })
   ] });
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsxs("label", { children: [
       /* @__PURE__ */ jsx("span", { children: "Provider" }),
       /* @__PURE__ */ jsx("select", { value: provider, onChange: (event) => onChange({ provider: event.target.value }), children: MUSIC_PROVIDER_OPTIONS.map(([value, label]) => /* @__PURE__ */ jsx("option", { value, children: label }, value)) })
@@ -15676,7 +16330,7 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
     provider === "spotify" && /* @__PURE__ */ jsx(SpotifyConnection, { options, onOptionsChange: onMusicOptionsChange }),
     provider === "listenbrainz" && userField("listenBrainzUsername", "ListenBrainz username"),
     provider === "librefm" && userField("libreFmUsername", "Libre.fm username"),
-    provider === "lastfm" && /* @__PURE__ */ jsxs(Fragment, { children: [
+    provider === "lastfm" && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("label", { children: [
         /* @__PURE__ */ jsx("span", { children: "Username" }),
         /* @__PURE__ */ jsx(SensitiveInput_default, { value: options.lastFmUsername || "", placeholder: "Last.fm username", autoComplete: "off", onChange: (event) => onChange({ lastFmUsername: event.target.value }) })
@@ -15687,11 +16341,39 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
       ] })
     ] }),
     !local && /* @__PURE__ */ jsx(RangeNumber, { label: "Refresh", value: options.refreshSeconds || 15, min: 10, max: 120, step: 5, suffix: "s", onChange: (refreshSeconds) => onChange({ refreshSeconds }) }),
+    /* @__PURE__ */ jsxs("label", { children: [
+      /* @__PURE__ */ jsx("span", { children: "Design" }),
+      /* @__PURE__ */ jsx("select", { value: musicDesign(options), onChange: (event) => onChange({ design: event.target.value }), children: MUSIC_DESIGNS.map(([value, label]) => /* @__PURE__ */ jsx("option", { value, children: label }, value)) })
+    ] }),
+    /* @__PURE__ */ jsx(OptionToggle, { label: "Own accent color", checked: !!options.accentColor, onChange: (enabled) => onChange({ accentColor: enabled ? "#8ed2ab" : "" }) }),
+    options.accentColor && /* @__PURE__ */ jsxs("label", { children: [
+      /* @__PURE__ */ jsx("span", { children: "Accent color" }),
+      /* @__PURE__ */ jsx("input", { type: "color", value: options.accentColor, onChange: (event) => onChange({ accentColor: event.target.value }) })
+    ] }),
+    /* @__PURE__ */ jsxs("label", { children: [
+      /* @__PURE__ */ jsx("span", { children: "Cover background" }),
+      /* @__PURE__ */ jsx("select", { value: options.coverBackground || "off", onChange: (event) => onChange({ coverBackground: event.target.value }), children: MUSIC_COVER_BACKGROUNDS.map(([value, label]) => /* @__PURE__ */ jsx("option", { value, children: label }, value)) })
+    ] }),
+    options.coverBackground === "color" && /* @__PURE__ */ jsx("p", { children: "Some players' covers cannot be read for their color; then the widget keeps its own background." }),
     /* @__PURE__ */ jsx(OptionToggle, { label: "Album artwork", checked: options.showArtwork !== !1, onChange: (showArtwork) => onChange({ showArtwork }) }),
+    options.showArtwork !== !1 && /* @__PURE__ */ jsxs(Fragment2, { children: [
+      /* @__PURE__ */ jsxs("label", { children: [
+        /* @__PURE__ */ jsx("span", { children: "Cover shape" }),
+        /* @__PURE__ */ jsx("select", { value: options.artworkShape || "auto", onChange: (event) => onChange({ artworkShape: event.target.value }), children: MUSIC_ARTWORK_SHAPES.map(([value, label]) => /* @__PURE__ */ jsx("option", { value, children: label }, value)) })
+      ] }),
+      musicDesign(options) !== "card" && /* @__PURE__ */ jsxs(Fragment2, { children: [
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Own cover size", checked: !!options.artworkSize, onChange: (enabled) => onChange({ artworkSize: enabled ? 42 : 0 }) }),
+        !!options.artworkSize && /* @__PURE__ */ jsx(RangeNumber, { label: "Cover size", value: options.artworkSize, min: 20, max: 96, step: 1, suffix: "px", onChange: (artworkSize) => onChange({ artworkSize }) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsx(OptionToggle, { label: "Status label", checked: options.showLabel !== !1, onChange: (showLabel) => onChange({ showLabel }) }),
+    /* @__PURE__ */ jsx(OptionToggle, { label: "Scroll long titles", checked: options.scrollText === !0, onChange: (scrollText) => onChange({ scrollText }) }),
+    /* @__PURE__ */ jsx(OptionToggle, { label: "Animate while playing", checked: options.animateInGame === !0, onChange: (animateInGame) => onChange({ animateInGame }) }),
+    /* @__PURE__ */ jsx("p", { children: 'Scrolling titles, the spinning vinyl and the equalizer bars always move in this editor. While you play the HUD keeps still to save FPS; turn on "Animate while playing" to let them move in the game too. It can cost FPS on slower PCs.' }),
     /* @__PURE__ */ jsx(OptionToggle, { label: "Album name", checked: options.showAlbum !== !1, onChange: (showAlbum) => onChange({ showAlbum }) }),
     MEDIA_SUPPORTED && (() => {
       let groups = musicButtonGroups(options);
-      return /* @__PURE__ */ jsxs(Fragment, { children: [
+      return /* @__PURE__ */ jsxs(Fragment2, { children: [
         /* @__PURE__ */ jsx(OptionToggle, { label: "Player buttons", checked: groups.player, onChange: (showPlayerButtons) => onChange({ showPlayerButtons }) }),
         /* @__PURE__ */ jsx(OptionToggle, { label: "Volume buttons", checked: groups.volume, onChange: (showVolumeButtons) => onChange({ showVolumeButtons }) }),
         /* @__PURE__ */ jsx(OptionToggle, { label: "Search button", checked: groups.search, onChange: (showSearchButton) => onChange({ showSearchButton }) })
@@ -15702,7 +16384,7 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
     !local && /* @__PURE__ */ jsx(OptionToggle, { label: "Last played", checked: options.showLastPlayed !== !1, onChange: (showLastPlayed) => onChange({ showLastPlayed }) }),
     provider === "local" && /* @__PURE__ */ jsx("p", { children: "Shows what is playing on this PC: the Spotify app (free accounts work), YouTube in a browser and other players that appear in the Windows volume flyout. No account or key needed." }),
     provider === "youtube" && /* @__PURE__ */ jsx("p", { children: "Shows YouTube Music playing on this PC, in the YouTube Music desktop app or in your browser (music.youtube.com). Google has no public API for what you are listening to, so this reads the Windows media controls. No account needed." }),
-    provider === "listenbrainz" && /* @__PURE__ */ jsxs(Fragment, { children: [
+    provider === "listenbrainz" && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("p", { children: [
         "Free and open. ",
         SCROBBLER_HELP,
@@ -15710,7 +16392,7 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
       ] }),
       /* @__PURE__ */ jsx("a", { href: "https://listenbrainz.org/login/", target: "_blank", rel: "noreferrer", children: "Create a ListenBrainz account" })
     ] }),
-    provider === "librefm" && /* @__PURE__ */ jsxs(Fragment, { children: [
+    provider === "librefm" && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsxs("p", { children: [
         "Free Last.fm alternative, no API key needed. ",
         SCROBBLER_HELP,
@@ -15719,7 +16401,7 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
       /* @__PURE__ */ jsx("a", { href: "https://libre.fm/register.php", target: "_blank", rel: "noreferrer", children: "Create a Libre.fm account" })
     ] }),
     provider === "spotify" && /* @__PURE__ */ jsx("p", { children: 'Spotify only allows its Web API for accounts with Premium. Without Premium, use "This PC".' }),
-    provider === "lastfm" && /* @__PURE__ */ jsxs(Fragment, { children: [
+    provider === "lastfm" && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("p", { children: "Connect YouTube Music or another player to Last.fm, then enter your Last.fm username and API key here. Last.fm may require a Pro subscription for API access." }),
       /* @__PURE__ */ jsx("a", { href: "https://www.last.fm/api/account/create", target: "_blank", rel: "noreferrer", children: "Create a Last.fm API key" })
     ] })
@@ -15736,7 +16418,7 @@ function SpotifyConnection({ options = {}, onOptionsChange }) {
     }
   }, copyRedirect = () => navigator.clipboard?.writeText(SPOTIFY_REDIRECT_URI).then(() => setStatus((current) => ({ ...current, message: "Redirect URI copied" }))).catch(() => {
   });
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsxs("label", { children: [
       /* @__PURE__ */ jsx("span", { children: "Client ID" }),
       /* @__PURE__ */ jsx(SensitiveInput_default, { value: options.spotifyClientId || "", placeholder: "Spotify app Client ID", autoComplete: "off", onChange: (event) => onOptionsChange({ spotifyClientId: event.target.value.trim(), spotifyRefreshToken: "" }) })
@@ -15785,13 +16467,13 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
       pluginsApi && /* @__PURE__ */ jsx("button", { type: "button", role: "tab", "aria-selected": tab === "plugins", className: tab === "plugins" ? "active" : "", onClick: () => setTab("plugins"), children: "Plugins" })
     ] }),
     tab === "plugins" && /* @__PURE__ */ jsx(HudPlugins, { api: pluginsApi }),
-    tab === "elements" && /* @__PURE__ */ jsxs(Fragment, { children: [
+    tab === "elements" && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx(HudElementPicker, { hud, onToggle, onToggleMany, selectedIds, onEdit }),
       /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "Click a tile to show or hide it. \u270E or clicking it on screen opens its settings." }),
       /* @__PURE__ */ jsx(HudAllStyle, { hud, onChange })
     ] }),
     tab === "edit" && !widget && /* @__PURE__ */ jsx("p", { className: "hud-editor-panel__hint", children: "Turn on an element in the Elements tab, then click it on screen to edit it." }),
-    tab === "edit" && widget && /* @__PURE__ */ jsxs(Fragment, { children: [
+    tab === "edit" && widget && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("h5", { className: "hud-editor-section", children: "Position" }),
       /* @__PURE__ */ jsx(RangeNumber, { label: "X", value: Math.round(widget.x * 10) / 10, min: 0, max: 96, step: 0.1, suffix: "%", onChange: (x) => change({ x }) }),
       /* @__PURE__ */ jsx(RangeNumber, { label: "Y", value: Math.round(widget.y * 10) / 10, min: 0, max: 92, step: 0.1, suffix: "%", onChange: (y) => change({ y }) }),
@@ -15886,6 +16568,26 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
         /* @__PURE__ */ jsx(OptionToggle, { label: "Highlight me", checked: widget.options?.highlightMe !== !1, onChange: (highlightMe) => changeOptions({ highlightMe }) }),
         /* @__PURE__ */ jsx("p", { children: "Shows the whole pitch of the current map with every player in their team color, you with a white ring, and the ball. Works with any map." })
       ] }),
+      selectedIds.length === 1 && primaryId === "latency" && /* @__PURE__ */ jsxs("fieldset", { className: "hud-editor-advanced", children: [
+        /* @__PURE__ */ jsx("legend", { children: "Ping" }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Colors by ping", checked: widget.options?.showColors === !0, onChange: (showColors) => changeOptions({ showColors }) }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Status in words", checked: widget.options?.showStatus === !0, onChange: (showStatus) => changeOptions({ showStatus }) }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Signal bars", checked: widget.options?.showBars === !0, onChange: (showBars) => changeOptions({ showBars }) }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Connection quality", checked: widget.options?.showQuality === !0, onChange: (showQuality) => changeOptions({ showQuality }) }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Details on hover", checked: widget.options?.showDetails === !0, onChange: (showDetails) => changeOptions({ showDetails }) }),
+        /* @__PURE__ */ jsx(OptionToggle, { label: "Lag notice in chat", checked: widget.options?.lagNotice !== !1, onChange: (lagNotice) => changeOptions({ lagNotice }) }),
+        /* @__PURE__ */ jsxs("p", { children: [
+          /* @__PURE__ */ jsx("b", { style: { color: PING_LEVEL_COLORS[0] }, children: "Green" }),
+          " up to 50 ms, ",
+          /* @__PURE__ */ jsx("b", { style: { color: PING_LEVEL_COLORS[1] }, children: "yellow" }),
+          " up to 100, ",
+          /* @__PURE__ */ jsx("b", { style: { color: PING_LEVEL_COLORS[2] }, children: "orange" }),
+          " up to 150, ",
+          /* @__PURE__ */ jsx("b", { style: { color: PING_LEVEL_COLORS[3] }, children: "red" }),
+          " above. Connection quality also weighs jitter and packet loss. Details on hover: the technical numbers when the mouse is over the element."
+        ] }),
+        /* @__PURE__ */ jsx("p", { children: "Lag notice: a chat message only you see when your ping stays red for 2 seconds." })
+      ] }),
       selectedIds.length === 1 && primaryId === "keystrokes" && /* @__PURE__ */ jsxs("fieldset", { className: "hud-editor-advanced", children: [
         /* @__PURE__ */ jsx("legend", { children: "Keystrokes settings" }),
         /* @__PURE__ */ jsxs("label", { children: [
@@ -15940,7 +16642,7 @@ var EMPTY_STATS = { shots: { red: 0, blue: 0 }, streak: { teamId: 0, count: 0 },
   let other = b[index];
   return group.groupId === other.groupId && Math.abs(group.left - other.left) < 0.5 && Math.abs(group.top - other.top) < 0.5 && Math.abs(group.width - other.width) < 0.5 && Math.abs(group.height - other.height) < 0.5 && group.backgroundEnabled === other.backgroundEnabled && group.color === other.color && group.opacity === other.opacity && group.zIndex === other.zIndex;
 });
-function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap: handicap2, extrapolation, keys, geo, matchStats: matchStats2, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi }) {
+function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap: handicap2, extrapolation, keys, geo, matchStats: matchStats2, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi, language }) {
   let overlayRef = useRef(null), actionRef = useRef(null), widgetRefs = useRef({}), [groupBounds, setGroupBounds] = useState([]), [selectedIds, setSelectedIds] = useState(["keystrokes"]), [editRequest, setEditRequest] = useState(0), [preview, setPreview] = useState(EMPTY_PREVIEW), [guides, setGuides] = useState(NO_GUIDES), active = hud.enabled || editMode, activeWidgetIds = WIDGET_IDS2.filter((id) => hud.widgets[id]?.visible), activeWidgetKey = activeWidgetIds.join("|"), store = useHudTelemetry(roomRef, latency, active, active && hud.widgets.system?.visible), hudRef = useRef(hud);
   hudRef.current = hud;
   let selectedRef = useRef(selectedIds);
@@ -15954,8 +16656,8 @@ function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomNa
     let latest2 = hudRef.current, shorts = latest2.widgets.shorts;
     !shorts || Object.entries(patch).every(([key, value]) => shorts.options?.[key] === value) || onHudChangeRef.current(updateHudWidgets(latest2, ["shorts"], { options: { ...shorts.options, ...patch } }));
   }, []), shortcuts = useMemo(() => mediaShortcuts(storedMediaShortcuts), [storedMediaShortcuts]), context = useMemo(
-    () => ({ store, keys, roomName, extrapolation, handicap: handicap2, systemMetrics: hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, mediaShortcuts: shortcuts, roomRef }),
-    [store, keys, roomName, extrapolation, handicap2, hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, shortcuts, roomRef]
+    () => ({ store, keys, roomName, extrapolation, handicap: handicap2, systemMetrics: hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, mediaShortcuts: shortcuts, roomRef, language }),
+    [store, keys, roomName, extrapolation, handicap2, hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, shortcuts, roomRef, language]
   ), toggleWidgets = useCallback((ids, visible) => onHudChangeRef.current(updateHudWidgets(hudRef.current, ids, { visible })), []), toggleWidget = useCallback((id, visible) => toggleWidgets([id], visible), [toggleWidgets]), editWidget = useCallback((id) => {
     setSelectedIds([id]), setEditRequest((value) => value + 1);
   }, []);
@@ -16069,7 +16771,7 @@ function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomNa
         id
       ) : null;
     }),
-    editMode && /* @__PURE__ */ jsxs(Fragment, { children: [
+    editMode && /* @__PURE__ */ jsxs(Fragment2, { children: [
       /* @__PURE__ */ jsx("div", { className: "hud-editor-banner", children: "HUD editor \xB7 drag, arrows, multi-select and resize" }),
       /* @__PURE__ */ jsx(HudInspector, { hud, selectedIds, onChange: onHudChange, onToggle: toggleWidget, onToggleMany: toggleWidgets, onEdit: editWidget, editRequest, onClose: onCloseEditor, keys, onMusicOptionsChange: updateMusicOptions, profiles, mediaShortcuts: shortcuts, pluginsApi })
     ] })
@@ -16496,8 +17198,8 @@ function useRoomName(app) {
     return () => clearInterval(timer);
   }, [app]), name;
 }
-function GameHud({ app, settings, playerStore, latencyStore }) {
-  let data = useSettings(settings), player = usePlayer(app, playerStore), editing = useStore(editor), stats = useStore(matchStats), handicapValue = useStore(handicap), latency = useStore(latencyStore), roomName = useRoomName(app), roomRef = useRef(app.room);
+function GameHud({ app, settings, playerStore, latencyStore, languageStore }) {
+  let data = useSettings(settings), player = usePlayer(app, playerStore), editing = useStore(editor), stats = useStore(matchStats), handicapValue = useStore(handicap), latency = useStore(latencyStore), language = useStore(languageStore), roomName = useRoomName(app), roomRef = useRef(app.room);
   roomRef.current = app.room;
   let profiles = useHudProfiles(data, settings.setField);
   return !data.hud.enabled && !editing ? null : /* @__PURE__ */ jsx(
@@ -16513,6 +17215,7 @@ function GameHud({ app, settings, playerStore, latencyStore }) {
       roomRef,
       roomName,
       latency,
+      language,
       handicap: handicapValue,
       extrapolation: player.extrapolation,
       keys: player.keys,
@@ -16554,10 +17257,10 @@ function previewRoom(player) {
   };
 }
 var PREVIEW_STATS = { shots: { red: 4, blue: 2 }, streak: { teamId: 1, count: 2 }, goals: [], ballSpeed: 720 };
-function StandaloneEditor({ app, settings, playerStore }) {
+function StandaloneEditor({ app, settings, playerStore, languageStore }) {
   let data = useSettings(settings), player = usePlayer(app, playerStore), editing = useStore(editor), roomRef = useRef(null);
   roomRef.current = previewRoom(player);
-  let profiles = useHudProfiles(data, settings.setField);
+  let language = useStore(languageStore), profiles = useHudProfiles(data, settings.setField);
   return editing ? /* @__PURE__ */ jsxs("div", { className: "hud-standalone-editor", children: [
     /* @__PURE__ */ jsx("div", { className: "hud-standalone-editor__field", "aria-hidden": "true" }),
     /* @__PURE__ */ jsx("div", { className: "hud-standalone-editor__note", children: "Preview data \xB7 changes are saved to the active profile" }),
@@ -16574,6 +17277,7 @@ function StandaloneEditor({ app, settings, playerStore }) {
         roomRef,
         roomName: "Room name preview",
         latency: null,
+        language,
         handicap: 0,
         extrapolation: player.extrapolation,
         keys: player.keys,
@@ -16585,7 +17289,7 @@ function StandaloneEditor({ app, settings, playerStore }) {
 }
 function SettingsTab({ app, settings, close }) {
   let data = useSettings(settings), canEdit = app.screen === "game" || app.screen === "roomList";
-  return /* @__PURE__ */ jsxs(Fragment, { children: [
+  return /* @__PURE__ */ jsxs(Fragment2, { children: [
     /* @__PURE__ */ jsx(
       HudContent,
       {
@@ -16607,20 +17311,36 @@ var mount = (container, element) => {
 };
 Hud.client = function(app) {
   app = withCompat(app, "hud");
-  let removeStyle = addStyle("hud", hud_default), settings = createSettings(app), playerStore = createStore(app.player), latencyStore = createStore(null), restoreScoreboard = null, restoreClientHud = null, syncHiding = () => {
+  let removeStyle = addStyle("hud", hud_default), settings = createSettings(app), playerStore = createStore(app.player), latencyStore = createStore(null), languageStore = createStore(app.language), restoreScoreboard = null, restoreClientHud = null, syncHiding = () => {
     let { hud } = settings.store.get(), hideScoreboard = hud.enabled && !hud.showDefaultScoreboard;
     hideScoreboard && !restoreScoreboard && (restoreScoreboard = app.hideScoreboard()), !hideScoreboard && restoreScoreboard && (restoreScoreboard(), restoreScoreboard = null), hud.enabled && !restoreClientHud && (restoreClientHud = app.hideHud()), !hud.enabled && restoreClientHud && (restoreClientHud(), restoreClientHud = null);
   }, unsubscribe = settings.store.subscribe(syncHiding);
-  return syncHiding(), app.on("dataChanged", () => {
+  syncHiding(), app.on("dataChanged", () => {
     playerStore.set(app.player);
     let stored = app.data;
     stored && JSON.stringify(stored) !== JSON.stringify(settings.store.get()) && settings.reload();
-  }), app.on("ping", ({ ping }) => latencyStore.set(Number.isFinite(ping) ? Math.round(ping) : null)), app.on("roomJoined", ({ isHost }) => {
-    latencyStore.set(isHost ? 0 : null), matchStats.set(EMPTY_STATS2), handicap.set(0);
-  }), app.on("roomLeft", () => latencyStore.set(null)), app.on("screenChanged", ({ screen }) => {
+  }), app.on("ping", ({ ping }) => {
+    Number.isFinite(ping) && ping >= 0 && latencyStore.set(Math.round(ping));
+  }), app.on("languageChanged", ({ language }) => languageStore.set(language));
+  let isHost = !1;
+  app.on("roomJoined", ({ isHost: host }) => {
+    isHost = !!host, latencyStore.set(isHost ? 0 : null), matchStats.set(EMPTY_STATS2), handicap.set(0);
+  }), app.on("roomLeft", () => {
+    isHost = !1, latencyStore.set(null);
+  });
+  let redSince = null, warned = !1, calmSince = null, lagTimer = setInterval(() => {
+    let { hud } = settings.store.get(), widget = hud?.widgets?.latency, ping = latencyStore.get();
+    if (!(app.room && !isHost && hud?.enabled && widget?.visible && widget.options?.lagNotice !== !1) || !Number.isFinite(ping)) {
+      redSince = null;
+      return;
+    }
+    let now = Date.now();
+    ping > LAG_PING ? (calmSince = null, redSince ??= now, !warned && now - redSince >= 2e3 && (warned = !0, app.notice(pingText(languageStore.get()).lag(ping)))) : (redSince = null, warned && now - (calmSince ??= now) >= 1e4 && (warned = !1, calmSince = null));
+  }, 500);
+  return app.on("screenChanged", ({ screen }) => {
     screen !== "game" && screen !== "roomList" && editor.set(!1);
-  }), app.data || app.setData(settings.store.get()), app.addPanel({ id: "overlay", place: "game", render: (container) => mount(container, /* @__PURE__ */ jsx(GameHud, { app, settings, playerStore, latencyStore })) }), app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, /* @__PURE__ */ jsx(StandaloneEditor, { app, settings, playerStore })) }), app.addPanel({ id: "shortcuts", place: "app", render: (container) => mount(container, /* @__PURE__ */ jsx(MediaShortcuts, { settings })) }), app.addSettingsTab({ id: "hud", label: "HUD", render: (container, { close }) => mount(container, /* @__PURE__ */ jsx(SettingsTab, { app, settings, close })) }), app.addButton({ place: "game", label: "HUD", icon: "popup", iconOnly: !0, title: "HUD: edit the layout [/hud]", onClick: () => editor.set(!0) }), app.addButton({ place: "roomList", label: "HUD", icon: "popup", title: "Edit the HUD layout", onClick: () => editor.set(!0) }), app.addChatCommand("hud", () => editor.set(!0), { description: "Edit the HUD layout" }), () => {
-    unsubscribe(), editor.set(!1), restoreScoreboard?.(), restoreClientHud?.(), removeStyle(), app.disposeCompat?.();
+  }), app.data || app.setData(settings.store.get()), app.addPanel({ id: "overlay", place: "game", render: (container) => mount(container, /* @__PURE__ */ jsx(GameHud, { app, settings, playerStore, latencyStore, languageStore })) }), app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, /* @__PURE__ */ jsx(StandaloneEditor, { app, settings, playerStore, languageStore })) }), app.addPanel({ id: "shortcuts", place: "app", render: (container) => mount(container, /* @__PURE__ */ jsx(MediaShortcuts, { settings })) }), app.addSettingsTab({ id: "hud", label: "HUD", render: (container, { close }) => mount(container, /* @__PURE__ */ jsx(SettingsTab, { app, settings, close })) }), app.addButton({ place: "game", label: "HUD", icon: "popup", iconOnly: !0, title: "HUD: edit the layout [/hud]", onClick: () => editor.set(!0) }), app.addButton({ place: "roomList", label: "HUD", icon: "popup", title: "Edit the HUD layout", onClick: () => editor.set(!0) }), app.addChatCommand("hud", () => editor.set(!0), { description: "Edit the HUD layout" }), () => {
+    clearInterval(lagTimer), unsubscribe(), editor.set(!1), restoreScoreboard?.(), restoreClientHud?.(), removeStyle(), app.disposeCompat?.();
   };
 };
 var plugin_default = Hud;

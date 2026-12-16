@@ -14,7 +14,7 @@ const DEFAULT_TEAM_COLORS = {
 const INITIAL_VALUES = {
   fps: null, inputLag: null, renderTime: null, jitter: null,
   transportPing: null, packetLoss: null, choke: null,
-  latency: null, hostPing: null,
+  latency: null, isHost: false,
   playerName: null, playerAvatar: null, playerPing: null,
   matchRed: 0, matchBlue: 0, matchTime: 0,
   possessionRed: 0, possessionBlue: 0,
@@ -121,8 +121,6 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
 
       const current = room?.currentPlayer;
       const renderer = room?.renderer;
-      const transportPing = store.get("transportPing");
-      const currentLatency = latencyRef.current;
 
       const patch = {
         fps: round(callMetric(renderer, "fps")),
@@ -132,13 +130,7 @@ export default function useHudTelemetry(roomRef, latency, enabled, systemEnabled
         playerName: current?.name ?? null,
         playerAvatar: current ? (current.avatar || current.avatarNumber || null) : null,
         playerPing: Number.isFinite(current?.ping) ? current.ping : null,
-        hostPing: room?.isHost
-          ? 0
-          : Number.isFinite(transportPing)
-            ? Math.round(transportPing)
-            : Number.isFinite(current?.ping)
-              ? current.ping
-              : Number.isFinite(currentLatency) ? Math.round(currentLatency) : null,
+        isHost: !!room?.isHost,
         map: gameState?.stadium?.name || room?.stadium?.name || store.get("map"),
       };
       if (gameState) {

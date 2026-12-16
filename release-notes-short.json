@@ -1,4 +1,10 @@
 {
+  "2.1.1": [
+    "Music HUD: 9 diseños y botón pausa con color",
+    "Music HUD: fondo de portada y más opciones",
+    "HUD Ping: colores, barras y aviso de lag",
+    "AvatarSync 3.5: más ajustes de estilo"
+  ],
   "2.1.0": [
     "Vuelve el sonido del juego",
     "Avatares GIF y AvatarSync con color de equipo",

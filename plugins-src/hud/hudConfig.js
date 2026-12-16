@@ -5,7 +5,7 @@ export const HUD_WIDGET_DEFINITIONS = {
   room: { label: "Room name", description: "Displays the complete room name without truncation.", category: "Player & room", defaultPosition: { x: 42, y: 12 } },
   map: { label: "Map", description: "Shows the stadium or map currently loaded.", category: "Player & room", defaultPosition: { x: 42, y: 20 } },
   teamColors: { label: "Team shirts", description: "Previews every Red and Blue shirt stripe and its hexadecimal color.", category: "Player & room", defaultPosition: { x: 42, y: 28 } },
-  latency: { label: "Host vs player ping", description: "Compares WebRTC transport RTT, your ping, and the host player ping.", category: "Network", defaultPosition: { x: 3, y: 20 } },
+  latency: { label: "Ping", description: "Your ping to the host, with a chat notice when it lags. In its settings: colors by ping, status in words, signal bars, connection quality and details on hover.", category: "Network", defaultPosition: { x: 3, y: 20 } },
   network: { label: "Packet loss / choke / jitter", description: "Measures packet loss, queued data congestion, and latency variation.", category: "Network", defaultPosition: { x: 3, y: 28 } },
   extrapolation: { label: "Extrapolation", description: "Shows the configured client-side extrapolation in milliseconds.", category: "Network", defaultPosition: { x: 3, y: 36 } },
   handicap: { label: "Handicap", description: "Shows the artificial ping handicap applied to your connection.", category: "Network", defaultPosition: { x: 3, y: 44 } },
@@ -45,10 +45,12 @@ const createWidget = (id, visible) => ({
       ? { layout: "rows", showTitle: true, showUnavailable: true }
       : id === "shorts"
         ? { provider: "tiktok", placement: "overlay", splitSide: "right", width: 300, keysToGame: true, cleanScreen: true }
+      : id === "latency"
+        ? { showColors: false, showStatus: false, showBars: false, showQuality: false, showDetails: false, lagNotice: true }
       : id === "radar"
         ? { size: 220, fps: 30, showBall: true, highlightMe: true }
       : id === "music"
-        ? { provider: "local", listenBrainzUsername: "", libreFmUsername: "", lastFmUsername: "", lastFmApiKey: "", spotifyClientId: "", spotifyRefreshToken: "", refreshSeconds: 15, showArtwork: true, showAlbum: true, showLastPlayed: true }
+        ? { provider: "local", listenBrainzUsername: "", libreFmUsername: "", lastFmUsername: "", lastFmApiKey: "", spotifyClientId: "", spotifyRefreshToken: "", refreshSeconds: 15, showArtwork: true, showAlbum: true, showLastPlayed: true, design: "classic", accentColor: "", coverBackground: "off", artworkShape: "auto", artworkSize: 0, showLabel: true, scrollText: false, animateInGame: false }
         : {},
 });
 

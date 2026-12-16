@@ -1,4 +1,12 @@
 {
+  "2.1.1": [
+    "Music HUD: el botón de play/pausa y el ♫ toman el color de texto del elemento. Con «Own accent color» se les da un color propio.",
+    "Music HUD: nuevos diseños en Design: Classic (el de siempre, por defecto), Compact, Card, Wide, Vinyl, Pill, Neon, Equalizer y Minimal.",
+    "Music HUD: fondo desde la portada (difuminada o su color), forma y tamaño de la portada, ocultar la etiqueta NOW PLAYING y títulos largos que se desplazan.",
+    "Music HUD: las animaciones (vinilo que gira, ecualizador, títulos que se desplazan) se ven en el editor; para verlas jugando activa «Animate while playing» (puede costar FPS).",
+    "HUD Ping: opciones de colores por ping, estado en palabras, barras de señal, calidad de conexión, detalles al pasar el mouse y aviso en el chat cuando hay lag.",
+    "AvatarSync 3.5: colores de equipo propios, ajustes del anillo, borde y tinte, y colores que siguen a los discos en resoluciones que no son 16:9."
+  ],
   "2.1.0": [
     "Actualizado sobre la versión 2.1.0 del cliente original: el avatar de Ajustes → Misc → Avatar acepta GIFs animados, y hay un catálogo de plugins en Ajustes → Plugins → Explorar.",
     "Incluye el plugin AvatarSync (de JerryOldson): los que lo tienen activado ven los avatares de imagen o GIF de los demás. Con su opción teamStyle se ve el color del equipo sobre el avatar: tinte (por defecto), anillo, borde o ninguno.",

@@ -230,7 +230,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-notice);
+    color: var(--hud-music-accent, currentColor);
     font-size: 20px
 }
 
@@ -559,7 +559,7 @@
 }
 
 .hud-overlay .hud-music__control--main {
-    color: var(--text-notice);
+    color: var(--hud-music-accent, currentColor);
     font-size: 16px
 }
 
@@ -2166,3 +2166,448 @@
 .hud-all-style__toggle:hover {
     color: var(--text-primary)
 }
+
+/* Ping: same look as the other metrics; with "Colors by ping", only the value takes the color. */
+.hud-widget--latency .hud-widget__content {
+    position: relative
+}
+
+.hud-ping__bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 10px
+}
+
+.hud-ping__bars i {
+    width: 3px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .22)
+}
+
+.hud-ping__bars i:nth-child(1) { height: 25% }
+.hud-ping__bars i:nth-child(2) { height: 50% }
+.hud-ping__bars i:nth-child(3) { height: 75% }
+.hud-ping__bars i:nth-child(4) { height: 100% }
+
+/* The technical numbers, on hover while playing (the element takes the mouse only for this). */
+.hud-overlay:not(.hud-overlay--editing) .hud-widget--latency:has(.hud-ping__details) {
+    pointer-events: auto
+}
+
+.hud-ping__details {
+    position: absolute;
+    left: -9px;
+    top: calc(100% + 10px);
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(17, 22, 25, .95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+    color: #fff;
+    font-size: 11px
+}
+
+.hud-ping__details--up {
+    top: auto;
+    bottom: calc(100% + 10px)
+}
+
+.hud-widget__content .hud-ping__details span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px
+}
+
+.hud-overlay:not(.hud-overlay--editing) .hud-widget--latency:hover .hud-ping__details {
+    display: flex
+}
+
+/* ---------------------------------------------------------- music designs */
+/* "classic" is the base rules above; the others only override them. */
+
+/* Compact: one line, cover + title, buttons at the right. */
+.hud-widget--music:has(.hud-music-wrap--compact),
+.hud-widget--music:has(.hud-music-wrap--pill) {
+    min-width: 300px;
+    max-width: 460px
+}
+
+.hud-music-wrap--compact {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hud-music-wrap--compact .hud-music {
+    flex: 1 1 0;
+    gap: 7px
+}
+
+.hud-music-wrap--compact .hud-music__artwork {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    font-size: 14px
+}
+
+.hud-music-wrap--compact .hud-music__copy {
+    gap: 1px
+}
+
+.hud-music-wrap--compact .hud-music__copy small,
+.hud-music-wrap--compact .hud-music__copy em,
+.hud-music-wrap--compact .hud-music--empty small {
+    display: none
+}
+
+.hud-music-wrap--compact .hud-music__controls {
+    flex: 0 0 auto;
+    padding: 0 0 0 6px;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, .12)
+}
+
+.hud-overlay .hud-music-wrap--compact .hud-music__control {
+    flex: 0 0 22px;
+    height: 22px
+}
+
+.hud-music-wrap--compact .hud-music__volume {
+    margin: 0 2px
+}
+
+/* Card: big cover on top, centered text. */
+.hud-widget--music:has(.hud-music-wrap--card) {
+    min-width: 170px;
+    max-width: 210px
+}
+
+.hud-music-wrap--card .hud-music {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px
+}
+
+.hud-music-wrap--card .hud-music__artwork {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    border-radius: 6px;
+    font-size: 42px
+}
+
+.hud-music-wrap--card .hud-music__copy {
+    width: 100%;
+    justify-items: center
+}
+
+.hud-music-wrap--card .hud-music__copy strong {
+    font-size: 14px
+}
+
+.hud-music-wrap--card .hud-music--empty .hud-music__note {
+    font-size: 32px
+}
+
+/* Vinyl: round cover that spins while the track plays. */
+.hud-music-wrap--vinyl .hud-music__artwork {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, .55), 0 0 0 4px rgba(255, 255, 255, .14);
+    -webkit-mask: radial-gradient(circle, transparent 0 4px, #000 4.5px);
+    mask: radial-gradient(circle, transparent 0 4px, #000 4.5px)
+}
+
+.hud-music-wrap--vinyl .hud-music__artwork--placeholder {
+    -webkit-mask: none;
+    mask: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .25) 0 5px, #151515 6px 100%)
+}
+
+.hud-music-wrap--vinyl.hud-music-wrap--playing .hud-music__artwork {
+    animation: hud-music-spin 6s linear infinite
+}
+
+.hud-music-wrap--vinyl .hud-music__controls {
+    border-top: 0;
+    padding-top: 0
+}
+
+.hud-overlay .hud-music-wrap--vinyl .hud-music__control--main {
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--hud-music-accent, currentColor)
+}
+
+@keyframes hud-music-spin {
+    to { transform: rotate(360deg) }
+}
+
+/* Minimal: text only, no cover or labels, thin buttons. */
+.hud-widget--music:has(.hud-music-wrap--minimal) {
+    min-width: 150px
+}
+
+.hud-music-wrap--minimal {
+    gap: 3px
+}
+
+.hud-music-wrap--minimal .hud-music__artwork,
+.hud-music-wrap--minimal .hud-music__note,
+.hud-music-wrap--minimal .hud-music__copy small,
+.hud-music-wrap--minimal .hud-music__copy em {
+    display: none
+}
+
+.hud-music-wrap--minimal .hud-music__copy {
+    gap: 1px
+}
+
+.hud-music-wrap--minimal .hud-music__controls {
+    justify-content: flex-start;
+    padding-top: 0;
+    border-top: 0
+}
+
+.hud-overlay .hud-music-wrap--minimal .hud-music__control {
+    flex: 0 0 20px;
+    height: 18px;
+    font-size: 11px;
+    opacity: .75
+}
+
+.hud-overlay .hud-music-wrap--minimal .hud-music__control--main {
+    font-size: 13px;
+    opacity: 1
+}
+
+/* Wide: bigger cover on the left, text and buttons stacked beside it. */
+.hud-widget--music:has(.hud-music-wrap--wide) {
+    max-width: 380px
+}
+
+.hud-music-wrap--wide {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px
+}
+
+.hud-music-wrap--wide .hud-music {
+    display: contents
+}
+
+.hud-music-wrap--wide .hud-music__artwork {
+    grid-row: 1 / span 2;
+    width: 66px;
+    height: 66px;
+    align-self: center;
+    border-radius: 6px;
+    font-size: 28px
+}
+
+.hud-music-wrap--wide .hud-music__note {
+    grid-row: 1 / span 2;
+    align-self: center
+}
+
+.hud-music-wrap--wide .hud-music__copy,
+.hud-music-wrap--wide .hud-music--empty>span:last-child,
+.hud-music-wrap--wide .hud-music__controls {
+    grid-column: 2
+}
+
+.hud-music-wrap--wide .hud-music__controls {
+    padding-top: 3px
+}
+
+/* Pill: one rounded line with a round cover. */
+.hud-widget--music:has(.hud-music-wrap--pill) {
+    border-radius: 999px;
+    padding-left: 6px;
+    padding-right: 14px
+}
+
+.hud-music-wrap--pill {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hud-music-wrap--pill .hud-music {
+    flex: 1 1 0
+}
+
+.hud-music-wrap--pill .hud-music__artwork {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 50%;
+    font-size: 15px
+}
+
+.hud-music-wrap--pill .hud-music__copy {
+    gap: 0
+}
+
+.hud-music-wrap--pill .hud-music__copy small,
+.hud-music-wrap--pill .hud-music__copy em,
+.hud-music-wrap--pill .hud-music--empty small {
+    display: none
+}
+
+.hud-music-wrap--pill .hud-music__controls {
+    flex: 0 0 auto;
+    padding: 0;
+    border-top: 0
+}
+
+.hud-overlay .hud-music-wrap--pill .hud-music__control {
+    flex: 0 0 22px;
+    height: 22px;
+    border-radius: 50%
+}
+
+/* Neon: glowing title and accent, glowing edge. */
+.hud-widget--music:has(.hud-music-wrap--neon) {
+    border-color: var(--hud-music-accent, currentColor);
+    box-shadow: 0 0 8px -1px var(--hud-music-accent, currentColor), inset 0 0 8px -3px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__copy strong {
+    text-shadow: 0 0 6px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__artwork {
+    box-shadow: 0 0 8px var(--hud-music-accent, currentColor)
+}
+
+.hud-overlay .hud-music-wrap--neon .hud-music__control--main,
+.hud-music-wrap--neon .hud-music__note {
+    text-shadow: 0 0 8px var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--neon .hud-music__controls {
+    border-top-color: var(--hud-music-accent, currentColor)
+}
+
+/* Equalizer: classic look with bars beside the label that move while the track plays. */
+.hud-music__eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 9px;
+    margin-right: 5px;
+    vertical-align: -1px
+}
+
+.hud-music__eq i {
+    width: 2px;
+    height: 30%;
+    border-radius: 1px;
+    background: var(--hud-music-accent, currentColor)
+}
+
+.hud-music-wrap--playing .hud-music__eq i {
+    animation: hud-music-eq .9s ease-in-out infinite alternate
+}
+
+.hud-music-wrap--playing .hud-music__eq i:nth-child(2) { animation-duration: .7s; animation-delay: -.3s }
+.hud-music-wrap--playing .hud-music__eq i:nth-child(3) { animation-duration: 1.1s; animation-delay: -.6s }
+.hud-music-wrap--playing .hud-music__eq i:nth-child(4) { animation-duration: .8s; animation-delay: -.2s }
+
+@keyframes hud-music-eq {
+    from { height: 20% }
+    to { height: 100% }
+}
+
+/* Cover background: the cover, blurred, or its color behind the whole widget. */
+.hud-widget--music:has(.hud-music-wrap--cover-blur),
+.hud-widget--music:has(.hud-music-wrap--cover-color) {
+    overflow: hidden;
+    isolation: isolate
+}
+
+.hud-music-wrap--cover-blur::before,
+.hud-music-wrap--cover-color::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none
+}
+
+.hud-music-wrap--cover-blur::before {
+    inset: -20px;
+    background: var(--hud-music-cover) center / cover no-repeat;
+    filter: blur(14px) brightness(.5) saturate(1.3)
+}
+
+.hud-music-wrap--cover-color::before {
+    background: var(--hud-music-cover-color, transparent);
+    opacity: .9
+}
+
+/* Long titles scroll back and forth instead of being cut. While playing (no animations) they keep the "…". */
+.hud-overlay--editing .hud-music__marquee,
+.hud-music-wrap--animated .hud-music__marquee {
+    text-overflow: clip !important
+}
+
+.hud-overlay--editing .hud-music__marquee>span,
+.hud-music-wrap--animated .hud-music__marquee>span {
+    display: inline-block;
+    animation: hud-music-marquee var(--hud-marquee-time, 8s) ease-in-out infinite alternate
+}
+
+@keyframes hud-music-marquee {
+    0%, 15% { transform: translateX(0) }
+    85%, 100% { transform: translateX(var(--hud-marquee-shift, 0)) }
+}
+
+
+/* The search box always takes its own full-width row. */
+.hud-music-wrap--compact,
+.hud-music-wrap--pill {
+    flex-wrap: wrap
+}
+
+.hud-music-wrap--compact .hud-music-search,
+.hud-music-wrap--pill .hud-music-search {
+    flex: 1 0 100%
+}
+
+.hud-music-wrap--wide .hud-music-search {
+    grid-column: 1 / -1
+}
+
+/* "Animate while playing": the music widget's own animations beat the HUD-wide no-animation rule. */
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--vinyl.hud-music-wrap--playing .hud-music__artwork {
+    animation: hud-music-spin 6s linear infinite !important
+}
+
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i {
+    animation: hud-music-eq .9s ease-in-out infinite alternate !important
+}
+
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(2) { animation-duration: .7s !important; animation-delay: -.3s !important }
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(3) { animation-duration: 1.1s !important; animation-delay: -.6s !important }
+.hud-overlay .hud-music-wrap--animated.hud-music-wrap--playing .hud-music__eq i:nth-child(4) { animation-duration: .8s !important; animation-delay: -.2s !important }
+
+.hud-overlay .hud-music-wrap--animated .hud-music__marquee>span {
+    animation: hud-music-marquee var(--hud-marquee-time, 8s) ease-in-out infinite alternate !important
+}
+
+/* Still equalizer bars (no animation): uneven heights so they still read as bars. */
+.hud-music__eq i:nth-child(1) { height: 45% }
+.hud-music__eq i:nth-child(2) { height: 90% }
+.hud-music__eq i:nth-child(3) { height: 60% }
+.hud-music__eq i:nth-child(4) { height: 75% }

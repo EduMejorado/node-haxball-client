@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PING_LEVEL_COLORS, connectionLevel, pingLevel, pingText } from "./pingQuality.js";
 import SensitiveInput from "../_shared/SensitiveInput.jsx";
 import { HUD_WIDGET_DEFINITIONS, updateHudWidgets } from "./hudConfig.js";
 import { useHudValue } from "./hudStore.js";
@@ -148,12 +149,43 @@ function MapWidget({ store }) {
   return <><span className="hud-widget__label">MAP</span><strong>{map}</strong></>;
 }
 
-function LatencyWidget({ store }) {
-  const transportPing = useHudValue(store, "transportPing");
+// Your ping as the other metrics show values (small label + bold value). Optional, all off by
+// default: value colored green / yellow / orange / red, status in words, signal bars in place of
+// the number, overall connection quality, and the technical numbers on hover.
+function LatencyWidget({ store, options = {}, language, detailsUp }) {
   const latency = useHudValue(store, "latency");
   const playerPing = useHudValue(store, "playerPing");
-  const hostPing = useHudValue(store, "hostPing");
-  return <><Metric label="TRANSPORT" value={fixed(transportPing)} suffix=" ms" /><Metric label="PLAYER" value={latency ?? playerPing} suffix=" ms" /><Metric label="HOST" value={hostPing} suffix=" ms" /></>;
+  const transportPing = useHudValue(store, "transportPing");
+  const jitter = useHudValue(store, "jitter");
+  const packetLoss = useHudValue(store, "packetLoss");
+  const isHost = useHudValue(store, "isHost");
+  const text = pingText(language);
+  const ping = isHost ? 0 : latency ?? playerPing;
+  const level = isHost ? 0 : pingLevel(ping);
+  const colored = options.showColors === true;
+  const color = !colored || level == null ? undefined : PING_LEVEL_COLORS[level];
+  const quality = isHost ? 0 : connectionLevel({ ping, jitter, packetLoss });
+  const ms = (value, digits = 0) => Number.isFinite(value) ? `${value.toFixed(digits)} ms` : text.na;
+  const value = isHost ? text.host
+    : options.showBars === true
+      ? <span className="hud-ping__bars" aria-label={Number.isFinite(ping) ? `${ping} ms` : text.na}>{[0, 1, 2, 3].map((bar) => <i key={bar} style={level != null && bar < 4 - level ? { background: color || "currentColor" } : undefined} />)}</span>
+      : Number.isFinite(ping) ? `${ping} ms` : "N/D";
+  return <>
+    <span><small>PING</small><strong style={{ color }}>{value}</strong></span>
+    {options.showStatus === true && !isHost && level != null && <span><small>{text.status}</small><strong style={{ color }}>{text.levels[level]}</strong></span>}
+    {options.showQuality === true && quality != null && <span><small>{text.connection}</small><strong style={{ color: colored ? PING_LEVEL_COLORS[quality] : undefined }}>{text.levels[quality]}</strong></span>}
+    {options.showDetails === true && <div className={`hud-ping__details${detailsUp ? " hud-ping__details--up" : ""}`}>
+      {isHost
+        ? <span>{text.hostNote}</span>
+        : <>
+          <span><small>{text.ping}</small><b>{ms(latency)}</b></span>
+          <span><small>{text.players}</small><b>{ms(playerPing)}</b></span>
+          <span><small>{text.transport}</small><b>{ms(transportPing)}</b></span>
+          <span><small>{text.jitter}</small><b>{ms(jitter, 1)}</b></span>
+          <span><small>{text.loss}</small><b>{Number.isFinite(packetLoss) ? `${packetLoss.toFixed(1)}%` : text.na}</b></span>
+        </>}
+    </div>}
+  </>;
 }
 
 function NetworkWidget({ store }) {
@@ -364,6 +396,83 @@ function MusicControls({ app, playing, shortcuts, groups }) {
   </div>}{searching && <MusicSearch app={app} onClose={() => setSearching(false)} />}</>;
 }
 
+// First one is the default: the look the widget always had.
+const MUSIC_DESIGNS = [
+  ["classic", "Classic"],
+  ["compact", "Compact (one line)"],
+  ["card", "Card (big cover)"],
+  ["wide", "Wide (cover beside buttons)"],
+  ["vinyl", "Vinyl (spinning cover)"],
+  ["pill", "Pill (rounded)"],
+  ["neon", "Neon (glow)"],
+  ["equalizer", "Equalizer (moving bars)"],
+  ["minimal", "Minimal (text only)"],
+];
+const MUSIC_COVER_BACKGROUNDS = [["off", "Off"], ["blur", "Blurred cover"], ["color", "Cover color"]];
+const MUSIC_ARTWORK_SHAPES = [["auto", "Design default"], ["square", "Square"], ["rounded", "Rounded"], ["circle", "Circle"]];
+const ARTWORK_RADIUS = { square: "0", rounded: "8px", circle: "50%" };
+const musicDesign = (options) => (MUSIC_DESIGNS.some(([id]) => id === options.design) ? options.design : "classic");
+
+// Average color of the cover, darkened so text stays readable. Covers from sites without CORS
+// cannot be read by a canvas; those simply get no color.
+const coverColorCache = new Map();
+function useCoverColor(url, enabled) {
+  const [color, setColor] = useState(() => (url && coverColorCache.get(url)) || "");
+  useEffect(() => {
+    if (!enabled || !url) { setColor(""); return undefined; }
+    if (coverColorCache.has(url)) { setColor(coverColorCache.get(url)); return undefined; }
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      let result = "";
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 16;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0, 16, 16);
+        const data = context.getImageData(0, 0, 16, 16).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < data.length; i += 4) { if (data[i + 3] < 128) continue; r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+        if (n) {
+          const scale = Math.min(1, 150 / Math.max(1, r / n, g / n, b / n));
+          result = `rgb(${Math.round((r / n) * scale)}, ${Math.round((g / n) * scale)}, ${Math.round((b / n) * scale)})`;
+        }
+      } catch { result = ""; }
+      coverColorCache.set(url, result);
+      if (!cancelled) setColor(result);
+    };
+    image.onerror = () => { coverColorCache.set(url, ""); if (!cancelled) setColor(""); };
+    image.src = url;
+    return () => { cancelled = true; };
+  }, [url, enabled]);
+  return enabled ? color : "";
+}
+
+// Text that scrolls when it does not fit, and is cut with "…" otherwise.
+function MusicText({ as = "span", text, scroll }) {
+  const ref = useRef(null);
+  const [overflow, setOverflow] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!scroll || !element) { setOverflow(0); return undefined; }
+    const measure = () => {
+      const inner = element.firstElementChild;
+      setOverflow(inner ? Math.max(0, Math.ceil(inner.getBoundingClientRect().width / (element.getBoundingClientRect().width / element.clientWidth || 1)) - element.clientWidth) : 0);
+    };
+    measure();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scroll, text]);
+  const moving = scroll && overflow > 2;
+  return React.createElement(as, {
+    ref, title: text, className: moving ? "hud-music__marquee" : undefined,
+    style: moving ? { "--hud-marquee-shift": `-${overflow}px`, "--hud-marquee-time": `${Math.max(4, overflow / 18 + 3)}s` } : undefined,
+  }, <span>{text}</span>);
+}
+
 function MusicWidget({ options = {}, onOptionsChange, mediaShortcuts: shortcuts }) {
   const music = useMusicNowPlaying(options, true, onOptionsChange);
   const track = music.track;
@@ -376,14 +485,30 @@ function MusicWidget({ options = {}, onOptionsChange, mediaShortcuts: shortcuts 
   useEffect(() => () => setMediaTarget(""), []);
   const showTrack = track && (track.nowPlaying || track.paused || options.showLastPlayed !== false);
   const controlBar = controls && <MusicControls app={app} playing={Boolean(track?.nowPlaying)} shortcuts={shortcuts} groups={groups} />;
-  if (!showTrack) return <div className="hud-music-wrap"><div className="hud-music hud-music--empty"><span className="hud-music__note">♫</span><span><small>MUSIC</small><strong>{music.message}</strong></span></div>{controlBar}</div>;
-  return <div className="hud-music-wrap"><div className="hud-music">
-    {options.showArtwork !== false && (track.artwork ? <img className="hud-music__artwork" src={track.artwork} alt="" /> : <span className="hud-music__artwork hud-music__artwork--placeholder">♫</span>)}
+  // Design picks the look; the accent (play/pause, ♫) follows the text color unless one is set.
+  const design = musicDesign(options);
+  const coverBackground = MUSIC_COVER_BACKGROUNDS.some(([id]) => id === options.coverBackground) ? options.coverBackground : "off";
+  const artwork = showTrack ? track.artwork : "";
+  const coverColor = useCoverColor(artwork, coverBackground === "color");
+  const scroll = options.scrollText === true;
+  const wrapClass = `hud-music-wrap hud-music-wrap--${design}${track?.nowPlaying ? " hud-music-wrap--playing" : ""}${coverBackground !== "off" && artwork ? ` hud-music-wrap--cover-${coverBackground}` : ""}${options.animateInGame === true ? " hud-music-wrap--animated" : ""}`;
+  const wrapStyle = {};
+  if (options.accentColor) wrapStyle["--hud-music-accent"] = options.accentColor;
+  if (coverBackground === "blur" && artwork) wrapStyle["--hud-music-cover"] = `url("${String(artwork).replace(/["\\]/g, "\\$&")}")`;
+  if (coverBackground === "color" && coverColor) wrapStyle["--hud-music-cover-color"] = coverColor;
+  const artworkStyle = {};
+  if (options.artworkSize && design !== "card") Object.assign(artworkStyle, { width: options.artworkSize, height: options.artworkSize, flexBasis: options.artworkSize, fontSize: Math.round(options.artworkSize * .45) });
+  if (ARTWORK_RADIUS[options.artworkShape]) artworkStyle.borderRadius = ARTWORK_RADIUS[options.artworkShape];
+  const label = options.showLabel !== false;
+  const bars = design === "equalizer" && <span className="hud-music__eq" aria-hidden="true"><i /><i /><i /><i /></span>;
+  if (!showTrack) return <div className={wrapClass} style={wrapStyle}><div className="hud-music hud-music--empty"><span className="hud-music__note">♫</span><span>{label && <small>MUSIC</small>}<strong>{music.message}</strong></span></div>{controlBar}</div>;
+  return <div className={wrapClass} style={wrapStyle}><div className="hud-music">
+    {options.showArtwork !== false && (track.artwork ? <img className="hud-music__artwork" src={track.artwork} alt="" style={artworkStyle} /> : <span className="hud-music__artwork hud-music__artwork--placeholder" style={artworkStyle}>♫</span>)}
     <span className="hud-music__copy">
-      <small>{track.nowPlaying ? "NOW PLAYING" : track.paused ? "PAUSED" : "LAST PLAYED"}</small>
-      <strong title={track.title}>{track.title}</strong>
-      <span title={track.artist}>{track.artist}</span>
-      {options.showAlbum !== false && track.album && <em title={track.album}>{track.album}</em>}
+      {(label || bars) && <small>{bars}{label && (track.nowPlaying ? "NOW PLAYING" : track.paused ? "PAUSED" : "LAST PLAYED")}</small>}
+      <MusicText as="strong" text={track.title} scroll={scroll} />
+      <MusicText text={track.artist} scroll={scroll} />
+      {options.showAlbum !== false && track.album && <MusicText as="em" text={track.album} scroll={scroll} />}
     </span>
   </div>{controlBar}</div>;
 }
@@ -397,7 +522,7 @@ function renderWidgetContent(id, widget, context) {
     case "room": return <><span className="hud-widget__label">ROOM</span><strong>{context.roomName || "--"}</strong></>;
     case "map": return <MapWidget store={store} />;
     case "teamColors": return <TeamColorsWidget store={store} />;
-    case "latency": return <LatencyWidget store={store} />;
+    case "latency": return <LatencyWidget store={store} options={widget.options} language={context.language} detailsUp={widget.y > 60} />;
     case "network": return <NetworkWidget store={store} />;
     case "extrapolation": return <Metric label="EXTRAP" value={context.extrapolation ?? 0} suffix=" ms" />;
     case "handicap": return <Metric label="HANDICAP" value={context.handicap ?? 0} suffix=" ms" />;
@@ -422,7 +547,7 @@ function renderWidgetContent(id, widget, context) {
 
 // Which context fields each widget reads; a frame only re-renders when one of those changes.
 const CONTEXT_DEPENDENCIES = {
-  keystrokes: ["keys"], room: ["roomName"], extrapolation: ["extrapolation"], handicap: ["handicap"],
+  keystrokes: ["keys"], latency: ["language"], room: ["roomName"], extrapolation: ["extrapolation"], handicap: ["handicap"],
   system: ["systemMetrics"], shots: ["stats"], streak: ["stats"], goalFeed: ["stats"], ballSpeed: ["stats"], weather: ["geo"], music: ["updateMusicOptions", "mediaShortcuts"], radar: ["roomRef"], shorts: ["updateShortsOptions"],
 };
 
@@ -521,7 +646,23 @@ function MusicConnection({ options, onChange, onMusicOptionsChange, mediaShortcu
       <label><span>API key</span><SensitiveInput value={options.lastFmApiKey || ""} placeholder="Last.fm API key" autoComplete="off" onChange={(event) => onChange({ lastFmApiKey: event.target.value })} /></label>
     </>}
     {!local && <RangeNumber label="Refresh" value={options.refreshSeconds || 15} min={10} max={120} step={5} suffix="s" onChange={(refreshSeconds) => onChange({ refreshSeconds })} />}
+    <label><span>Design</span><select value={musicDesign(options)} onChange={(event) => onChange({ design: event.target.value })}>{MUSIC_DESIGNS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    <OptionToggle label="Own accent color" checked={Boolean(options.accentColor)} onChange={(enabled) => onChange({ accentColor: enabled ? "#8ed2ab" : "" })} />
+    {options.accentColor && <label><span>Accent color</span><input type="color" value={options.accentColor} onChange={(event) => onChange({ accentColor: event.target.value })} /></label>}
+    <label><span>Cover background</span><select value={options.coverBackground || "off"} onChange={(event) => onChange({ coverBackground: event.target.value })}>{MUSIC_COVER_BACKGROUNDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    {options.coverBackground === "color" && <p>Some players' covers cannot be read for their color; then the widget keeps its own background.</p>}
     <OptionToggle label="Album artwork" checked={options.showArtwork !== false} onChange={(showArtwork) => onChange({ showArtwork })} />
+    {options.showArtwork !== false && <>
+      <label><span>Cover shape</span><select value={options.artworkShape || "auto"} onChange={(event) => onChange({ artworkShape: event.target.value })}>{MUSIC_ARTWORK_SHAPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      {musicDesign(options) !== "card" && <>
+        <OptionToggle label="Own cover size" checked={Boolean(options.artworkSize)} onChange={(enabled) => onChange({ artworkSize: enabled ? 42 : 0 })} />
+        {Boolean(options.artworkSize) && <RangeNumber label="Cover size" value={options.artworkSize} min={20} max={96} step={1} suffix="px" onChange={(artworkSize) => onChange({ artworkSize })} />}
+      </>}
+    </>}
+    <OptionToggle label="Status label" checked={options.showLabel !== false} onChange={(showLabel) => onChange({ showLabel })} />
+    <OptionToggle label="Scroll long titles" checked={options.scrollText === true} onChange={(scrollText) => onChange({ scrollText })} />
+    <OptionToggle label="Animate while playing" checked={options.animateInGame === true} onChange={(animateInGame) => onChange({ animateInGame })} />
+    <p>Scrolling titles, the spinning vinyl and the equalizer bars always move in this editor. While you play the HUD keeps still to save FPS; turn on "Animate while playing" to let them move in the game too. It can cost FPS on slower PCs.</p>
     <OptionToggle label="Album name" checked={options.showAlbum !== false} onChange={(showAlbum) => onChange({ showAlbum })} />
     {MEDIA_SUPPORTED && (() => {
       const groups = musicButtonGroups(options);
@@ -666,6 +807,17 @@ function HudInspector({ hud, selectedIds, onChange, onToggle, onToggleMany, onEd
       <OptionToggle label="Highlight me" checked={widget.options?.highlightMe !== false} onChange={(highlightMe) => changeOptions({ highlightMe })} />
       <p>Shows the whole pitch of the current map with every player in their team color, you with a white ring, and the ball. Works with any map.</p>
     </fieldset>}
+    {selectedIds.length === 1 && primaryId === "latency" && <fieldset className="hud-editor-advanced">
+      <legend>Ping</legend>
+      <OptionToggle label="Colors by ping" checked={widget.options?.showColors === true} onChange={(showColors) => changeOptions({ showColors })} />
+      <OptionToggle label="Status in words" checked={widget.options?.showStatus === true} onChange={(showStatus) => changeOptions({ showStatus })} />
+      <OptionToggle label="Signal bars" checked={widget.options?.showBars === true} onChange={(showBars) => changeOptions({ showBars })} />
+      <OptionToggle label="Connection quality" checked={widget.options?.showQuality === true} onChange={(showQuality) => changeOptions({ showQuality })} />
+      <OptionToggle label="Details on hover" checked={widget.options?.showDetails === true} onChange={(showDetails) => changeOptions({ showDetails })} />
+      <OptionToggle label="Lag notice in chat" checked={widget.options?.lagNotice !== false} onChange={(lagNotice) => changeOptions({ lagNotice })} />
+      <p><b style={{ color: PING_LEVEL_COLORS[0] }}>Green</b> up to 50 ms, <b style={{ color: PING_LEVEL_COLORS[1] }}>yellow</b> up to 100, <b style={{ color: PING_LEVEL_COLORS[2] }}>orange</b> up to 150, <b style={{ color: PING_LEVEL_COLORS[3] }}>red</b> above. Connection quality also weighs jitter and packet loss. Details on hover: the technical numbers when the mouse is over the element.</p>
+      <p>Lag notice: a chat message only you see when your ping stays red for 2 seconds.</p>
+    </fieldset>}
     {selectedIds.length === 1 && primaryId === "keystrokes" && <fieldset className="hud-editor-advanced">
       <legend>Keystrokes settings</legend>
       <label><span>Layout</span><select value={widget.options?.layout || "classic"} onChange={(event) => changeOptions({ layout: event.target.value })}><option value="classic">Classic</option><option value="horizontal">Horizontal</option></select></label>
@@ -706,7 +858,7 @@ const sameGroupBounds = (a, b) => a.length === b.length && a.every((group, index
     && group.color === other.color && group.opacity === other.opacity && group.zIndex === other.zIndex;
 });
 
-function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi }) {
+function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomName, latency, handicap, extrapolation, keys, geo, matchStats, profiles, mediaShortcuts: storedMediaShortcuts, pluginsApi, language }) {
   const overlayRef = useRef(null); const actionRef = useRef(null); const widgetRefs = useRef({});
   const [groupBounds, setGroupBounds] = useState([]);
   const [selectedIds, setSelectedIds] = useState(["keystrokes"]);
@@ -738,8 +890,8 @@ function HudOverlay({ hud, onHudChange, editMode, onCloseEditor, roomRef, roomNa
     onHudChangeRef.current(updateHudWidgets(latest, ["shorts"], { options: { ...shorts.options, ...patch } }));
   }, []);
   const shortcuts = useMemo(() => mediaShortcuts(storedMediaShortcuts), [storedMediaShortcuts]);
-  const context = useMemo(() => ({ store, keys, roomName, extrapolation, handicap, systemMetrics: hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, mediaShortcuts: shortcuts, roomRef }),
-    [store, keys, roomName, extrapolation, handicap, hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, shortcuts, roomRef]);
+  const context = useMemo(() => ({ store, keys, roomName, extrapolation, handicap, systemMetrics: hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, mediaShortcuts: shortcuts, roomRef, language }),
+    [store, keys, roomName, extrapolation, handicap, hud.systemMetrics, stats, geo, updateMusicOptions, updateShortsOptions, shortcuts, roomRef, language]);
 
   // Stable picker callbacks (its tiles are memoized).
   const toggleWidgets = useCallback((ids, visible) => onHudChangeRef.current(updateHudWidgets(hudRef.current, ids, { visible })), []);

@@ -20,6 +20,7 @@ import { useHudProfiles } from "./hudProfiles.js";
 import useMediaShortcuts from "./useMediaShortcuts.js";
 import HudPlugins from "./HudPlugins.jsx";
 import { withCompat } from "../_shared/compat.js";
+import { LAG_PING, pingText } from "./pingQuality.js";
 
 // ---- Stores shared by the room part and the client part (one copy per game tab) ----
 
@@ -179,13 +180,14 @@ function useRoomName(app) {
   return name;
 }
 
-function GameHud({ app, settings, playerStore, latencyStore }) {
+function GameHud({ app, settings, playerStore, latencyStore, languageStore }) {
   const data = useSettings(settings);
   const player = usePlayer(app, playerStore);
   const editing = useStore(editor);
   const stats = useStore(matchStats);
   const handicapValue = useStore(handicap);
   const latency = useStore(latencyStore);
+  const language = useStore(languageStore);
   const roomName = useRoomName(app);
   const roomRef = useRef(app.room);
   roomRef.current = app.room;
@@ -203,6 +205,7 @@ function GameHud({ app, settings, playerStore, latencyStore }) {
       roomRef={roomRef}
       roomName={roomName}
       latency={latency}
+      language={language}
       handicap={handicapValue}
       extrapolation={player.extrapolation}
       keys={player.keys}
@@ -249,12 +252,13 @@ function previewRoom(player) {
 
 const PREVIEW_STATS = { shots: { red: 4, blue: 2 }, streak: { teamId: 1, count: 2 }, goals: [], ballSpeed: 720 };
 
-function StandaloneEditor({ app, settings, playerStore }) {
+function StandaloneEditor({ app, settings, playerStore, languageStore }) {
   const data = useSettings(settings);
   const player = usePlayer(app, playerStore);
   const editing = useStore(editor);
   const roomRef = useRef(null);
   roomRef.current = previewRoom(player);
+  const language = useStore(languageStore);
   const profiles = useHudProfiles(data, settings.setField);
   if (!editing) return null;
   return (
@@ -272,6 +276,7 @@ function StandaloneEditor({ app, settings, playerStore }) {
         roomRef={roomRef}
         roomName="Room name preview"
         latency={null}
+        language={language}
         handicap={0}
         extrapolation={player.extrapolation}
         keys={player.keys}
@@ -319,6 +324,7 @@ Hud.client = function (app) {
   const settings = createSettings(app);
   const playerStore = createStore(app.player);
   const latencyStore = createStore(null);
+  const languageStore = createStore(app.language);
   let restoreScoreboard = null;
   let restoreClientHud = null;
 
@@ -341,14 +347,41 @@ Hud.client = function (app) {
     const stored = app.data;
     if (stored && JSON.stringify(stored) !== JSON.stringify(settings.store.get())) settings.reload();
   });
-  app.on("ping", ({ ping }) => latencyStore.set(Number.isFinite(ping) ? Math.round(ping) : null));
-  app.on("roomJoined", ({ isHost }) => {
+  // A negative ping is a lost packet: keep the last real value.
+  app.on("ping", ({ ping }) => { if (Number.isFinite(ping) && ping >= 0) latencyStore.set(Math.round(ping)); });
+  app.on("languageChanged", ({ language }) => languageStore.set(language));
+  let isHost = false;
+  app.on("roomJoined", ({ isHost: host }) => {
     // The host (and the sandbox) has no ping to anyone: 0, as in 1.3.
+    isHost = !!host;
     latencyStore.set(isHost ? 0 : null);
     matchStats.set(EMPTY_STATS);
     handicap.set(0);
   });
-  app.on("roomLeft", () => latencyStore.set(null));
+  app.on("roomLeft", () => { isHost = false; latencyStore.set(null); });
+
+  // Lag notice (an option of the Ping element): a chat line only you see once the ping has been
+  // red for 2 s; it can fire again after 10 s out of the red.
+  let redSince = null, warned = false, calmSince = null;
+  const lagTimer = setInterval(() => {
+    const { hud } = settings.store.get();
+    const widget = hud?.widgets?.latency;
+    const ping = latencyStore.get();
+    const watching = app.room && !isHost && hud?.enabled && widget?.visible && widget.options?.lagNotice !== false;
+    if (!watching || !Number.isFinite(ping)) { redSince = null; return; }
+    const now = Date.now();
+    if (ping > LAG_PING) {
+      calmSince = null;
+      redSince ??= now;
+      if (!warned && now - redSince >= 2000) {
+        warned = true;
+        app.notice(pingText(languageStore.get()).lag(ping));
+      }
+    } else {
+      redSince = null;
+      if (warned && now - (calmSince ??= now) >= 10000) { warned = false; calmSince = null; }
+    }
+  }, 500);
   app.on("screenChanged", ({ screen }) => {
     if (screen !== "game" && screen !== "roomList") editor.set(false);
   });
@@ -356,8 +389,8 @@ Hud.client = function (app) {
   // Keep 1.3 settings: saved as the plugin's data the first time it runs.
   if (!app.data) app.setData(settings.store.get());
 
-  app.addPanel({ id: "overlay", place: "game", render: (container) => mount(container, <GameHud app={app} settings={settings} playerStore={playerStore} latencyStore={latencyStore} />) });
-  app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, <StandaloneEditor app={app} settings={settings} playerStore={playerStore} />) });
+  app.addPanel({ id: "overlay", place: "game", render: (container) => mount(container, <GameHud app={app} settings={settings} playerStore={playerStore} latencyStore={latencyStore} languageStore={languageStore} />) });
+  app.addPanel({ id: "editor", place: "roomList", render: (container) => mount(container, <StandaloneEditor app={app} settings={settings} playerStore={playerStore} languageStore={languageStore} />) });
   app.addPanel({ id: "shortcuts", place: "app", render: (container) => mount(container, <MediaShortcuts settings={settings} />) });
   app.addSettingsTab({ id: "hud", label: "HUD", render: (container, { close }) => mount(container, <SettingsTab app={app} settings={settings} close={close} />) });
   app.addButton({ place: "game", label: "HUD", icon: "popup", iconOnly: true, title: "HUD: edit the layout [/hud]", onClick: () => editor.set(true) });
@@ -365,6 +398,7 @@ Hud.client = function (app) {
   app.addChatCommand("hud", () => editor.set(true), { description: "Edit the HUD layout" });
 
   return () => {
+    clearInterval(lagTimer);
     unsubscribe();
     editor.set(false);
     restoreScoreboard?.();
