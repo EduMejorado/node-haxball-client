@@ -433,17 +433,24 @@ module.exports.client = function (app) {
   };
   if (typeof app.addOverlay === "function") {
     removers.push(
-      app.addOverlay(({ ctx, room, state, toScreen, scale }) => {
+      app.addOverlay(({ ctx, room, state, toScreen }) => {
         const style = teamStyle();
         const discs = state && state.gameState && state.gameState.physicsState && state.gameState.physicsState.discs;
         if (style === "ninguno" || !discs || !room) return;
         const withAvatar = new Set(applied.keys());
         if (hasOwnAvatar) withAvatar.add(room.currentPlayerId);
         if (!withAvatar.size) return;
+        // Escala de cada eje: con resoluciones que no son 16:9 el juego estira el campo y los discos
+        // quedan ovalados, así que se dibuja en unidades del mapa con la misma escala que el juego.
+        const o = toScreen(0, 0), ux = toScreen(1, 0), uy = toScreen(0, 1);
+        if (!o || !ux || !uy) return;
+        const a = ux.x - o.x, b = ux.y - o.y, c = uy.x - o.x, d = uy.y - o.y;
+        const px = Math.min(Math.hypot(a, b), Math.hypot(c, d)); // px de pantalla por unidad del mapa (el eje menor)
+        if (!(px > 0)) return;
         const renderer = room.renderer || {};
         const square = !!renderer.squarePlayers;
-        const stroke = Math.max(0, (renderer.discLineWidth != null ? renderer.discLineWidth : 4) - 2) * scale;
-        const thin = Math.max(1, scale * 0.9);
+        const stroke = Math.max(0, (renderer.discLineWidth != null ? renderer.discLineWidth : 4) - 2);
+        const thin = Math.max(1 / px, 0.9); // al menos 1 px de pantalla
         const players = state.players || [];
         for (const disc of discs) {
           if (!disc || disc.playerId == null || !withAvatar.has(disc.playerId)) continue;
@@ -452,30 +459,31 @@ module.exports.client = function (app) {
           if (teamId !== 1 && teamId !== 2) continue;
           const own = state.teamColors && state.teamColors[teamId];
           const colors = renderer.showTeamColors !== false && own && own.inner && own.inner.length ? own : DEFAULT_TEAM[teamId];
+          const R = disc.radius;
+          if (R * px <= 3) continue;
           const p = toScreen(disc.pos.x, disc.pos.y);
           if (!p) continue;
-          const R = disc.radius * scale;
-          if (R <= 3) continue;
           const outer = R + stroke / 2; // borde exterior del contorno del juego
           const kicking = !!(pl && pl.isKicking);
           ctx.save();
+          ctx.transform(a, b, c, d, p.x, p.y);
           if (style === "anillo") {
-            band(ctx, p.x, p.y, outer, Math.max(4, R * 0.3), square, thin, kicking, () => fillUniform(ctx, p.x, p.y, outer, colors));
+            band(ctx, 0, 0, outer, Math.max(4 / px, R * 0.3), square, thin, kicking, () => fillUniform(ctx, 0, 0, outer, colors));
           } else if (style === "borde") {
-            band(ctx, p.x, p.y, outer, Math.max(3, R * 0.2), square, thin, kicking, () => {
+            band(ctx, 0, 0, outer, Math.max(3 / px, R * 0.2), square, thin, kicking, () => {
               ctx.fillStyle = hex(colors.inner[0]);
-              ctx.fillRect(p.x - outer, p.y - outer, 2 * outer, 2 * outer);
+              ctx.fillRect(-outer, -outer, 2 * outer, 2 * outer);
             });
           } else {
             const r = R - stroke / 2; // dentro del contorno
             ctx.beginPath();
-            shape(ctx, p.x, p.y, r, square);
+            shape(ctx, 0, 0, r, square);
             ctx.clip();
-            const glow = ctx.createRadialGradient(p.x, p.y, r * 0.45, p.x, p.y, square ? r * 1.41 : r);
+            const glow = ctx.createRadialGradient(0, 0, r * 0.45, 0, 0, square ? r * 1.41 : r);
             glow.addColorStop(0, hex(colors.inner[0]) + "00");
             glow.addColorStop(1, hex(colors.inner[0]) + "e6");
             ctx.fillStyle = glow;
-            ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+            ctx.fillRect(-r, -r, 2 * r, 2 * r);
           }
           ctx.restore();
         }
