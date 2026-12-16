@@ -26,7 +26,7 @@ function DiscordPresence(API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "discordPresence", false, {
-    version: "2.3",
+    version: "2.4",
     author: "EduMejorado",
     description: "Shows your HaxBall activity in Discord (Rich Presence). Discord must be open on this PC. No token or password is used.",
     allowFlags: 0, // only the client part
@@ -64,6 +64,10 @@ function createPresenceManager(require) {
   const { Buffer } = require("buffer");
   const nodeProcess = require("process");
   const paths = ipcPaths(nodeProcess.platform, nodeProcess.env);
+  // Discord ties the activity to this process: it clears it when the process ends, and "Ask to
+  // stream" (Go Live) streams that process's window. In NW.js this code runs in a page's renderer
+  // process, which has no window; the window is its parent's (the browser process).
+  const gamePid = typeof nw !== "undefined" && nodeProcess.ppid > 0 ? nodeProcess.ppid : nodeProcess.pid;
   const instances = new Map();
   let activeId = null;
   let client = null;
@@ -106,7 +110,7 @@ function createPresenceManager(require) {
         scheduleRetry();
       };
       try {
-        next = await connect({ net, Buffer, clientId, paths, pid: nodeProcess.pid, onClose });
+        next = await connect({ net, Buffer, clientId, paths, pid: gamePid, onClose });
       } catch (error) {
         console.warn("Discord Rich Presence unavailable:", error?.message || error);
         if (expected === revision) scheduleRetry();

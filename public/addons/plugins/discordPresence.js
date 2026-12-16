@@ -124,7 +124,7 @@ var DEFAULT_APPLICATION_ID = "1546333305178169374", DEFAULT_IMAGE = "https://cdn
 function DiscordPresence(API) {
   let { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype), Plugin.call(this, "discordPresence", !1, {
-    version: "2.3",
+    version: "2.4",
     author: "EduMejorado",
     description: "Shows your HaxBall activity in Discord (Rich Presence). Discord must be open on this PC. No token or password is used.",
     allowFlags: 0
@@ -149,7 +149,7 @@ function DiscordPresence(API) {
   });
 }
 function createPresenceManager(require2) {
-  let net = require2("net"), { Buffer: Buffer2 } = require2("buffer"), nodeProcess = require2("process"), paths = ipcPaths(nodeProcess.platform, nodeProcess.env), instances = /* @__PURE__ */ new Map(), activeId = null, client = null, connectedClientId = null, revision = 0, pending = Promise.resolve(), retryTimer = null, lastSent = null, scheduleRetry = () => {
+  let net = require2("net"), { Buffer: Buffer2 } = require2("buffer"), nodeProcess = require2("process"), paths = ipcPaths(nodeProcess.platform, nodeProcess.env), gamePid = typeof nw < "u" && nodeProcess.ppid > 0 ? nodeProcess.ppid : nodeProcess.pid, instances = /* @__PURE__ */ new Map(), activeId = null, client = null, connectedClientId = null, revision = 0, pending = Promise.resolve(), retryTimer = null, lastSent = null, scheduleRetry = () => {
     clearTimeout(retryTimer), retryTimer = setTimeout(() => refresh(), 15e3);
   }, disconnect = async () => {
     let previous = client;
@@ -172,7 +172,7 @@ function createPresenceManager(require2) {
         !next || client !== next || (client = null, connectedClientId = null, lastSent = null, scheduleRetry());
       };
       try {
-        next = await connect({ net, Buffer: Buffer2, clientId, paths, pid: nodeProcess.pid, onClose });
+        next = await connect({ net, Buffer: Buffer2, clientId, paths, pid: gamePid, onClose });
       } catch (error) {
         console.warn("Discord Rich Presence unavailable:", error?.message || error), expected === revision && scheduleRetry();
         return;
