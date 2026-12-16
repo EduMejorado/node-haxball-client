@@ -58,7 +58,8 @@ export function toRpcActivity(activity) {
   if (Object.keys(assets).length) out.assets = assets;
   if (activity.partyId) {
     out.party = { id: activity.partyId };
-    if (activity.partySize) out.party.size = [activity.partySize, Math.max(activity.partySize, activity.partyMax || 0)];
+    // Only with a known maximum: without one Discord would show the room as full.
+    if (activity.partySize && activity.partyMax) out.party.size = [activity.partySize, Math.max(activity.partySize, activity.partyMax)];
   }
   if (activity.buttons?.length) out.buttons = activity.buttons.slice(0, 2);
   if (activity.instance !== undefined) out.instance = !!activity.instance;

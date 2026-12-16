@@ -26,7 +26,7 @@ function DiscordPresence(API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "discordPresence", false, {
-    version: "2.2",
+    version: "2.3",
     author: "EduMejorado",
     description: "Shows your HaxBall activity in Discord (Rich Presence). Discord must be open on this PC. No token or password is used.",
     allowFlags: 0, // only the client part
@@ -191,7 +191,9 @@ async function uploadImage(file) {
   return text;
 }
 
-function activityFor(app, startedAt) {
+// roomMax: the room's player limit from the room list, for rooms of others (node-haxball gives
+// room.maxPlayerCount to the host only).
+function activityFor(app, startedAt, roomMax) {
   const settings = app.variables;
   const chosen = settings.useImageFile ? readImageFile()?.url : "";
   const image = `${settings.largeImage || chosen || DEFAULT_IMAGE}`.trim();
@@ -207,14 +209,14 @@ function activityFor(app, startedAt) {
   if (!room) return { ...common, details: SCREEN_DETAILS[app.screen] ?? "In the menu", state: APP_NAME };
 
   const players = room.players?.length ?? 0;
-  const max = Math.max(players, Number(room.maxPlayerCount) || 0);
+  const max = (room.isHost ? Number(room.maxPlayerCount) : Number(roomMax)) || 0;
   const me = room.currentPlayer;
   const details = me?.team?.id === 0 ? "Spectating" : room.gameState ? "Playing a match" : "In a room";
   return {
     ...common,
     details,
     state: settings.showRoomName && room.name ? room.name : "HaxBall room",
-    ...(settings.showPlayerCount && players > 0 ? { partyId: partyId(room.name), partySize: players, partyMax: max } : {}),
+    ...(settings.showPlayerCount && players > 0 ? { partyId: partyId(room.name), partySize: players, ...(max ? { partyMax: max } : {}) } : {}),
   };
 }
 
@@ -235,6 +237,8 @@ DiscordPresence.client = function (app) {
   let startedAt = Date.now();
   let checkedFile = null;
   let uploading = false;
+  let joiningRoomId = null;
+  let roomMax = null;
 
   // A file just chosen in the settings: upload it once, then keep its link.
   const checkImageFile = () => {
@@ -257,13 +261,35 @@ DiscordPresence.client = function (app) {
   const update = () => {
     checkImageFile();
     const clientId = `${app.variables.applicationId || DEFAULT_APPLICATION_ID}`.replace(/\D/g, "");
-    manager.update(id, { clientId, activity: activityFor(app, startedAt) }, instance().active);
+    manager.update(id, { clientId, activity: activityFor(app, startedAt, roomMax) }, instance().active);
   };
   const restart = () => {
     startedAt = Date.now();
     update();
   };
 
+  // The player limit of a room of others, from the room list, once joined.
+  app.on("beforeJoin", ({ roomId } = {}) => {
+    joiningRoomId = roomId ?? null;
+  });
+  app.on("roomJoined", async () => {
+    roomMax = null;
+    update();
+    const roomId = joiningRoomId;
+    if (!roomId) return;
+    try {
+      const rooms = (await globalThis.API?.Utils?.getRoomList?.()) ?? [];
+      const max = Number(rooms.find((r) => r.id === roomId)?.data?.maxPlayers) || null;
+      if (roomId === joiningRoomId) roomMax = max;
+      update();
+    } catch {
+      // no limit shown
+    }
+  });
+  app.on("roomLeft", () => {
+    joiningRoomId = null;
+    roomMax = null;
+  });
   app.on("screenChanged", restart);
   if (app.instance !== undefined) app.on("instanceChanged", update);
   const timer = setInterval(update, UPDATE_MS); // room name, players, playing or spectating

@@ -60,6 +60,9 @@ test("the plugin's activity in Discord's RPC shape", () => {
     party: { id: "haxball-1", size: [5, 5] }, buttons: [{ label: "A", url: "https://a" }], instance: true,
   });
   assert.equal(toRpcActivity(null), undefined);
+  // A room of others whose limit is unknown: no size, so Discord does not show it full.
+  assert.deepEqual(toRpcActivity({ partyId: "haxball-2", partySize: 5 }).party, { id: "haxball-2" });
+  assert.deepEqual(toRpcActivity({ partyId: "haxball-2", partySize: 5, partyMax: 12 }).party, { id: "haxball-2", size: [5, 12] });
 });
 
 test("connects to the first Discord that answers, sets and clears the activity", async () => {
