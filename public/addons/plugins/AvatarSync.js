@@ -37,7 +37,7 @@ module.exports = function (API) {
       "Cómo se ve el equipo en los jugadores con avatar. Anillo: el uniforme alrededor del avatar. " +
       "Borde: borde grueso del color del equipo. Tinte: el avatar teñido del color del equipo. Ninguno: solo el avatar.",
     type: VariableType.String,
-    value: "anillo",
+    value: "tinte",
     // Haxballcito lo muestra como menú; el cliente oficial, como texto.
     range: { max: 10, options: [["anillo", "Anillo"], ["borde", "Borde"], ["tinte", "Tinte"], ["ninguno", "Ninguno"]] },
   });
@@ -390,7 +390,7 @@ module.exports.client = function (app) {
   const DEFAULT_TEAM = { 1: { inner: [15035990], angle: 0 }, 2: { inner: [5671397], angle: 0 } };
   const teamStyle = () => {
     const s = norm(app.variables.teamStyle).toLowerCase();
-    return TEAM_STYLES.includes(s) ? s : "anillo";
+    return TEAM_STYLES.includes(s) ? s : "tinte";
   };
   const hex = (n) => "#" + ((n >>> 0) & 0xffffff).toString(16).padStart(6, "0");
   const shape = (ctx, x, y, r, square) => {

@@ -1,7 +1,7 @@
 {
   "2.1.0": [
     "Actualizado sobre la versión 2.1.0 del cliente original: el avatar de Ajustes → Misc → Avatar acepta GIFs animados, y hay un catálogo de plugins en Ajustes → Plugins → Explorar.",
-    "Incluye el plugin AvatarSync (de JerryOldson): los que lo tienen activado ven los avatares de imagen o GIF de los demás. Con su opción teamStyle se ve el color del equipo sobre el avatar: anillo (por defecto), borde, tinte o ninguno.",
+    "Incluye el plugin AvatarSync (de JerryOldson): los que lo tienen activado ven los avatares de imagen o GIF de los demás. Con su opción teamStyle se ve el color del equipo sobre el avatar: tinte (por defecto), anillo, borde o ninguno.",
     "Vuelve el sonido del juego: un sonido que no se podía leer dejaba mudos a todos los demás.",
     "Barra del juego en este orden: volumen, Clips, HUD, salas, Menú y configuración. El botón «Clips folder» ya no aparece en la lista de salas (la carpeta se elige desde Clips en el juego o con /clipfolder)."
   ],
