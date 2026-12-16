@@ -39,6 +39,7 @@ function useInstanceState() {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 }
+import { loadAvatarBlob, migrateAvatarSetting } from "../avatar/avatarStore.js";
 
 // Values of a plugin's variables: what the user saved in Settings → Plugins, or the defaults.
 function variablesOf(entry, saved) {
@@ -80,6 +81,10 @@ export default function ClientPluginsHost() {
   savedRef.current = player.addons?.plugins;
   const playerRef = useRef(player);
   playerRef.current = player;
+  const avatarRef = useRef(player.renderer?.playerAvatarTexturePath);
+  avatarRef.current = player.renderer?.playerAvatarTexturePath;
+  const playerRendererRef = useRef(player.renderer);
+  playerRendererRef.current = player.renderer;
   const [registry, setRegistry] = useState(getCachedAddons);
   const [prompt, setPrompt] = useState(null); // props of the InputDialog of app.prompt
   useInstanceState();
@@ -118,13 +123,30 @@ export default function ClientPluginsHost() {
   }), []);
 
   useEffect(() => {
-    setHost({ navigate, getLanguage, getPlayer: () => playerRef.current, setPluginData, prompt: askText, setPlayerField: setAddonsField });
+    setHost({
+      navigate, getLanguage, getPlayer: () => playerRef.current, setPluginData, prompt: askText, setPlayerField: setAddonsField,
+      getMyAvatar: () => loadAvatarBlob(avatarRef.current),
+    });
   }, [navigate, setPluginData, askText, setAddonsField]);
 
   // Plugins reading app.data or app.player hear about changes (an account switch, settings...).
   useEffect(() => {
     playerDataChanged();
   }, [player]);
+
+  // Older versions saved the avatar picture itself in the settings (as a data: URL): move it out.
+  const avatarSetting = player.renderer?.playerAvatarTexturePath;
+  useEffect(() => {
+    if (typeof avatarSetting !== "string" || !avatarSetting.startsWith("data:")) return;
+    let cancelled = false;
+    migrateAvatarSetting(avatarSetting)
+      .then((ref) => {
+        if (cancelled || !ref || avatarRef.current !== avatarSetting) return;
+        setPlayerField("renderer", { ...playerRendererRef.current, playerAvatarTexturePath: ref });
+      })
+      .catch((e) => console.warn("Could not move the avatar out of the settings", e));
+    return () => { cancelled = true; };
+  }, [avatarSetting, setPlayerField]);
 
   useEffect(() => setRoute(pathname), [pathname]);
 

@@ -29,7 +29,7 @@ import TouchControls from "./components/TouchControls.jsx";
 import ChatIcon from "./components/ChatIcon.jsx";
 import { nearestZoomLevel } from "./zoom.js";
 import PluginButtons from "../plugins/PluginButtons.jsx";
-import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, isScoreboardHidden, pingChanged, runChatCommand, setCurrentRoom, subscribeUI } from "../plugins/clientPlugins.js";
+import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, isScoreboardHidden, pingChanged, playerLeftRoom, runChatCommand, setCurrentRoom, subscribeUI } from "../plugins/clientPlugins.js";
 import { PluginPanels } from "../plugins/PluginViews.jsx";
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
@@ -595,8 +595,9 @@ export default function Game({ roomRef, usingCustomAPI }) {
         updatePlayers();
         if (player.sound.chat) s.playSound(s.join);
       },
-      onAfterPlayerLeave: () => {
+      onAfterPlayerLeave: (playerObj) => {
         updatePlayers();
+        if (playerObj) playerLeftRoom(playerObj.id);
         if (player.sound.main) s.playSound(s.leave);
       },
       onAfterTeamsLockChange: setTeamsLocked,

@@ -18,6 +18,21 @@ are defined. A plugin that only extends the client leaves it empty.
 
 > Plugins run with full access to your computer. Only add files you trust.
 
+## The plugin catalog
+
+Settings → Plugins → **Explore** lists the plugins published in
+[jerryoldson/node-haxball-client-plugins](https://github.com/jerryoldson/node-haxball-client-plugins)
+(`src/features/plugins/pluginCatalog.js`). Each plugin there is one file, `plugins/<Name>.js`, and
+gets in through a reviewed pull request. On every merge a GitHub Action checks the plugins, writes
+`index.json` (name, version, author, description, what the plugin uses and the SHA-256 of its file)
+and publishes it with the files on GitHub Pages. The client reads that index, shows **Install** or
+**Update** (when the catalog has a newer `metadata.version`), and saves a downloaded plugin only if
+its hash is the one in the index. Updating a plugin saved under another file name replaces that file.
+
+**Publish**, on an installed plugin, opens GitHub to propose it as a pull request: a new file with the
+code already in it, or, when the code is too long for the link or the plugin is already in the catalog,
+the page to create or edit the file with the code copied to paste.
+
 ## Example: auto join
 
 Retries joining a room until there is a free spot.
@@ -110,6 +125,7 @@ Returns a function that removes the handler.
 | `ping` | `{ ping, median, max }` | A new ping measure in a room you joined (not as host), in ms. `ping` is negative for a lost packet. *(v2)* |
 | `instanceChanged` | `{ id, active }` | This game tab came to the front or went behind (see `app.instance`). *(v3)* |
 | `dataChanged` | | The player's settings changed, e.g. another account was picked: read `app.data` and `app.player` again. *(v3)* |
+| `avatarChanged` | `{ avatar }` | The player picked another avatar picture or GIF in Settings → Misc, or cleared it (`avatar` is `null`). Read it with `app.getMyAvatar()`. *(v3)* |
 
 Game events (a goal, the game starting or stopping, a stadium change, a pause...) come to the
 room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
@@ -136,6 +152,8 @@ room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See
 | `app.setData(value)` | Saves the plugin's own data (any JSON) with the settings of the active account. See `app.data`. *(v3)* |
 | `app.prompt({ title, message, placeholder, inputType, submitText })` | Asks for a text as the client does for room passwords (`inputType: "password"` hides it). Resolves to the text, or `null` if cancelled. *(v3)* |
 | `app.getNetworkStats()` | Resolves to the WebRTC stats of the current room, `{ transportRtt, packetLoss, choke }` (`null` when unknown), or `null` outside the desktop app. *(v3)* |
+| `app.getMyAvatar()` | A promise of the avatar the player picked in Settings → Misc, as a `Blob` (a picture or a GIF; its `type` is the image type), or `null` if there is none. *(v3)* |
+| `app.setPlayerAvatar(playerId, source)` | Draws `source` on that player's disc in the current room, the way the player's own avatar is drawn (GIFs animate, the picture is cropped to the disc). `source` is a URL (`https:`, `http:`, `data:image/`, `blob:`), a `Blob` or bytes; `null` removes it. It is removed when that player leaves, when you leave the room and when the plugin stops. Your own disc always shows the avatar picked in Settings, and a player keeps the picture of the first plugin that gave one. *(v3)* |
 
 ### Overlay frames
 
@@ -179,7 +197,7 @@ app.addOverlay(({ ctx, state, toScreen }) => {
 | `app.ui` | The client's `React`, `ReactDOM` (with `createRoot` and `createPortal`), `jsxRuntime`, and `split` (the split-screen column helpers), for panels and tabs drawn with React. A plugin must use these and not a React of its own. *(v3)* |
 | `app.plugins` | Every plugin, to show and change them with a plugin's own look (the HUD does: its editor's Plugins tab and Settings → HUD). `list()` gives `[{ name, version, author, description, enabled, client, error, inRoom, variables: [{ name, type, description, range, value, runnable }] }]` (`type` is the name of the `VariableType`, e.g. `"Boolean"`); `setEnabled(name, on)`, `setVariable(name, variable, value)` and `run(name, variable)` (a `Void` variable of the plugin running in the room) do what Settings → Plugins does, saved with the active account; `subscribe(listener)` calls `listener()` after any change (call `list()` again) and returns a function that stops it. *(v3)*
 | `app.name` | The plugin's name. |
-| `app.version` | The version of this API (`3`). Things marked *(v2)* or *(v3)* need that version. Version 3 is Haxballcito's (EduMejorado's fork of node-haxball-client). |
+| `app.version` | The version of this API (`3`). Things marked *(v2)* or *(v3)* need that version or a newer one. Haxballcito's version 3 has both the official client's v3 (avatars) and its own additions (panels, settings tabs, data...). |
 
 ### Example: a hotkey and a toast
 
