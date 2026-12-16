@@ -4,7 +4,8 @@
     "Incluye el plugin AvatarSync (de JerryOldson): los que lo tienen activado ven los avatares de imagen o GIF de los demás. Con su opción teamStyle se ve el color del equipo sobre el avatar: tinte (por defecto), anillo, borde o ninguno.",
     "Vuelve el sonido del juego: un sonido que no se podía leer dejaba mudos a todos los demás.",
     "Barra del juego en este orden: volumen, Clips, HUD, salas, Menú y configuración. El botón «Clips folder» ya no aparece en la lista de salas (la carpeta se elige desde Clips en el juego o con /clipfolder).",
-    "Discord Rich Presence, HUD, Clips y Auto Join funcionan en el cliente oficial 2.0.0: el oficial dice tener la misma versión de plugins que Haxballcito y los plugins le pedían cosas que solo tiene Haxballcito. Copia de nuevo esos archivos (en package.nw\\dist\\addons\\plugins) a la carpeta addons\\plugins del oficial."
+    "Discord Rich Presence, HUD, Clips y Auto Join funcionan en el cliente oficial 2.0.0: el oficial dice tener la misma versión de plugins que Haxballcito y los plugins le pedían cosas que solo tiene Haxballcito. Copia de nuevo esos archivos (en package.nw\\dist\\addons\\plugins) a la carpeta addons\\plugins del oficial.",
+    "Discord Rich Presence: la imagen también se puede elegir desde un archivo de tu PC (se sube a catbox.moe para que Discord la muestre), y el botón de la actividad lleva al cliente original. El editor de plugins del HUD tiene un botón para elegir archivos."
   ],
   "2.0.4": [
     "Las sesiones iniciadas en TikTok, Instagram, YouTube y otros sitios dentro del cliente se mantienen al actualizar. Si vienes de una versión con otro nombre (1.3 o el fork 2.0.1), se traen solas de esa versión la primera vez que abres esta.",

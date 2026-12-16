@@ -4,23 +4,29 @@
 // Every game tab runs its own copy of this plugin; they share one connection to Discord (kept on
 // Node's global object), which shows the tab that is on screen.
 //
-// It talks to Discord's local IPC itself (./ipc.js) and needs only Node's net, so it also runs in
-// the official node-haxball-client, with one game tab there.
+// It talks to Discord's local IPC itself (./ipc.js) and needs only Node's net. Clients with game
+// tabs (app.instance) show the tab on screen; others have one.
+//
+// Discord shows only images on the web (or assets of the Discord application), so an image chosen
+// from the computer is uploaded once to catbox.moe, a public file host, and its link is kept.
 
 import { connect, ipcPaths } from "./ipc.js";
-import { withCompat } from "../_shared/compat.js";
 
 const DEFAULT_APPLICATION_ID = "1546333305178169374";
 const DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
-const DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/EduMejorado/node-haxball-client" };
-const APP_NAME = "Haxballcito";
+const DOWNLOAD_BUTTON = { label: "Download", url: "https://github.com/wxyz-abcd/node-haxball-client" };
+const APP_NAME = "node-haxball-client";
 const UPDATE_MS = 5000;
+const UPLOAD_URL = "https://catbox.moe/user/api.php";
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+// The link of the uploaded image, and which file it came from (so the same file is not sent again).
+const IMAGE_KEY = "discordPresence.imageFile";
 
 function DiscordPresence(API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "discordPresence", false, {
-    version: "2.1",
+    version: "2.2",
     author: "EduMejorado",
     description: "Shows your HaxBall activity in Discord (Rich Presence). Discord must be open on this PC. No token or password is used.",
     allowFlags: 0, // only the client part
@@ -30,11 +36,18 @@ function DiscordPresence(API) {
   this.defineVariable({ name: "showElapsedTime", description: "Show the time since you entered the room or screen.", type: VariableType.Boolean, value: true });
   this.defineVariable({
     name: "largeImage",
-    description: "Image: a public HTTPS URL or the key of an asset of your Discord application. Empty: the default one.",
+    description: "Image: a public HTTPS URL or the key of an asset of your Discord application. Empty: the chosen image file, or the default one.",
     type: VariableType.String,
     value: "",
     range: { max: 512 },
   });
+  this.defineVariable({
+    name: "imageFile",
+    description: "Image from your computer (PNG, JPG, GIF or WebP, up to 10 MB). It is uploaded to catbox.moe, where anyone with the link can see it, because Discord shows only images on the web.",
+    type: VariableType.File,
+    value: null,
+  });
+  this.defineVariable({ name: "useImageFile", description: "Show the image chosen from your computer (when Image is empty).", type: VariableType.Boolean, value: true });
   this.defineVariable({
     name: "applicationId",
     description: "Advanced: your own Discord application ID (17-20 digits). Empty: the client's.",
@@ -155,9 +168,33 @@ const SCREEN_DETAILS = {
   replay: "Watching a replay",
 };
 
+function readImageFile() {
+  try {
+    return JSON.parse(localStorage.getItem(IMAGE_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+const sameFile = (saved, file) => saved?.name === file.name && saved.size === file.size && saved.lastModified === file.lastModified;
+
+// Uploads an image file and returns its public link.
+async function uploadImage(file) {
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) throw new Error("choose a PNG, JPG, GIF or WebP image");
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("the image is over 10 MB");
+  const form = new FormData();
+  form.append("reqtype", "fileupload");
+  form.append("fileToUpload", file, file.name);
+  const response = await fetch(UPLOAD_URL, { method: "POST", body: form });
+  const text = (await response.text()).trim();
+  if (!response.ok || !/^https:\/\/files\.catbox\.moe\/\S+$/.test(text)) throw new Error(text.slice(0, 120) || `HTTP ${response.status}`);
+  return text;
+}
+
 function activityFor(app, startedAt) {
   const settings = app.variables;
-  const image = `${settings.largeImage || DEFAULT_IMAGE}`.trim();
+  const chosen = settings.useImageFile ? readImageFile()?.url : "";
+  const image = `${settings.largeImage || chosen || DEFAULT_IMAGE}`.trim();
   const common = {
     name: APP_NAME,
     ...(settings.showElapsedTime ? { startTimestamp: startedAt } : {}),
@@ -192,14 +229,33 @@ DiscordPresence.client = function (app) {
     console.warn("Discord Rich Presence unavailable:", error);
     return undefined;
   }
-  // Haxballcito has game tabs; in the official client the compat layer stands in one, always on
-  // screen, and an "instanceChanged" that never fires.
-  app = withCompat(app, "discordPresence");
-  const instance = () => app.instance;
+  // Clients with game tabs say which one this is; others have one, always on screen.
+  const instance = () => app.instance ?? { id: "main", active: true };
   const id = String(instance().id ?? "main");
   let startedAt = Date.now();
+  let checkedFile = null;
+  let uploading = false;
+
+  // A file just chosen in the settings: upload it once, then keep its link.
+  const checkImageFile = () => {
+    const file = app.variables.imageFile;
+    if (!file || typeof file !== "object" || file === checkedFile || uploading) return;
+    checkedFile = file;
+    if (sameFile(readImageFile(), file)) return;
+    uploading = true;
+    app.toast("Uploading the image for Discord…");
+    uploadImage(file)
+      .then((url) => {
+        localStorage.setItem(IMAGE_KEY, JSON.stringify({ url, name: file.name, size: file.size, lastModified: file.lastModified }));
+        app.toast("Image ready: Discord shows it now");
+        update();
+      })
+      .catch((error) => app.toast(`Could not upload the image: ${error?.message || error}`))
+      .finally(() => { uploading = false; });
+  };
 
   const update = () => {
+    checkImageFile();
     const clientId = `${app.variables.applicationId || DEFAULT_APPLICATION_ID}`.replace(/\D/g, "");
     manager.update(id, { clientId, activity: activityFor(app, startedAt) }, instance().active);
   };
@@ -209,14 +265,13 @@ DiscordPresence.client = function (app) {
   };
 
   app.on("screenChanged", restart);
-  app.on("instanceChanged", update);
+  if (app.instance !== undefined) app.on("instanceChanged", update);
   const timer = setInterval(update, UPDATE_MS); // room name, players, playing or spectating
   update();
 
   return () => {
     clearInterval(timer);
     manager.remove(id);
-    app.disposeCompat?.();
   };
 };
 

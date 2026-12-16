@@ -2122,6 +2122,21 @@
     cursor: default
 }
 
+.hud-plugin-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0
+}
+
+.hud-plugin-file small {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: .75
+}
+
 .hud-plugins__error {
     color: #ff8a80
 }

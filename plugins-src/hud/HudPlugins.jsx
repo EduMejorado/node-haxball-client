@@ -96,6 +96,14 @@ function VariableControl({ plugin, variable, api }) {
       </label>;
     case "Keys":
       return <KeyField label={label} value={value} onChange={set} />;
+    case "File":
+      // A file from the computer, for this session (like the settings' file fields).
+      return <label className="hud-editor-option hud-plugin-action" title={variable.description}><span>{label}</span>
+        <span className="hud-plugin-file">{value?.name && <small title={value.name}>{value.name}</small>}
+          <button type="button" onClick={(event) => event.currentTarget.nextElementSibling.click()}>Choose…</button>
+          <input type="file" hidden onChange={(event) => event.target.files?.[0] && set(event.target.files[0])} />
+        </span>
+      </label>;
     case "Void":
       return <div className="hud-editor-option hud-plugin-action"><span>{label}</span>
         <button type="button" disabled={!variable.runnable} title={variable.runnable ? variable.description : "In a room with the plugin on"} onClick={() => api.run(plugin.name, variable.name)}>Run</button>

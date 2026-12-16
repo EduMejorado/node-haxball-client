@@ -12779,6 +12779,21 @@ var hud_default = `.hud-overlay {
     cursor: default
 }
 
+.hud-plugin-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0
+}
+
+.hud-plugin-file small {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: .75
+}
+
 .hud-plugins__error {
     color: #ff8a80
 }
@@ -13825,6 +13840,15 @@ function VariableControl({ plugin, variable, api }) {
       ] });
     case "Keys":
       return /* @__PURE__ */ jsx(KeyField, { label, value, onChange: set });
+    case "File":
+      return /* @__PURE__ */ jsxs("label", { className: "hud-editor-option hud-plugin-action", title: variable.description, children: [
+        /* @__PURE__ */ jsx("span", { children: label }),
+        /* @__PURE__ */ jsxs("span", { className: "hud-plugin-file", children: [
+          value?.name && /* @__PURE__ */ jsx("small", { title: value.name, children: value.name }),
+          /* @__PURE__ */ jsx("button", { type: "button", onClick: (event) => event.currentTarget.nextElementSibling.click(), children: "Choose\u2026" }),
+          /* @__PURE__ */ jsx("input", { type: "file", hidden: !0, onChange: (event) => event.target.files?.[0] && set(event.target.files[0]) })
+        ] })
+      ] });
     case "Void":
       return /* @__PURE__ */ jsxs("div", { className: "hud-editor-option hud-plugin-action", children: [
         /* @__PURE__ */ jsx("span", { children: label }),
