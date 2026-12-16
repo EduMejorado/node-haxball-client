@@ -1,10 +1,10 @@
-// AvatarSync 3.1: JerryOldson's plugin (https://github.com/jerryoldson/node-haxball-client-plugins,
+// AvatarSync 3.2: JerryOldson's plugin (https://github.com/jerryoldson/node-haxball-client-plugins,
 // MIT License) with Haxballcito's teamStyle option: the team's colors over avatars (anillo, borde, tinte o ninguno).
 module.exports = function (API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "AvatarSync", false, {
-    version: "3.1",
+    version: "3.2",
     author: "JerryOldson",
     description:
       "Sincroniza los avatares (imágenes y GIFs animados) entre los jugadores que usan la app. " +
@@ -34,8 +34,8 @@ module.exports = function (API) {
   this.defineVariable({
     name: "teamStyle",
     description:
-      "Cómo se ve el equipo en los jugadores con avatar. Anillo: el uniforme alrededor del avatar. " +
-      "Borde: borde grueso del color del equipo. Tinte: el avatar teñido del color del equipo. Ninguno: solo el avatar.",
+      "Cómo se ve el equipo en los jugadores con avatar. Anillo: banda con el uniforme en el contorno. " +
+      "Borde: contorno grueso del color del equipo. Tinte: el color del equipo desde el borde, con el centro limpio. Ninguno: solo el avatar.",
     type: VariableType.String,
     value: "tinte",
     // Haxballcito lo muestra como menú; el cliente oficial, como texto.
@@ -384,8 +384,10 @@ module.exports.client = function (app) {
   );
 
   // --- Color del equipo sobre los avatares ---
-  // Con avatar, la imagen tapa el uniforme y no se ve el equipo. Se dibuja encima, dentro del borde
-  // del disco (que sigue negro, o blanco al chutar): un anillo con el uniforme, un borde o un tinte.
+  // Con avatar, la imagen tapa el uniforme y no se ve el equipo. Se dibuja encima del disco:
+  // anillo (banda con el uniforme en el contorno), borde (contorno grueso del color del equipo) o
+  // tinte (el color del equipo entra desde el borde y deja limpio el centro). El filo exterior
+  // sigue negro, y blanco al chutar, como el del juego.
   const TEAM_STYLES = ["anillo", "borde", "tinte", "ninguno"];
   const DEFAULT_TEAM = { 1: { inner: [15035990], angle: 0 }, 2: { inner: [5671397], angle: 0 } };
   const teamStyle = () => {
@@ -397,8 +399,16 @@ module.exports.client = function (app) {
     if (square) ctx.rect(x - r, y - r, 2 * r, 2 * r);
     else ctx.arc(x, y, r, 0, Math.PI * 2);
   };
+  const outline = (ctx, x, y, r, square, width, color) => {
+    ctx.beginPath();
+    shape(ctx, x, y, r, square);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
   // Las franjas del uniforme, como las dibuja el juego (angle va de 0 a 255 = media vuelta).
   const fillUniform = (ctx, x, y, r, colors) => {
+    ctx.save();
     ctx.translate(x, y);
     ctx.rotate((Math.PI * (colors.angle || 0)) / 128);
     const n = colors.inner.length;
@@ -407,6 +417,19 @@ module.exports.client = function (app) {
       ctx.fillStyle = hex(c);
       ctx.fillRect(-r + i * w, -r, w + (i < n - 1 ? 1 : 0), 2 * r);
     });
+    ctx.restore();
+  };
+  // Banda de ancho `width` desde el borde exterior del disco hacia dentro, con filos finos.
+  const band = (ctx, x, y, outer, width, square, thin, kicking, fill) => {
+    ctx.save();
+    ctx.beginPath();
+    shape(ctx, x, y, outer, square);
+    shape(ctx, x, y, outer - width, square);
+    ctx.clip("evenodd");
+    fill();
+    ctx.restore();
+    outline(ctx, x, y, outer - width, square, thin, "rgba(0,0,0,0.8)");
+    outline(ctx, x, y, outer - thin / 2, square, thin, kicking ? "#ffffff" : "#000000");
   };
   if (typeof app.addOverlay === "function") {
     removers.push(
@@ -419,7 +442,8 @@ module.exports.client = function (app) {
         if (!withAvatar.size) return;
         const renderer = room.renderer || {};
         const square = !!renderer.squarePlayers;
-        const stroke = Math.max(0, (renderer.discLineWidth != null ? renderer.discLineWidth : 3) - 2) * scale;
+        const stroke = Math.max(0, (renderer.discLineWidth != null ? renderer.discLineWidth : 4) - 2) * scale;
+        const thin = Math.max(1, scale * 0.9);
         const players = state.players || [];
         for (const disc of discs) {
           if (!disc || disc.playerId == null || !withAvatar.has(disc.playerId)) continue;
@@ -430,26 +454,28 @@ module.exports.client = function (app) {
           const colors = renderer.showTeamColors !== false && own && own.inner && own.inner.length ? own : DEFAULT_TEAM[teamId];
           const p = toScreen(disc.pos.x, disc.pos.y);
           if (!p) continue;
-          const r = disc.radius * scale - stroke / 2; // dentro del borde del disco
-          if (r <= 2) continue;
+          const R = disc.radius * scale;
+          if (R <= 3) continue;
+          const outer = R + stroke / 2; // borde exterior del contorno del juego
+          const kicking = !!(pl && pl.isKicking);
           ctx.save();
-          ctx.beginPath();
           if (style === "anillo") {
-            shape(ctx, p.x, p.y, r, square);
-            shape(ctx, p.x, p.y, r * 0.7, square);
-            ctx.clip("evenodd");
-            fillUniform(ctx, p.x, p.y, r, colors);
+            band(ctx, p.x, p.y, outer, Math.max(4, R * 0.3), square, thin, kicking, () => fillUniform(ctx, p.x, p.y, outer, colors));
           } else if (style === "borde") {
-            shape(ctx, p.x, p.y, r, square);
-            shape(ctx, p.x, p.y, r - Math.max(2, r * 0.2), square);
-            ctx.clip("evenodd");
-            ctx.fillStyle = hex(colors.inner[0]);
-            ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+            band(ctx, p.x, p.y, outer, Math.max(3, R * 0.2), square, thin, kicking, () => {
+              ctx.fillStyle = hex(colors.inner[0]);
+              ctx.fillRect(p.x - outer, p.y - outer, 2 * outer, 2 * outer);
+            });
           } else {
+            const r = R - stroke / 2; // dentro del contorno
+            ctx.beginPath();
             shape(ctx, p.x, p.y, r, square);
             ctx.clip();
-            ctx.globalAlpha = 0.35;
-            fillUniform(ctx, p.x, p.y, r, colors);
+            const glow = ctx.createRadialGradient(p.x, p.y, r * 0.45, p.x, p.y, square ? r * 1.41 : r);
+            glow.addColorStop(0, hex(colors.inner[0]) + "00");
+            glow.addColorStop(1, hex(colors.inner[0]) + "e6");
+            ctx.fillStyle = glow;
+            ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
           }
           ctx.restore();
         }
