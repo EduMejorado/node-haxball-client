@@ -119,6 +119,162 @@ function connect({ net, Buffer: Buffer2, clientId, onClose = () => {
   });
 }
 
+// plugins-src/_shared/compat.js
+var LOCAL_EVENTS = ["dataChanged", "instanceChanged"], SCREEN_OF_PLACE = { game: (screen) => screen === "game", roomList: (screen) => screen === "roomList", app: () => !0 };
+function readJson(key, fallback) {
+  try {
+    let value = localStorage.getItem(key);
+    return value == null ? fallback : JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+function promptDialog({ title = "", message = "", placeholder = "", inputType = "text", submitText = "OK", cancelText = "Cancel" } = {}) {
+  return new Promise((resolve) => {
+    let back = document.createElement("div");
+    back.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font:14px 'Segoe UI',system-ui,sans-serif";
+    let box = document.createElement("form");
+    box.style.cssText = "min-width:300px;max-width:90vw;padding:14px 16px;border-radius:6px;background:#1a2125;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+    let heading = document.createElement("h3");
+    heading.textContent = title, heading.style.cssText = "margin:0 0 6px;font-size:16px";
+    let text = document.createElement("p");
+    text.textContent = message, text.style.cssText = "margin:0 0 10px;opacity:.85";
+    let input = document.createElement("input");
+    input.type = inputType === "password" ? "password" : "text", input.placeholder = placeholder, input.style.cssText = "width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #3a4a55;border-radius:4px;background:#11171a;color:#fff";
+    let row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:12px";
+    let cancel = document.createElement("button");
+    cancel.type = "button", cancel.textContent = cancelText;
+    let ok = document.createElement("button");
+    ok.type = "submit", ok.textContent = submitText;
+    for (let button of [cancel, ok]) button.style.cssText = "padding:5px 12px;border:0;border-radius:4px;background:#244967;color:#fff;cursor:pointer";
+    row.append(cancel, ok), box.append(...title ? [heading] : [], ...message ? [text] : [], input, row), back.append(box);
+    let finish = (value) => {
+      back.remove(), resolve(value);
+    };
+    box.addEventListener("submit", (event) => {
+      event.preventDefault(), finish(input.value);
+    }), cancel.addEventListener("click", () => finish(null)), input.addEventListener("keydown", (event) => {
+      event.stopPropagation(), event.key === "Escape" && finish(null);
+    }), document.body.append(back), input.focus();
+  });
+}
+async function selectedRoomFromList() {
+  let row = document.querySelector("tr.selected");
+  if (!row) return null;
+  let name = row.querySelector('[data-hook="name"]')?.textContent ?? "", players = row.querySelector('[data-hook="players"]')?.textContent ?? "", flag = (row.querySelector('[data-hook="flag"]')?.className.match(/\bf-(\S+)/) ?? [])[1], rooms = [];
+  try {
+    rooms = await globalThis.API?.Utils?.getRoomList?.() ?? [];
+  } catch {
+    return null;
+  }
+  let same = rooms.filter((room) => room.data?.name === name);
+  return same.find((room) => `${room.data.players}/${room.data.maxPlayers}` === players && (!flag || room.data.flag === flag)) ?? same[0] ?? null;
+}
+var holdNote = null;
+function showHold(lines) {
+  holdNote || (holdNote = document.createElement("div"), holdNote.style.cssText = "position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147482000;padding:8px 14px;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:14px 'Segoe UI',system-ui,sans-serif;text-align:center;pointer-events:none;white-space:pre-line", document.body.append(holdNote)), holdNote.textContent = [].concat(lines ?? []).join(`
+`);
+}
+function hideHold() {
+  holdNote?.remove(), holdNote = null;
+}
+function withCompat(app, name) {
+  if (!app || app.instance !== void 0) return app;
+  let listeners = new Map(LOCAL_EVENTS.map((event) => [event, /* @__PURE__ */ new Set()])), cleanups = /* @__PURE__ */ new Set(), dataKey = `haxballcito-plugin:${name}`, panels = /* @__PURE__ */ new Set(), showPanels = () => {
+    let screen = app.screen;
+    for (let panel of panels) {
+      let visible = SCREEN_OF_PLACE[panel.place]?.(screen) ?? !1;
+      if (visible && !panel.container) {
+        panel.container = document.createElement("div"), panel.container.className = `plugin-panel plugin-panel--${name}`, panel.container.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${1e3 + (panel.order ?? 0)}`, document.body.append(panel.container);
+        try {
+          panel.cleanup = panel.render(panel.container);
+        } catch (error) {
+          console.error(`[plugin ${name}] panel failed`, error);
+        }
+      } else if (!visible && panel.container) {
+        try {
+          panel.cleanup?.();
+        } catch (error) {
+          console.error(`[plugin ${name}] panel cleanup failed`, error);
+        }
+        panel.container.remove(), panel.container = panel.cleanup = null;
+      }
+    }
+  }, offScreen = null, poly = {
+    get instance() {
+      return { id: "main", active: !0 };
+    },
+    get data() {
+      return readJson(dataKey, null);
+    },
+    setData(value) {
+      localStorage.setItem(dataKey, JSON.stringify(value ?? null)), listeners.get("dataChanged").forEach((fn) => fn({}));
+    },
+    get player() {
+      return readJson("playerData", {});
+    },
+    get selectedRoom() {
+      return null;
+    },
+    get gameAudio() {
+      return null;
+    },
+    get plugins() {
+      return null;
+    },
+    get ui() {
+      return globalThis.__nodeHaxballClientUi ?? null;
+    },
+    getNetworkStats: async () => null,
+    prompt: promptDialog,
+    addSettingsTab: () => () => {
+    },
+    hideScoreboard() {
+      let style = document.createElement("style");
+      style.textContent = ".game-state-view .bar-container{visibility:hidden!important}", document.head.append(style);
+      let remove = () => {
+        style.remove(), cleanups.delete(remove);
+      };
+      return cleanups.add(remove), remove;
+    },
+    addPanel({ place, render, order = 0 }) {
+      if (typeof render != "function") throw new Error("addPanel: render must be a function");
+      let panel = { place, render, order, container: null, cleanup: null };
+      panels.add(panel), offScreen ??= app.on("screenChanged", showPanels), showPanels();
+      let remove = () => {
+        if (panels.delete(panel), panel.container) {
+          try {
+            panel.cleanup?.();
+          } catch {
+          }
+          panel.container.remove();
+        }
+        cleanups.delete(remove);
+      };
+      return cleanups.add(remove), remove;
+    },
+    addButton(options) {
+      let onClick = options?.onClick;
+      return typeof onClick != "function" || options.place !== "roomList" ? app.addButton(options) : app.addButton({ ...options, onClick: async () => onClick({ selectedRoom: await selectedRoomFromList() }) });
+    },
+    on(event, fn) {
+      return listeners.has(event) ? (listeners.get(event).add(fn), () => listeners.get(event).delete(fn)) : event === "joinFailed" ? app.on(event, (e) => fn(e.hold ? e : { ...e, hold: showHold })) : event === "screenChanged" || event === "roomJoined" ? app.on(event, (e) => {
+        (event === "roomJoined" || e?.screen !== "joining") && hideHold(), fn(e);
+      }) : app.on(event, fn);
+    },
+    // Everything the stand-ins added, removed when the plugin stops (its client part returns this too).
+    disposeCompat() {
+      [...cleanups].forEach((remove) => remove()), hideHold(), offScreen?.(), offScreen = null;
+    }
+  };
+  return new Proxy(app, {
+    get(target, prop) {
+      return prop === "on" || prop === "addButton" || prop === "disposeCompat" ? poly[prop] : prop in target ? Reflect.get(target, prop) : prop in poly ? poly[prop] : void 0;
+    }
+  });
+}
+
 // plugins-src/discordPresence/plugin.js
 var DEFAULT_APPLICATION_ID = "1546333305178169374", DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024", DOWNLOAD_BUTTON = { label: "Descargar", url: "https://github.com/EduMejorado/node-haxball-client" }, APP_NAME = "Haxballcito", UPDATE_MS = 5e3;
 function DiscordPresence(API) {
@@ -240,16 +396,17 @@ DiscordPresence.client = function(app) {
     app.toast("Discord Rich Presence needs the desktop app"), console.warn("Discord Rich Presence unavailable:", error);
     return;
   }
-  let instance = () => app.instance ?? { id: "main", active: !0 }, id = String(instance().id ?? "main"), startedAt = Date.now(), update = () => {
+  app = withCompat(app, "discordPresence");
+  let instance = () => app.instance, id = String(instance().id ?? "main"), startedAt = Date.now(), update = () => {
     let clientId = `${app.variables.applicationId || DEFAULT_APPLICATION_ID}`.replace(/\D/g, "");
     manager.update(id, { clientId, activity: activityFor(app, startedAt) }, instance().active);
   }, restart = () => {
     startedAt = Date.now(), update();
   };
-  app.on("screenChanged", restart), app.version >= 3 && app.on("instanceChanged", update);
+  app.on("screenChanged", restart), app.on("instanceChanged", update);
   let timer = setInterval(update, UPDATE_MS);
   return update(), () => {
-    clearInterval(timer), manager.remove(id);
+    clearInterval(timer), manager.remove(id), app.disposeCompat?.();
   };
 };
 var plugin_default = DiscordPresence;

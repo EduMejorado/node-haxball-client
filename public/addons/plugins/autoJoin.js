@@ -82,7 +82,7 @@ function hideHold() {
   holdNote?.remove(), holdNote = null;
 }
 function withCompat(app, name) {
-  if (!app || (app.version ?? 1) >= 3) return app;
+  if (!app || app.instance !== void 0) return app;
   let listeners = new Map(LOCAL_EVENTS.map((event) => [event, /* @__PURE__ */ new Set()])), cleanups = /* @__PURE__ */ new Set(), dataKey = `haxballcito-plugin:${name}`, panels = /* @__PURE__ */ new Set(), showPanels = () => {
     let screen = app.screen;
     for (let panel of panels) {

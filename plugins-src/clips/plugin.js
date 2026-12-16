@@ -488,7 +488,7 @@ The Rec button keeps working while this plugin is active.`,
 // The client part records the video while you are in a room and "saveVideo" is on, the GIF while
 // "saveGif" is on, and adds the top bar buttons, /clip, /clipfolder and the folder picker.
 Clips.client = function(app){
-  app = withCompat(app, "clips"); // the official client (API 2)
+  app = withCompat(app, "clips"); // the official client
   var buffer = null;
   const seconds = () => Math.max(1, app.variables.clipSeconds | 0);
 

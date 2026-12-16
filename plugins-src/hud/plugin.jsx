@@ -314,7 +314,7 @@ const mount = (container, element) => {
 };
 
 Hud.client = function (app) {
-  app = withCompat(app, "hud"); // the official client (API 2): panels, data and React of its own
+  app = withCompat(app, "hud"); // the official client: panels, data and React of its own
   const removeStyle = addStyle("hud", css);
   const settings = createSettings(app);
   const playerStore = createStore(app.player);

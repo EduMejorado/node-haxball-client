@@ -5,9 +5,10 @@
 // Node's global object), which shows the tab that is on screen.
 //
 // It talks to Discord's local IPC itself (./ipc.js) and needs only Node's net, so it also runs in
-// the official node-haxball-client (plugin API 2), with one game tab there.
+// the official node-haxball-client, with one game tab there.
 
 import { connect, ipcPaths } from "./ipc.js";
+import { withCompat } from "../_shared/compat.js";
 
 const DEFAULT_APPLICATION_ID = "1546333305178169374";
 const DEFAULT_IMAGE = "https://cdn.discordapp.com/avatars/332892690934923265/efa0f5eb63d09930f81ea19ba03f93e3.webp?size=1024";
@@ -191,8 +192,10 @@ DiscordPresence.client = function (app) {
     console.warn("Discord Rich Presence unavailable:", error);
     return undefined;
   }
-  // API 3 (this fork) has game tabs; API 2 (the official client) has one.
-  const instance = () => app.instance ?? { id: "main", active: true };
+  // Haxballcito has game tabs; in the official client the compat layer stands in one, always on
+  // screen, and an "instanceChanged" that never fires.
+  app = withCompat(app, "discordPresence");
+  const instance = () => app.instance;
   const id = String(instance().id ?? "main");
   let startedAt = Date.now();
 
@@ -206,13 +209,14 @@ DiscordPresence.client = function (app) {
   };
 
   app.on("screenChanged", restart);
-  if (app.version >= 3) app.on("instanceChanged", update);
+  app.on("instanceChanged", update);
   const timer = setInterval(update, UPDATE_MS); // room name, players, playing or spectating
   update();
 
   return () => {
     clearInterval(timer);
     manager.remove(id);
+    app.disposeCompat?.();
   };
 };
 

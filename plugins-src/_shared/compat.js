@@ -1,9 +1,11 @@
-// Makes this fork's plugins run in the official node-haxball-client too (plugin API 2), where the
-// API 3 parts of Haxballcito are missing. In Haxballcito (app.version >= 3) the app is returned as is.
+// Makes this fork's plugins run in the official node-haxball-client too, where the parts Haxballcito
+// adds to the plugin API are missing. The official 2.0.0 also says API 3 (Haxballcito's API grew from
+// it), so this goes by what the app has, not by its version: Haxballcito's app has game tabs
+// (app.instance) and is returned as is. Members the client has are used; only missing ones are filled.
 //
 //   app = withCompat(app, "hud");   // first line of a plugin's client part
 //
-// Stand-ins for API 2:
+// Stand-ins:
 //   instance      one game tab, always on screen
 //   data/setData  the plugin's data in localStorage ("haxballcito-plugin:<name>")
 //   player        the official client's player settings (localStorage "playerData")
@@ -114,7 +116,7 @@ function hideHold() {
 }
 
 export function withCompat(app, name) {
-  if (!app || (app.version ?? 1) >= 3) return app;
+  if (!app || app.instance !== undefined) return app;
 
   const listeners = new Map(LOCAL_EVENTS.map((event) => [event, new Set()]));
   const cleanups = new Set();

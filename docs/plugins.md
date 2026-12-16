@@ -264,14 +264,17 @@ A bundled plugin the player has not edited is updated with the app; an edited on
 
 ### In the official client too
 
-The bundled plugins also run in the official node-haxball-client (plugin API 2): copy their files
+The bundled plugins also run in the official node-haxball-client: copy their files
 from `public/addons/plugins/` to its `addons/plugins` folder. Their client part starts with
-`app = withCompat(app, name)` (`plugins-src/_shared/compat.js`), which in API 2 stands in for what
-only Haxballcito has: panels (`addPanel`, a layer over the window on its screen), the plugin's
+`app = withCompat(app, name)` (`plugins-src/_shared/compat.js`), which there stands in for what
+only Haxballcito has: game tabs (`instance`, one always on screen, and `instanceChanged`), panels (`addPanel`, a layer over the window on its screen), the plugin's
 `data` (in localStorage), `player`, `prompt`, `hideScoreboard`, the `selectedRoom` of room list
 buttons (read from the highlighted row) and `hold` of `joinFailed`. React comes from the client
 when it lends one (`app.ui`), else from a copy bundled in the plugin (`_shared/fallbackUi.js`).
-In Haxballcito (`app.version >= 3`) `withCompat` returns the app unchanged.
+The official 2.0.0 also reports `app.version` 3, so `withCompat` goes by what the app has: in
+Haxballcito (`app.instance` is set) it returns the app unchanged. In a plugin of your own, check for
+a member (`app.instance`, `typeof app.addPanel`) rather than the version before using Haxballcito's
+additions; `app.on` throws on an event the client does not have.
 
 Plugins made for the official client load in Haxballcito as they are: drop the file in the
 `addons/plugins` folder. The HUD lists them in its Plugins tab with a default ⚙ mark.
