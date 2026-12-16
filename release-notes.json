@@ -1,4 +1,10 @@
 {
+  "2.1.0": [
+    "Actualizado sobre la versión 2.1.0 del cliente original: el avatar de Ajustes → Misc → Avatar acepta GIFs animados, y hay un catálogo de plugins en Ajustes → Plugins → Explorar.",
+    "Incluye el plugin AvatarSync (de JerryOldson): los que lo tienen activado ven los avatares de imagen o GIF de los demás. Con su opción teamStyle se ve el color del equipo sobre el avatar: anillo (por defecto), borde, tinte o ninguno.",
+    "Vuelve el sonido del juego: un sonido que no se podía leer dejaba mudos a todos los demás.",
+    "Barra del juego en este orden: volumen, Clips, HUD, salas, Menú y configuración. El botón «Clips folder» ya no aparece en la lista de salas (la carpeta se elige desde Clips en el juego o con /clipfolder)."
+  ],
   "2.0.4": [
     "Las sesiones iniciadas en TikTok, Instagram, YouTube y otros sitios dentro del cliente se mantienen al actualizar. Si vienes de una versión con otro nombre (1.3 o el fork 2.0.1), se traen solas de esa versión la primera vez que abres esta.",
     "Al actualizar quedan solo los archivos de la versión nueva: se borran los .exe de versiones anteriores que se juntaban en la carpeta, y los accesos directos que los abrían pasan a abrir el nuevo."

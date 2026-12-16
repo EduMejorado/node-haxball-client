@@ -1,4 +1,9 @@
 {
+  "2.1.0": [
+    "Vuelve el sonido del juego",
+    "Avatares GIF y AvatarSync con color de equipo",
+    "Catálogo de plugins; nuevo orden de la barra"
+  ],
   "2.0.4": [
     "Sesiones de TikTok/Instagram/YouTube se mantienen",
     "Se borran los .exe de versiones viejas"
