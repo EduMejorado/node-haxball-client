@@ -1,10 +1,10 @@
-// AvatarSync 3.3: JerryOldson's plugin (https://github.com/jerryoldson/node-haxball-client-plugins,
+// AvatarSync 3.5: JerryOldson's plugin (https://github.com/jerryoldson/node-haxball-client-plugins,
 // MIT License) with Haxballcito's teamStyle option: the team's colors over avatars (anillo, borde, tinte o ninguno).
 module.exports = function (API) {
   const { Plugin, VariableType } = API;
   Object.setPrototypeOf(this, Plugin.prototype);
   Plugin.call(this, "AvatarSync", false, {
-    version: "3.3",
+    version: "3.5",
     author: "JerryOldson",
     description:
       "Sincroniza los avatares (imágenes y GIFs animados) entre los jugadores que usan la app. " +
