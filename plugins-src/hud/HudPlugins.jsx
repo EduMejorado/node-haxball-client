@@ -90,10 +90,20 @@ function VariableControl({ plugin, variable, api }) {
       return <label className="hud-editor-control hud-plugin-field hud-plugin-field--text"><span>{label}</span>
         <input type="text" value={value ?? ""} maxLength={range?.max} onChange={(event) => set(event.target.value)} />
       </label>;
-    case "Color":
+    case "Color": {
+      // Numbers (0xRRGGBB, -1 = none) as node-haxball and Settings → Plugins keep them; text colors as they are.
+      if (typeof value === "string") {
+        return <label className="hud-editor-control hud-plugin-field"><span>{label}</span>
+          <input type="color" value={value} onChange={(event) => set(event.target.value)} />
+        </label>;
+      }
+      const none = value == null || value < 0;
+      const toHex = (n) => "#" + ((n >>> 0) & 0xffffff).toString(16).padStart(6, "0");
       return <label className="hud-editor-control hud-plugin-field"><span>{label}</span>
-        <input type="color" value={typeof value === "string" ? value : "#ffffff"} onChange={(event) => set(event.target.value)} />
+        <input type="color" value={toHex(none ? 0xffffff : value)} disabled={none} onChange={(event) => set(parseInt(event.target.value.slice(1), 16))} />
+        <span className="hud-plugin-none"><input type="checkbox" checked={none} onChange={(event) => set(event.target.checked ? -1 : 0xffffff)} /> None</span>
       </label>;
+    }
     case "Keys":
       return <KeyField label={label} value={value} onChange={set} />;
     case "File":
@@ -114,8 +124,15 @@ function VariableControl({ plugin, variable, api }) {
 }
 
 function PluginSettings({ plugin, api }) {
-  // Actions (Void) last, after what is set up.
-  const variables = [...plugin.variables].sort((a, b) => (a.type === "Void") - (b.type === "Void"));
+  // Actions (Void) last, after what is set up. range.showWhen ({ otherVariable: [values] }) hides a
+  // setting while that other one has another value (a style's settings while that style is chosen).
+  const valueOf = (name) => plugin.variables.find((v) => v.name === name)?.value;
+  const shown = (variable) => {
+    const when = variable.range?.showWhen;
+    if (!when || typeof when !== "object") return true;
+    return Object.entries(when).every(([name, values]) => (Array.isArray(values) ? values : [values]).some((v) => String(v) === String(valueOf(name))));
+  };
+  const variables = plugin.variables.filter(shown).sort((a, b) => (a.type === "Void") - (b.type === "Void"));
   return <div className="hud-plugin-settings">
     <h5 className="hud-editor-section" title={plugin.description}>{labelOf(plugin)}{plugin.version != null && <small> v{plugin.version}</small>}</h5>
     {!plugin.enabled && <p className="hud-editor-panel__hint">Off: turn it on above for these settings to take effect.</p>}

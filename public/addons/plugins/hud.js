@@ -13833,11 +13833,22 @@ function VariableControl({ plugin, variable, api }) {
         /* @__PURE__ */ jsx("span", { children: label }),
         /* @__PURE__ */ jsx("input", { type: "text", value: value ?? "", maxLength: range?.max, onChange: (event) => set(event.target.value) })
       ] });
-    case "Color":
+    case "Color": {
+      if (typeof value == "string")
+        return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
+          /* @__PURE__ */ jsx("span", { children: label }),
+          /* @__PURE__ */ jsx("input", { type: "color", value, onChange: (event) => set(event.target.value) })
+        ] });
+      let none = value == null || value < 0;
       return /* @__PURE__ */ jsxs("label", { className: "hud-editor-control hud-plugin-field", children: [
         /* @__PURE__ */ jsx("span", { children: label }),
-        /* @__PURE__ */ jsx("input", { type: "color", value: typeof value == "string" ? value : "#ffffff", onChange: (event) => set(event.target.value) })
+        /* @__PURE__ */ jsx("input", { type: "color", value: ((n) => "#" + (n >>> 0 & 16777215).toString(16).padStart(6, "0"))(none ? 16777215 : value), disabled: none, onChange: (event) => set(parseInt(event.target.value.slice(1), 16)) }),
+        /* @__PURE__ */ jsxs("span", { className: "hud-plugin-none", children: [
+          /* @__PURE__ */ jsx("input", { type: "checkbox", checked: none, onChange: (event) => set(event.target.checked ? -1 : 16777215) }),
+          " None"
+        ] })
       ] });
+    }
     case "Keys":
       return /* @__PURE__ */ jsx(KeyField, { label, value, onChange: set });
     case "File":
@@ -13862,7 +13873,10 @@ function VariableControl({ plugin, variable, api }) {
   }
 }
 function PluginSettings({ plugin, api }) {
-  let variables = [...plugin.variables].sort((a, b) => (a.type === "Void") - (b.type === "Void"));
+  let valueOf = (name) => plugin.variables.find((v) => v.name === name)?.value, shown = (variable) => {
+    let when = variable.range?.showWhen;
+    return !when || typeof when != "object" ? !0 : Object.entries(when).every(([name, values]) => (Array.isArray(values) ? values : [values]).some((v) => String(v) === String(valueOf(name))));
+  }, variables = plugin.variables.filter(shown).sort((a, b) => (a.type === "Void") - (b.type === "Void"));
   return /* @__PURE__ */ jsxs("div", { className: "hud-plugin-settings", children: [
     /* @__PURE__ */ jsxs("h5", { className: "hud-editor-section", title: plugin.description, children: [
       labelOf(plugin),

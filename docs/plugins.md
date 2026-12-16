@@ -96,6 +96,8 @@ edited in Settings → Plugins. Every node-haxball `VariableType` has an editor:
 | `File` | file picker (not saved between sessions) | a browser `File` |
 | `Progress` | read-only progress bar, set by the plugin | `0`–`100`, or `null` to hide |
 
+In Haxballcito, any variable can have `range.showWhen: { otherVariable: [values] }`: it is shown in Settings → Plugins and in the HUD only while that other variable has one of those values (for example the settings of the style that is chosen). The official client ignores it and shows every variable.
+
 Values are saved and restored, except `Void`, `File` and `Progress`.
 
 ```js

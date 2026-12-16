@@ -7,6 +7,7 @@ import { setAddonVariable, setPluginEnabled } from "../../features/plugins/plugi
 import { fetchCatalog, openExternal, publishUrl } from "../../features/plugins/pluginCatalog.js";
 import PluginCatalog from "./PluginComponents/PluginCatalog.jsx";
 import VariableEditor from "./PluginComponents/VariableEditor.jsx";
+import { isVariableShown } from "../../features/plugins/variableVisibility.js";
 import { t, useT } from "../../i18n/index.js";
 
 const EMPTY = { dir: null, plugins: [], libraries: [] };
@@ -44,7 +45,17 @@ function AddonRow({ entry, room, saved, onToggle, onVariable, onRemove, onPublis
   const allowedHere = !roomMode || isAllowedIn(entry.metadata, API, roomMode);
   const enabled = live && isPlugin ? !!live.active : !!saved?.enabled;
   const { version, author, description } = entry.metadata ?? {};
-  const variables = (entry.variables ?? []).filter((v) => !(isPlugin && v.name === "active"));
+  const allVariables = (entry.variables ?? []).filter((v) => !(isPlugin && v.name === "active"));
+  const valueOf = (def) =>
+    live ? live[def.name]
+    : def.type === window.API.VariableType.File ? getSessionFile(entry.name, def.name)
+    : saved?.vars && def.name in saved.vars ? saved.vars[def.name] : def.value;
+  const variables = allVariables.filter((def) =>
+    isVariableShown(def, (name) => {
+      const other = allVariables.find((v) => v.name === name);
+      return other ? valueOf(other) : undefined;
+    })
+  );
   const restriction = modeLabel(entry.metadata, API);
 
   let status = null;
@@ -102,11 +113,7 @@ function AddonRow({ entry, room, saved, onToggle, onVariable, onRemove, onPublis
                       key={def.name}
                       def={def}
                       room={room}
-                      value={
-                        live ? live[def.name]
-                          : def.type === window.API.VariableType.File ? getSessionFile(entry.name, def.name)
-                          : saved?.vars && def.name in saved.vars ? saved.vars[def.name] : def.value
-                      }
+                      value={valueOf(def)}
                       liveFn={live && typeof live[def.name] === "function" ? live[def.name] : null}
                       onChange={(value) => onVariable(entry, def, value)}
                       onRun={() => {
