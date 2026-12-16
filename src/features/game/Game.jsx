@@ -519,10 +519,11 @@ export default function Game({ roomRef, usingCustomAPI }) {
     const s = new Sound(player.sound.gain);
     soundInstanceRef.current = s;
     soundRef.current = s;
-    Promise.all([chatSnd, crowdSnd, goalSnd, highlightSnd, joinSnd, kickSnd, leaveSnd].map(url => s.loadSound(url)))
-      .then(([chatB, crowdB, goalB, hiB, joinB, kickB, leaveB]) => {
-        s.chat = chatB; s.crowd = crowdB; s.goal = goalB; s.highlight = hiB; s.join = joinB; s.kick = kickB; s.leave = leaveB;
-      }).catch(err => { console.warn("sound load", err); });
+    // Each sound loads on its own: one that cannot be decoded must not silence the others.
+    Object.entries({ chat: chatSnd, crowd: crowdSnd, goal: goalSnd, highlight: highlightSnd, join: joinSnd, kick: kickSnd, leave: leaveSnd })
+      .forEach(([name, url]) => {
+        s.loadSound(url).then(buffer => { s[name] = buffer; }).catch(err => { console.warn("sound load", name, err); });
+      });
     let defaultRendererObj;
     let uninstallExtrapolationCache = null;
     const initRenderer = async () => {
